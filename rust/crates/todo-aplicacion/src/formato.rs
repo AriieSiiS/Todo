@@ -38,6 +38,11 @@ pub fn fecha_corta(dia: NaiveDate) -> String {
     format!("{} {} {}", dia_corto(dia), dia.day(), MESES_CORTOS[dia.month0() as usize])
 }
 
+/// «ene».
+pub fn mes_corto(dia: NaiveDate) -> &'static str {
+    MESES_CORTOS[dia.month0() as usize]
+}
+
 /// «enero».
 pub fn mes_largo(dia: NaiveDate) -> &'static str {
     MESES_LARGOS[dia.month0() as usize]

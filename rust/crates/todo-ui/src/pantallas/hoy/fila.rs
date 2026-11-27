@@ -3,10 +3,10 @@
 
 use std::time::Duration;
 
-use gpui_kit::{div, prelude::*, px, Animation, AnimationExt, AnyElement, Context, Div, MouseButton, MouseDownEvent, Rgba, SharedString};
+use gpui_kit::{div, prelude::*, px, Animation, AnimationExt, AnyElement, Context, Div, MouseButton, MouseDownEvent, SharedString};
 use todo_aplicacion::hoy::{tarde, Completada};
 use todo_aplicacion::formato;
-use todo_dominio::enumerados::PrioridadTarea;
+
 use todo_dominio::tarea::Tarea;
 use todo_ui_kit::boton;
 use todo_ui_kit::casilla::casilla;
@@ -19,6 +19,7 @@ use todo_ui_kit::texto::Texto;
 
 use super::menus::{self, MenuHoy};
 use super::pulsacion;
+use crate::componentes::prioridad;
 use super::{PantallaHoy, Vista};
 
 const MUSGO: u32 = 0xFF70_835D;
@@ -77,7 +78,7 @@ fn fila_principal(v: &Vista, t: &Tarea, con_hijas: bool, cx: &Context<PantallaHo
         .child(div().w(px(20.0)))
         .child(hora(v, t, 66.0, 600))
         .child(div().w(px(10.0)))
-        .child(Icono::new(i::FLAG_ROUNDED, color_prioridad(t.prioridad)).tam(18.0))
+        .child(prioridad::bandera(t.prioridad))
         .child(div().w(px(8.0)))
         .when(!seleccionando, |d| d.child(boton_menu(v, t, cx)))
 }
@@ -196,14 +197,6 @@ fn hora(v: &Vista, t: &Tarea, ancho: f32, peso: u16) -> Div {
         .when_some(texto, |d, texto| d.child(Texto::cuerpo(texto, v.tema.texto_suave).peso(peso)))
 }
 
-fn color_prioridad(prioridad: PrioridadTarea) -> Rgba {
-    argb(match prioridad {
-        PrioridadTarea::Urgente => 0xFFE5_4A44,
-        PrioridadTarea::Alta => 0xFFF2_A633,
-        PrioridadTarea::Media => 0xFFC9_BFB2,
-        PrioridadTarea::Baja => 0xFFDC_D6CB,
-    })
-}
 
 fn subtarea(v: &Vista, t: &Tarea, cx: &Context<PantallaHoy>) -> AnyElement {
     let hecha = v.espacio.completada_en_dia(t, v.pantalla.dia);

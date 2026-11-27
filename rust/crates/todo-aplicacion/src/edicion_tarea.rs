@@ -38,6 +38,11 @@ pub fn aviso_json(minutos: i64, importante: bool) -> Value {
     })
 }
 
+/// Google Calendar conectado en Ajustes (`isCalendarConnected`).
+pub fn calendario_conectado(estado: &todo_dominio::estado::Estado) -> bool {
+    estado.extra.get("calendarSettings").and_then(|c| c.get("connected")).and_then(Value::as_bool).unwrap_or(false)
+}
+
 /// Avisos activos de una tarea: minutos antes → importante.
 /// `notificationSettings.defaultMinutesBeforeTask` (30 si no está o si
 /// los datos son anteriores al esquema 4, como en Flutter).

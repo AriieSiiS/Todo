@@ -10,23 +10,7 @@ use todo_ui_kit::{boton, iconos, Tema};
 use super::formulario::{caja_de_campo, hueco, seccion};
 use super::{subtarea, EditorTarea};
 use crate::editores::etiqueta;
-pub(super) use crate::editores::piezas::caja_suave;
-
-/// `IconButton` con icono de 18.
-pub(super) fn boton_pequeno(id: impl Into<SharedString>, icono: char, tema: &Tema) -> gpui_kit::Stateful<Div> {
-    let color = tema.m3_variante;
-    div()
-        .id(gpui_kit::ElementId::Name(id.into()))
-        .flex_none()
-        .size(px(40.0))
-        .rounded_full()
-        .flex()
-        .items_center()
-        .justify_center()
-        .cursor_pointer()
-        .hover(move |s| s.bg(con_alfa(color, 0.08)))
-        .child(Icono::new(icono, color).tam(18.0))
-}
+pub(super) use crate::editores::piezas::{boton_pequeno, caja_suave};
 
 pub(super) fn subtareas(e: &EditorTarea, tema: &Tema, cx: &mut Context<EditorTarea>) -> Div {
     let primario = tema.m3_primario;

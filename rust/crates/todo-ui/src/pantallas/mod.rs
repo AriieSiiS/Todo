@@ -3,6 +3,7 @@
 mod categorias;
 mod hoy;
 mod pendiente;
+mod proyectos;
 
 use gpui_kit::{AnyElement, AnyView, AppContext, Context, Entity, IntoElement, Window};
 use todo_dominio::enumerados::Seccion;
@@ -28,6 +29,7 @@ impl Pantallas {
         let vista: Option<AnyView> = match seccion {
             Seccion::Hoy => Some(cx.new(|cx| hoy::PantallaHoy::new(datos, cx)).into()),
             Seccion::Categorias => Some(cx.new(|cx| categorias::PantallaCategorias::new(datos, window, cx)).into()),
+            Seccion::Proyectos => Some(cx.new(|cx| proyectos::PantallaProyectos::new(datos, cx)).into()),
             _ => None,
         };
         self.actual = vista.clone().map(|v| (seccion, v));

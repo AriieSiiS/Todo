@@ -2,6 +2,7 @@
 
 use gpui_kit::{div, prelude::*, px, AnyElement, Context, Div, SharedString};
 use todo_aplicacion::categorias::{es_rutina, etiqueta_recurrencia, linea_rutina};
+use todo_aplicacion::proyectos::{color_estado, etiqueta_estado};
 use todo_aplicacion::Espacio;
 use todo_dominio::enumerados::EstadoProyecto;
 use todo_dominio::organizacion::Categoria;
@@ -212,10 +213,5 @@ fn lista_proyectos(proyectos: &[&todo_dominio::organizacion::Proyecto], tema: &T
 
 /// `_projectStatusLabel` y `_projectStatusColor`.
 pub fn estado_proyecto(estado: EstadoProyecto) -> (&'static str, gpui_kit::Rgba) {
-    match estado {
-        EstadoProyecto::Activo => ("Activo", argb(0xFF70_835D)),
-        EstadoProyecto::Pausado => ("En pausa", argb(0xFFF0_AA2B)),
-        EstadoProyecto::Completado => ("Finalizado", argb(0xFF7D_7A73)),
-        EstadoProyecto::Cancelado => ("Cancelado", argb(0xFFE0_6B58)),
-    }
+    (etiqueta_estado(estado), argb(color_estado(estado)))
 }

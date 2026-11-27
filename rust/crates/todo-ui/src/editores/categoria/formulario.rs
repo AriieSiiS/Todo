@@ -10,7 +10,7 @@ use todo_ui_kit::{boton, iconos as i, marco, Tema};
 
 use super::EditorCategoria;
 use crate::editores::etiqueta;
-use crate::editores::piezas::caja_suave;
+use crate::editores::piezas::{caja_suave, circulos_color};
 
 const ICONOS: [char; 8] = [
     i::SPA_OUTLINED,
@@ -22,9 +22,6 @@ const ICONOS: [char; 8] = [
     i::DARK_MODE_OUTLINED,
     i::SENTIMENT_SATISFIED_ALT_OUTLINED,
 ];
-
-/// `_ColorPicker`: círculos de 28 con aro negro de 2 en el elegido.
-const COLORES: [u32; 9] = [0xFF60_7A5A, 0xFFC8_A46A, 0xFFAA_5C4D, 0xFF6A_7D93, 0xFF8C_6D8A, 0xFFF2_A67A, 0xFF8F_B6EF, 0xFFAA_D5A1, 0xFFB7_AAA3];
 
 /// Borde de las casillas de icono (`0xFFE2D5C4`).
 const BORDE_CLARO: u32 = 0xFFE2_D5C4;
@@ -117,19 +114,6 @@ fn iconos(e: &EditorCategoria, tema: &Tema, cx: &mut Context<EditorCategoria>) -
 
 /// Los nueve colores y el botón «Elegir color».
 fn colores(e: &EditorCategoria, tema: &Tema, cx: &mut Context<EditorCategoria>) -> Div {
-    let circulos = COLORES.iter().map(|&valor| {
-        let aro = if valor == e.color { argb(0xFF00_0000) } else { con_alfa(argb(0xFF00_0000), 0.0) };
-        div()
-            .id(("color", valor as usize))
-            .size(px(28.0))
-            .flex_none()
-            .rounded_full()
-            .bg(argb(valor))
-            .border(px(2.0))
-            .border_color(aro)
-            .cursor_pointer()
-            .on_click(cx.listener(move |e, _, _, cx| e.poner_color(valor, cx)))
-    });
     let elegir = boton::contorno("elegir-color", tema)
         .child(Icono::new(i::PALETTE_OUTLINED, tema.texto_fuerte).tam(18.0))
         .child(div().w(px(8.0)))
@@ -138,7 +122,7 @@ fn colores(e: &EditorCategoria, tema: &Tema, cx: &mut Context<EditorCategoria>) 
     div()
         .flex()
         .items_center()
-        .child(div().flex_1().min_w_0().flex().flex_wrap().gap(px(10.0)).children(circulos))
+        .child(circulos_color(e.color, cx, |e: &mut EditorCategoria, valor, cx| e.poner_color(valor, cx)).flex_1().min_w_0())
         .child(div().w(px(10.0)).flex_none())
         .child(elegir)
 }

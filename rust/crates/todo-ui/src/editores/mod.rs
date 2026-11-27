@@ -2,6 +2,7 @@
 //!
 //! - `tarea`: crear y editar tareas.
 //! - `categoria`: crear y editar categorías.
+//! - `proyecto`: crear y editar proyectos.
 //! - `aviso`: diálogo «Recordatorio» de «Personalizar».
 //! - `selector_color` y `selector_icono`: «Elegir color» y «Elegir icono».
 //! - `piezas`: cabecera, cajas y tarjetas que comparten los editores.
@@ -9,6 +10,7 @@
 pub mod aviso;
 pub mod categoria;
 pub(crate) mod piezas;
+pub mod proyecto;
 pub mod selector_color;
 pub mod selector_icono;
 pub mod tarea;

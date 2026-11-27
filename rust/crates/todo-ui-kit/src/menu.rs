@@ -84,11 +84,19 @@ pub struct Menu {
     ancla: Ancla,
     /// Distancia del borde superior del botón al del menú.
     desplazamiento: f32,
+    /// Capa de dibujo: por encima de la de un diálogo si cuelga de él.
+    capa: usize,
 }
 
 impl Menu {
     pub fn new(opciones: Vec<Opcion>, ancla: Ancla, cerrar: impl Fn(&mut Window, &mut App) + 'static) -> Self {
-        Self { opciones, cerrar: Rc::new(cerrar), ancla, desplazamiento: 0.0 }
+        Self { opciones, cerrar: Rc::new(cerrar), ancla, desplazamiento: 0.0, capa: 0 }
+    }
+
+    /// Para un menú que se abre dentro de un diálogo de esa prioridad.
+    pub fn sobre(mut self, prioridad: usize) -> Self {
+        self.capa = prioridad;
+        self
     }
 
     /// `offset` de Flutter, menos lo que haga falta para que la opción
@@ -167,9 +175,9 @@ impl RenderOnce for Menu {
             .occlude()
             .shadow(sombra())
             .children(filas);
-        let barrera = deferred(anchored().position(point(px(0.0), px(0.0))).child(barrera)).with_priority(1);
+        let barrera = deferred(anchored().position(point(px(0.0), px(0.0))).child(barrera)).with_priority(self.capa + 1);
         let panel = anchored().anchor(esquina).position(posicion).snap_to_window_with_margin(px(8.0)).child(panel);
-        div().absolute().child(barrera).child(deferred(panel).with_priority(2))
+        div().absolute().child(barrera).child(deferred(panel).with_priority(self.capa + 2))
     }
 }
 

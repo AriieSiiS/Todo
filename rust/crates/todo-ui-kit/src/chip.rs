@@ -4,7 +4,7 @@
 //! relleno, 8 a cada lado de la etiqueta y 18 para el icono. El borde de
 //! Flutter no ocupa sitio, así que aquí va como capa encima.
 
-use gpui_kit::{div, prelude::*, px, Div, ElementId, Rgba, SharedString, Stateful};
+use gpui_kit::{div, prelude::*, px, AnyElement, Div, ElementId, Rgba, SharedString, Stateful};
 
 use crate::icono::Icono;
 use crate::superficie::borde_de_color;
@@ -26,7 +26,7 @@ struct Aspecto {
     radio: f32,
 }
 
-fn chip(id: impl Into<SharedString>, icono: Option<Icono>, texto: impl Into<SharedString>, a: Aspecto) -> Stateful<Div> {
+fn chip(id: impl Into<SharedString>, icono: Option<AnyElement>, texto: impl Into<SharedString>, a: Aspecto) -> Stateful<Div> {
     let tinta = a.tinta;
     let mut raiz = div()
         .id(ElementId::Name(id.into()))
@@ -48,7 +48,7 @@ fn chip(id: impl Into<SharedString>, icono: Option<Icono>, texto: impl Into<Shar
         raiz = raiz.child(borde_de_color(borde, a.radio));
     }
     if let Some(icono) = icono {
-        raiz = raiz.child(div().size(px(18.0)).flex().items_center().justify_center().child(icono));
+        raiz = raiz.child(div().min_w(px(18.0)).h(px(18.0)).flex().items_center().justify_center().child(icono));
     }
     raiz.child(div().px(px(8.0)).child(Texto::boton(texto, a.tinta).peso(a.peso).una_linea()))
 }
@@ -61,17 +61,28 @@ pub fn filtro(id: impl Into<SharedString>, texto: impl Into<SharedString>, icono
     } else {
         (None, Some(tema.m3_divisor), tema.m3_variante)
     };
-    let icono = if elegido {
-        Some(Icono::new(iconos::CHECK_ROUNDED, tinta).tam(18.0))
-    } else {
-        icono.map(|c| Icono::new(c, tema.m3_primario).tam(16.0))
+    let icono = match (elegido, icono) {
+        (true, None) => Some(Icono::new(iconos::CHECK_ROUNDED, tinta).tam(18.0).into_any_element()),
+        // Con avatar, Flutter pinta la marca (3/4 del avatar) encima.
+        (true, Some(c)) => Some(
+            avatar(Icono::new(c, tinta).tam(16.0))
+                .relative()
+                .child(div().absolute().top_0().left_0().size_full().flex().items_center().justify_center().child(Icono::new(iconos::CHECK_ROUNDED, tinta).tam(14.0)))
+                .into_any_element(),
+        ),
+        (false, icono) => icono.map(|c| avatar(Icono::new(c, tema.m3_primario).tam(16.0)).into_any_element()),
     };
     chip(id, icono, texto, Aspecto { fondo, borde, tinta, peso: 500, radio: 8.0 })
 }
 
+/// Hueco del `avatar`: 20 de ancho (uno más a cada lado que la marca).
+fn avatar(icono: Icono) -> Div {
+    div().w(px(20.0)).h(px(18.0)).flex().items_center().justify_center().child(icono)
+}
+
 /// `ActionChip` con icono (p. ej. «Personalizar»).
 pub fn accion(id: impl Into<SharedString>, texto: impl Into<SharedString>, icono: char, tema: &Tema) -> Stateful<Div> {
-    let icono = Icono::new(icono, tema.m3_primario).tam(16.0);
+    let icono = avatar(Icono::new(icono, tema.m3_primario).tam(16.0)).into_any_element();
     chip(id, Some(icono), texto, Aspecto { fondo: None, borde: Some(tema.m3_divisor), tinta: tema.m3_variante, peso: 500, radio: 8.0 })
 }
 
@@ -80,7 +91,7 @@ pub fn de_color(id: impl Into<SharedString>, texto: impl Into<SharedString>, col
     let fondo = con_alfa(color, if elegido { 0.16 } else { 0.08 });
     let borde = elegido.then(|| con_alfa(color, 0.35));
     let tinta = if elegido { color } else { tema.m3_sobre_menu };
-    let icono = elegido.then(|| Icono::new(iconos::CHECK_ROUNDED, tema.m3_sobre_tonal).tam(18.0));
+    let icono = elegido.then(|| Icono::new(iconos::CHECK_ROUNDED, tema.m3_sobre_tonal).tam(18.0).into_any_element());
     chip(id, icono, texto, Aspecto { fondo: Some(fondo), borde, tinta, peso: 400, radio: ALTO / 2.0 })
 }
 

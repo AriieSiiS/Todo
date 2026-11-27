@@ -22,9 +22,9 @@ pub(super) fn lateral(e: &EditorCategoria, tema: &Tema, cx: &Context<EditorCateg
     div()
         .flex()
         .flex_col()
-        .child(tarjeta_lateral("Resumen", "Así se guardará tu categoría.", resumen, tema))
+        .child(tarjeta_lateral("Resumen", Some("Así se guardará tu categoría."), resumen, tema))
         .child(div().h(px(18.0)))
-        .child(tarjeta_lateral("Vista previa", "Ejemplo en tus tareas y proyectos.", vista_previa(e, tema, cx), tema))
+        .child(tarjeta_lateral("Vista previa", Some("Ejemplo en tus tareas y proyectos."), vista_previa(e, tema, cx), tema))
 }
 
 fn vista_previa(e: &EditorCategoria, tema: &Tema, cx: &Context<EditorCategoria>) -> Div {

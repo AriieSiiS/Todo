@@ -57,6 +57,13 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
       luego también cae en la etiqueta).
       Las etiquetas de los botones se miden con avances del regular, como en
       Flutter (`Texto::boton`); el botón de contorno lleva 17 px + borde.
+- [x] Proyectos: tablero con filtros y orden, resumen, «Próximas tareas» con
+      «Ver todas las tareas», vista del proyecto (métricas, tareas, completar)
+      y editor («Nuevo proyecto» y «Editar») con tareas iniciales,
+      recordatorios, categorías e icono y color.
+      Diferencias buscadas: la fecha de los hitos es «Jue 3 dic» (Flutter
+      repetía el día: «Jue 3 3 dic»); un icono fuera del catálogo se ve ya como
+      carpeta (Flutter lo hace tras reiniciar).
 
 ## Pendiente
 
@@ -65,5 +72,5 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
   menú): se hace con la pantalla Notas; mientras tanto «Editar nota» abre Notas.
 - Editor: Google Calendar (con Calendario).
 - Categorías: comprobar la disposición estrecha (ventana < 1260 px).
-- Resto de pantallas: Proyectos, Notas, Calendario, Ajustes, Ropa,
+- Resto de pantallas: Notas, Calendario, Ajustes, Ropa,
   Miniaturas, Hogar y Biblioteca.
