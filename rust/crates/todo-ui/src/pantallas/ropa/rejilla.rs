@@ -12,7 +12,7 @@ use todo_ui_kit::menu::Medida;
 use todo_ui_kit::superficie::borde_de_color;
 use todo_ui_kit::tema::velo;
 use todo_ui_kit::texto::Texto;
-use todo_ui_kit::{boton, Tema};
+use todo_ui_kit::Tema;
 
 use super::imagen;
 use crate::datos::Datos;
@@ -144,11 +144,4 @@ pub(super) fn boton_tonal(id: impl Into<SharedString>, icono: char, tema: &Tema)
         .child(Icono::new(icono, tema.m3_sobre_tonal).tam(24.0))
 }
 
-/// `OutlinedButton.icon`: icono de 18, 8 de separación y el texto.
-pub(super) fn contorno_con_icono(id: impl Into<SharedString>, icono: char, texto: impl Into<SharedString>, tema: &Tema) -> Stateful<Div> {
-    boton::contorno(id, tema)
-        .pl(px(15.0))
-        .child(Icono::new(icono, tema.m3_primario).tam(18.0))
-        .child(div().w(px(8.0)))
-        .child(boton::etiqueta(texto, tema.texto_fuerte))
-}
+pub(super) use todo_ui_kit::boton::contorno_con_icono;

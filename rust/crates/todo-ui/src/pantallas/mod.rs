@@ -2,6 +2,7 @@
 
 mod calendario;
 mod categorias;
+mod hogar;
 mod hoy;
 mod miniaturas;
 mod pendiente;
@@ -35,6 +36,7 @@ impl Pantallas {
             Seccion::Proyectos => Some(cx.new(|cx| proyectos::PantallaProyectos::new(datos, cx)).into()),
             Seccion::Calendario => Some(cx.new(|cx| calendario::PantallaCalendario::new(datos, cx)).into()),
             Seccion::Miniaturas => Some(cx.new(|cx| miniaturas::PantallaMiniaturas::new(datos, cx)).into()),
+            Seccion::Hogar => Some(cx.new(|cx| hogar::PantallaHogar::new(datos, window, cx)).into()),
             Seccion::Ropa => Some(cx.new(|cx| ropa::PantallaRopa::new(datos, window, cx)).into()),
             _ => None,
         };

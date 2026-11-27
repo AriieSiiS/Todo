@@ -296,26 +296,45 @@ pub fn medidas(ruta: &std::path::Path) -> Option<(u32, u32)> {
 }
 
 /// `BoxFit.cover` con `alignment` (de -1 a 1 en cada eje) en una caja de
-/// `ancho` × `alto`. GPUI solo centra al recortar; aquí la imagen se coloca
-/// en fracciones de la caja para que siga bien si la caja crece.
-pub fn imagen_cubre(relativa: &str, (ancho, alto): (f32, f32), (ax, ay): (f32, f32)) -> AnyElement {
+/// `ancho` × `alto` con esquinas de `radio`. GPUI solo centra al recortar y
+/// no recorta los hijos con las esquinas: se recorta la imagen aquí (una vez
+/// por tamaño) y se pinta estirada con sus propias esquinas redondeadas.
+pub fn imagen_cubre(relativa: &str, (ancho, alto): (f32, f32), alineacion: (f32, f32), radio: f32) -> AnyElement {
     let Some(ruta) = (!relativa.is_empty()).then(|| archivo_de(SECCION, relativa)).flatten() else {
         return hueco_imagen().into_any_element();
     };
-    let Some((iw, ih)) = medidas(&ruta).filter(|_| ancho > 0.0 && alto > 0.0) else {
-        return imagen(relativa, ObjectFit::Cover);
-    };
+    match recorte(&ruta, (ancho, alto), alineacion) {
+        Some(recortada) => img(recortada).size_full().object_fit(ObjectFit::Fill).rounded(px(radio)).into_any_element(),
+        None => imagen(relativa, ObjectFit::Cover),
+    }
+}
+
+type ClaveRecorte = (std::path::PathBuf, [u32; 6]);
+
+thread_local! {
+    static RECORTES: std::cell::RefCell<std::collections::HashMap<ClaveRecorte, Option<std::sync::Arc<gpui_kit::Image>>>> = Default::default();
+}
+
+/// La parte de la imagen que se ve, a doble resolución como mucho.
+fn recorte(ruta: &std::path::Path, (ancho, alto): (f32, f32), (ax, ay): (f32, f32)) -> Option<std::sync::Arc<gpui_kit::Image>> {
+    let (iw, ih) = medidas(ruta).filter(|_| ancho > 0.0 && alto > 0.0)?;
     let escala = (ancho / iw as f32).max(alto / ih as f32);
-    let (w, h) = (iw as f32 * escala / ancho, ih as f32 * escala / alto);
-    let (x, y) = ((1.0 - w) * (ax + 1.0) / 2.0, (1.0 - h) * (ay + 1.0) / 2.0);
-    let dibujo = img(ruta)
-        .absolute()
-        .left(gpui_kit::relative(x))
-        .top(gpui_kit::relative(y))
-        .w(gpui_kit::relative(w))
-        .h(gpui_kit::relative(h))
-        .with_fallback(|| hueco_imagen().into_any_element());
-    div().relative().size_full().overflow_hidden().child(dibujo).into_any_element()
+    let (vw, vh) = ((ancho / escala).min(iw as f32), (alto / escala).min(ih as f32));
+    let (x, y) = ((iw as f32 - vw) * (ax + 1.0) / 2.0, (ih as f32 - vh) * (ay + 1.0) / 2.0);
+    let (sw, sh) = ((2.0 * ancho).min(vw).round().max(1.0) as u32, (2.0 * alto).min(vh).round().max(1.0) as u32);
+    let clave = (ruta.to_path_buf(), [x.round() as u32, y.round() as u32, vw.round() as u32, vh.round() as u32, sw, sh]);
+    if let Some(hecha) = RECORTES.with(|r| r.borrow().get(&clave).cloned()) {
+        return hecha;
+    }
+    let [cx, cy, cw, ch, _, _] = clave.1;
+    let hecha = image::open(ruta).ok().and_then(|original| {
+        let parte = original.crop_imm(cx, cy, cw.max(1), ch.max(1)).resize_exact(sw, sh, image::imageops::FilterType::Triangle);
+        let mut bytes = Vec::new();
+        parte.to_rgba8().write_to(&mut std::io::Cursor::new(&mut bytes), image::ImageFormat::Png).ok()?;
+        Some(std::sync::Arc::new(gpui_kit::Image::from_bytes(gpui_kit::ImageFormat::Png, bytes)))
+    });
+    RECORTES.with(|r| r.borrow_mut().insert(clave, hecha.clone()));
+    hecha
 }
 
 thread_local! {

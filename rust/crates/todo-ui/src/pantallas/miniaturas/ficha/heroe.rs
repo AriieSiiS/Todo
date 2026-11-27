@@ -18,7 +18,7 @@ pub(super) fn vista(f: &Ficha, caja: &CajaMiniaturas, cx: &mut Context<Ficha>) -
     let tema = Tema::actual(cx);
     let fondo = if caja.cabecera.is_empty() { caja.imagen_portada() } else { &caja.cabecera };
     let ancho = f32::from(f.heroe.limites().size.width);
-    let foto = div().absolute().top_0().left_0().size_full().rounded(px(RADIO)).overflow_hidden().child(imagen_cubre(fondo, (ancho, ALTO), (0.2, -0.5)));
+    let foto = div().absolute().top_0().left_0().size_full().rounded(px(RADIO)).overflow_hidden().child(imagen_cubre(fondo, (ancho, ALTO), (0.2, -0.5), RADIO));
     div()
         .relative()
         .flex_none()

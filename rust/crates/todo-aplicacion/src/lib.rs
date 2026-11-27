@@ -11,6 +11,7 @@ pub mod categorias;
 pub mod edicion_tarea;
 pub mod espacio;
 pub mod formato;
+pub mod hogar;
 pub mod hoy;
 pub mod menu;
 pub mod miniaturas;

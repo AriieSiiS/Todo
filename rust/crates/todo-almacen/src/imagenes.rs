@@ -1,4 +1,4 @@
-//! Imágenes de Hogar y Miniaturas (`household_asset_service.dart`).
+//! Imágenes y documentos de Hogar y Miniaturas (`household_asset_service.dart`).
 //!
 //! Se guardan en `Documents\Todo-rust\<sección>`; las de la app Flutter
 //! solo se leen y nunca se borran.
@@ -42,6 +42,20 @@ pub fn importar(seccion: &str, id: &str, bytes: &[u8]) -> Result<Guardada, Error
         }
     }
     Ok(Guardada { imagen: format!("images/{nombre}"), miniatura: format!("thumbnails/{nombre}"), sha })
+}
+
+/// `importPdf`: copia un PDF en `<carpeta>/<id>-<huella>.pdf` y devuelve
+/// esa ruta relativa.
+pub fn importar_pdf(seccion: &str, id: &str, carpeta: &str, bytes: &[u8]) -> Result<String, String> {
+    if !bytes.starts_with(b"%PDF-") {
+        return Err("El documento debe ser un PDF válido.".into());
+    }
+    let nombre = format!("{}-{}.pdf", id_seguro(id), &huella(bytes)[..12]);
+    let ruta = carpeta_rust(seccion).join(carpeta).join(&nombre);
+    if !ruta.exists() {
+        escribir(&ruta, bytes).map_err(|e| e.to_string())?;
+    }
+    Ok(format!("{carpeta}/{nombre}"))
 }
 
 /// Borra un archivo que ya no se usa, solo si es de la carpeta de Rust.

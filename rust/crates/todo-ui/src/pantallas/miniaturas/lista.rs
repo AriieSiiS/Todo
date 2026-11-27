@@ -198,7 +198,12 @@ fn tarjeta(caja: &CajaMiniaturas, tam: (f32, f32), tema: &Tema, cx: &mut Context
         .shadow(sombra(3.0))
         .cursor_pointer()
         .hover(move |s| s.shadow(sombra(10.0)).top(gpui_kit::relative(-crece)).left(gpui_kit::relative(-crece)).size(gpui_kit::relative(1.0 + 2.0 * crece)))
-        .child(div().absolute().top_0().left_0().size_full().rounded(px(26.0)).overflow_hidden().child(imagen_cubre(caja.imagen_portada(), tam, (0.0, -1.0))))
+        .child(div().absolute().top_0().left_0().size_full().rounded(px(26.0)).overflow_hidden().child(imagen_cubre(
+            caja.imagen_portada(),
+            tam,
+            (0.0, -1.0),
+            26.0,
+        )))
         .child(velo)
         .child(div().absolute().top(px(14.0)).left(px(14.0)).child(chip_estado_oscuro(caja.estado(), tema)))
         .child(div().absolute().top(px(10.0)).right(px(12.0)).child(anillo(valor, format!("{pintadas}/{total}"))))

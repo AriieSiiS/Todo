@@ -32,6 +32,12 @@ pub fn contorno(id: impl Into<SharedString>, tema: &Tema) -> Stateful<Div> {
         .hover(move |s| s.bg(con_alfa(tinta, 0.08)))
 }
 
+/// `OutlinedButton.icon`: icono de 18 en el color primario, 8 de separación
+/// y el texto.
+pub fn contorno_con_icono(id: impl Into<SharedString>, icono: char, texto: impl Into<SharedString>, tema: &Tema) -> Stateful<Div> {
+    contorno(id, tema).pl(px(15.0)).child(Icono::new(icono, tema.m3_primario).tam(18.0)).child(div().w(px(8.0))).child(etiqueta(texto, tema.texto_fuerte))
+}
+
 /// Botón relleno (`FilledButton` del tema): fondo musgo, radio 16.
 pub fn relleno(id: impl Into<SharedString>, tema: &Tema) -> Stateful<Div> {
     base(id).h(px(32.0)).px(px(14.0)).bg(tema.acento).rounded(px(16.0))
@@ -89,7 +95,12 @@ pub fn texto_de_color(id: impl Into<SharedString>, texto: impl Into<SharedString
 
 /// `IconButton`: 40 × 40 con icono de 24.
 pub fn de_icono(id: impl Into<SharedString>, icono: char, color: Rgba) -> Stateful<Div> {
-    base(id).size(px(40.0)).rounded_full().hover(move |s| s.bg(con_alfa(color, 0.08))).child(Icono::new(icono, color))
+    de_icono_tam(id, icono, color, 24.0)
+}
+
+/// `IconButton` de 40 × 40 con un icono de otro tamaño.
+pub fn de_icono_tam(id: impl Into<SharedString>, icono: char, color: Rgba, tam: f32) -> Stateful<Div> {
+    base(id).size(px(40.0)).rounded_full().hover(move |s| s.bg(con_alfa(color, 0.08))).child(Icono::new(icono, color).tam(tam))
 }
 
 /// Botón principal de la cabecera de una página (`_HeaderActionButton`):

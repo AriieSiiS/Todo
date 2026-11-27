@@ -25,16 +25,23 @@ pub struct Opcion {
     /// `Some` en las opciones con marca (`CheckedPopupMenuItem`).
     marcada: Option<bool>,
     separador_antes: bool,
+    /// Icono delante del texto (una `Row` con icono, 10 px y el texto).
+    icono: Option<char>,
     accion: Accion,
 }
 
 impl Opcion {
     pub fn new(texto: impl Into<SharedString>, accion: impl Fn(&mut Window, &mut App) + 'static) -> Self {
-        Self { texto: texto.into(), marcada: None, separador_antes: false, accion: Rc::new(accion) }
+        Self { texto: texto.into(), marcada: None, separador_antes: false, icono: None, accion: Rc::new(accion) }
     }
 
     pub fn marcada(mut self, marcada: bool) -> Self {
         self.marcada = Some(marcada);
+        self
+    }
+
+    pub fn con_icono(mut self, icono: char) -> Self {
+        self.icono = Some(icono);
         self
     }
 
@@ -142,7 +149,13 @@ fn ancho(opciones: &[Opcion], window: &Window) -> f32 {
             let corrida =
                 TextRun { len: o.texto.len(), font: fuente.clone(), color: gpui_kit::black(), background_color: None, underline: None, strikethrough: None };
             let linea = sistema.layout_line(o.texto.as_ref(), px(14.0), &[corrida], None);
-            let marca = if o.marcada.is_some() { 36.0 } else { 0.0 };
+            let marca = if o.marcada.is_some() {
+                36.0
+            } else if o.icono.is_some() {
+                34.0
+            } else {
+                0.0
+            };
             f32::from(linea.width) + 0.1 * o.texto.chars().count() as f32 + marca + 24.0
         })
         .fold(0.0, f32::max);
@@ -196,6 +209,9 @@ fn fila(n: usize, o: Opcion, cerrar: Accion, tema: &Tema) -> impl IntoElement {
     if let Some(marcada) = o.marcada {
         let icono = if marcada { Icono::new(iconos::CHECK, tinta).into_any_element() } else { div().size(px(24.0)).into_any_element() };
         linea = linea.child(icono).child(div().w(px(12.0)));
+    }
+    if let Some(icono) = o.icono {
+        linea = linea.child(Icono::new(icono, tema.m3_variante)).child(div().w(px(10.0)));
     }
     let linea = linea.child(Texto::boton(o.texto, tinta).una_linea());
     let separador = o.separador_antes.then(|| div().h(px(16.0)).flex().items_center().child(div().w_full().h(px(1.0)).bg(tema.m3_divisor)));

@@ -19,7 +19,7 @@ mod conjuntos;
 mod detalle;
 mod editor;
 mod estadisticas;
-mod imagen;
+pub(super) mod imagen;
 mod importar;
 mod lavanderia;
 mod maletas;

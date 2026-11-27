@@ -37,7 +37,7 @@ pub(super) fn vista(f: &Ficha, caja: &CajaMiniaturas, tema: &Tema, cx: &mut Cont
                     .rounded(px(10.0))
                     .overflow_hidden()
                     .bg(BLANCO)
-                    .child(imagen_cubre(&p.imagen, (46.0, 46.0), (0.0, -1.0)))
+                    .child(imagen_cubre(&p.imagen, (46.0, 46.0), (0.0, -1.0), 10.0))
                     .into_any_element(),
             ),
         })
