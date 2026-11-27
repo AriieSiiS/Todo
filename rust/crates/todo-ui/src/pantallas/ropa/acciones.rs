@@ -11,6 +11,7 @@ use super::conjuntos::editar::{EditarConjunto, Guardado};
 use super::conjuntos::nuevo::NuevoConjunto;
 use super::editor::{Borrar, EditorPrenda};
 use super::imagen::{self, Nueva};
+use super::importar::Importar;
 use super::{Confirmar, PantallaRopa};
 use crate::editores::Cerrar;
 
@@ -68,6 +69,18 @@ impl PantallaRopa {
         })
         .detach();
         self.editor = Some(editor);
+        cx.notify();
+    }
+
+    pub(super) fn abrir_importar(&mut self, cx: &mut Context<Self>) {
+        let datos = self.datos.clone();
+        let importar = cx.new(|cx| Importar::new(datos, cx));
+        cx.subscribe(&importar, |p, _, _: &Cerrar, cx| {
+            p.importar = None;
+            cx.notify();
+        })
+        .detach();
+        self.importar = Some(importar);
         cx.notify();
     }
 

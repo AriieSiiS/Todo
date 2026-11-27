@@ -4,6 +4,8 @@
 //! - `conjuntos`: la pestaña de conjuntos y sus diálogos.
 //! - `detalle`: la ficha de una prenda.
 //! - `editor`: añadir o editar una prenda.
+//! - `planificador`, `lavanderia`, `maletas` y `estadisticas`: esas pestañas.
+//! - `importar`: los lotes de ropa preparados por Codex.
 //! - `acciones`: abrir y cerrar diálogos, avisos, confirmaciones y renders.
 //! - `imagen`: dónde están las imágenes y cómo se pintan.
 //! - `rejilla`: la rejilla de prendas que comparten varias pestañas.
@@ -16,22 +18,32 @@ mod armario;
 mod conjuntos;
 mod detalle;
 mod editor;
+mod estadisticas;
 mod imagen;
+mod importar;
+mod lavanderia;
+mod maletas;
+mod planificador;
 mod rejilla;
+
+use std::cell::RefCell;
+use std::collections::HashMap;
 
 use gpui_kit::{div, prelude::*, px, Context, Div, Entity, UniformListScrollHandle, Window};
 use todo_aplicacion::ropa::FiltroArmario;
 use todo_aplicacion::Espacio;
+use todo_dominio::ropa::EstadoLavado;
 use todo_ui_kit::aviso::Aviso;
 use todo_ui_kit::campo::{Campo, Estilo, EventoCampo};
 use todo_ui_kit::menu::Medida;
-use todo_ui_kit::texto::Texto;
 use todo_ui_kit::{boton, iconos as i, pagina, pestanas, Tema};
 
 use crate::datos::Datos;
 use conjuntos::editar::EditarConjunto;
 use conjuntos::nuevo::NuevoConjunto;
 use editor::EditorPrenda;
+use importar::Importar;
+use maletas::Maletas;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Pestana {
@@ -93,6 +105,14 @@ pub struct PantallaRopa {
     editar_conjunto: Option<Entity<EditarConjunto>>,
     confirmar: Option<Confirmar>,
     aviso: Option<(String, u32)>,
+    planificar: Option<planificador::Planificar>,
+    /// Grupos de Lavandería abiertos o cerrados por el usuario.
+    lavado_abiertos: HashMap<String, bool>,
+    /// Botón «Cambiar estado» de cada prenda (para colgar su menú).
+    medidas_lavado: RefCell<HashMap<String, Medida>>,
+    menu_lavado: Option<String>,
+    maletas: Entity<Maletas>,
+    importar: Option<Entity<Importar>>,
 }
 
 impl PantallaRopa {
@@ -108,6 +128,7 @@ impl PantallaRopa {
             }
         })
         .detach();
+        let maletas = cx.new(|cx| Maletas::new(datos.clone(), window, cx));
         Self {
             datos,
             pestana: Pestana::Armario,
@@ -123,11 +144,21 @@ impl PantallaRopa {
             editar_conjunto: None,
             confirmar: None,
             aviso: None,
+            planificar: None,
+            lavado_abiertos: HashMap::new(),
+            medidas_lavado: RefCell::new(HashMap::new()),
+            menu_lavado: None,
+            maletas,
+            importar: None,
         }
     }
 
     fn cambiar(&mut self, cx: &mut Context<Self>, cambio: impl FnOnce(&mut Espacio)) {
         self.datos.update(cx, |d, cx| d.cambiar(cx, cambio));
+    }
+
+    fn lavado_abierto(&self, estado: EstadoLavado) -> bool {
+        self.lavado_abiertos.get(estado.texto()).copied().unwrap_or(estado != EstadoLavado::Disponible)
     }
 }
 
@@ -141,7 +172,10 @@ impl Render for PantallaRopa {
         let cuerpo = match self.pestana {
             Pestana::Armario => armario::vista(self, &tema, window, cx),
             Pestana::Conjuntos => conjuntos::vista(self, &tema, window, cx),
-            otra => Texto::cuerpo(format!("{} todavía no está migrada.", otra.texto()), tema.texto_suave).into_any_element(),
+            Pestana::Planificador => planificador::vista(self, &tema, cx),
+            Pestana::Lavanderia => lavanderia::vista(self, &tema, cx),
+            Pestana::Estadisticas => estadisticas::vista(self, &tema, cx),
+            Pestana::Maletas => self.maletas.clone().into_any_element(),
         };
         div()
             .size_full()
@@ -158,8 +192,11 @@ impl Render for PantallaRopa {
             .children(self.detalle.as_deref().and_then(|id| detalle::dialogo(self, id, &tema, window, cx)))
             .children(self.conjunto.as_deref().and_then(|id| conjuntos::ver::dialogo(self, id, &tema, window, cx)))
             .children(self.editor.clone())
+            .children(self.importar.clone())
             .children(self.nuevo_conjunto.clone())
             .children(self.editar_conjunto.clone())
+            .children(planificador::dialogo(self, &tema, cx))
+            .children(lavanderia::menu(self, cx))
             .children(self.confirmar.as_ref().map(|c| acciones::confirmacion(c, &tema, cx)))
             .children(self.aviso.as_ref().map(|(t, _)| Aviso::new(t.clone())))
     }
@@ -167,7 +204,8 @@ impl Render for PantallaRopa {
 
 /// Título con «Importar» y «Añadir prenda».
 fn cabecera(tema: &Tema, cx: &Context<PantallaRopa>) -> Div {
-    let importar = boton::secundario_cabecera("importar-ropa", i::FILE_DOWNLOAD_OUTLINED, "Importar", tema);
+    let importar =
+        boton::secundario_cabecera("importar-ropa", i::FILE_DOWNLOAD_OUTLINED, "Importar", tema).on_click(cx.listener(|p, _, _, cx| p.abrir_importar(cx)));
     let anadir =
         boton::accion_cabecera("anadir-prenda", i::ADD_ROUNDED, "Añadir prenda").on_click(cx.listener(|p, _, window, cx| p.abrir_editor(None, window, cx)));
     let botones = div().flex().items_center().child(importar).child(div().w(px(10.0))).child(anadir);

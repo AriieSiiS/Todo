@@ -19,6 +19,7 @@ pub mod icono;
 pub mod iconos;
 pub mod iconos_mdi;
 pub mod interruptor;
+pub mod lista;
 pub mod marco;
 pub mod menu;
 pub mod pagina;

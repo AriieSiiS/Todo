@@ -17,6 +17,7 @@ pub mod notas;
 pub mod proyectos;
 pub mod ropa;
 pub mod ropa_cambios;
+pub mod ropa_lotes;
 pub mod ropa_taxonomia;
 pub mod tareas;
 

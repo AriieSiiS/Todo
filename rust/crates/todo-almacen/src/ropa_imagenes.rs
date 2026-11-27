@@ -167,12 +167,12 @@ fn png(imagen: &RgbaImage) -> Result<Vec<u8>, ErrorImagen> {
     Ok(salida.into_inner())
 }
 
-fn huella(datos: &[u8]) -> String {
+pub(crate) fn huella(datos: &[u8]) -> String {
     Sha256::digest(datos).iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// `_safeId`: solo letras, números, `_` y `-`.
-fn id_seguro(id: &str) -> String {
+pub(crate) fn id_seguro(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '-' }).collect()
 }
 

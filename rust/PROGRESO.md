@@ -69,13 +69,25 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
       Diferencias buscadas: la fecha de los hitos es «Jue 3 dic» (Flutter
       repetía el día: «Jue 3 3 dic»); un icono fuera del catálogo se ve ya como
       carpeta (Flutter lo hace tras reiniciar).
+- [x] Calendario: mes, semana, agenda, día, detalle y diálogos de evento y
+      de bloque, con selectores de fecha y hora propios del kit.
+      Sin Google Calendar (por decisión de Ale la versión en Rust no se
+      sincroniza).
+- [x] Ropa: Armario (búsqueda, píldoras, rejilla), ficha, editor de prenda
+      (imagen elegida o pegada, normalizada como en Flutter), Conjuntos (ver,
+      nuevo, editar, render), Planificador, Lavandería, Maletas (lista,
+      detalle, nueva, duplicar, añadir conjunto), Estadísticas e «Importar
+      ropa» (lotes con `manifest.json`).
+      Las imágenes nuevas y los lotes van a `Documents\Todo-rust\wardrobe`;
+      las de Flutter solo se leen.
 
 ## Pendiente
 
 - Hoy: Ctrl+Mayús+N (nota rápida) con el editor de notas.
 - Editor de notas («Escribir nota», el botón de abrir y «Editar nota» del
   menú): se hace con la pantalla Notas; mientras tanto «Editar nota» abre Notas.
-- Editor: Google Calendar (con Calendario).
 - Categorías: comprobar la disposición estrecha (ventana < 1260 px).
-- Resto de pantallas: Notas, Calendario, Ajustes, Ropa,
-  Miniaturas, Hogar y Biblioteca.
+- Ropa: zoom de la imagen en la ficha (`InteractiveViewer` 1–4) y comparar
+  con capturas de Flutter.
+- Calendario: repetir las capturas de agenda, evento y bloque.
+- Resto de pantallas: Notas, Ajustes, Miniaturas, Hogar y Biblioteca.

@@ -189,13 +189,25 @@ impl Maleta {
 }
 
 /// Prenda de un lote por importar (`WardrobeImportItem`).
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct PrendaImportada {
     pub id: String,
+    #[serde(rename = "fileName", default)]
+    pub archivo: String,
     #[serde(rename = "name", default)]
     pub nombre: String,
     #[serde(rename = "category", default)]
     pub categoria: String,
+    #[serde(rename = "imageSha256", default)]
+    pub sha: String,
+    #[serde(rename = "colors", default)]
+    pub colores: Vec<String>,
+    #[serde(default)]
+    pub material: String,
+    #[serde(rename = "seasons", default)]
+    pub temporadas: Vec<String>,
+    #[serde(rename = "occasions", default)]
+    pub ocasiones: Vec<String>,
     #[serde(rename = "tags", default)]
     pub etiquetas: Vec<String>,
     #[serde(rename = "errors", default)]
@@ -207,7 +219,7 @@ pub struct PrendaImportada {
 }
 
 /// `WardrobeImportBatch`.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct LoteImportacion {
     pub id: String,
     #[serde(rename = "name", default)]
