@@ -11,6 +11,7 @@ use todo_ui_kit::superficie::{divisor, superficie};
 use todo_ui_kit::tema::velo;
 use todo_ui_kit::texto::Texto;
 
+use super::menus::{self, MenuHoy};
 use super::{PantallaHoy, Vista};
 
 pub fn panel(v: &Vista, cx: &Context<PantallaHoy>) -> impl IntoElement {
@@ -28,7 +29,7 @@ pub fn panel(v: &Vista, cx: &Context<PantallaHoy>) -> impl IntoElement {
     }
     let cuantas = visibles.len();
     for (indice, nota) in visibles.into_iter().enumerate() {
-        tarjeta = tarjeta.child(fila(v, nota));
+        tarjeta = tarjeta.child(fila(v, nota, cx));
         if indice + 1 != cuantas {
             tarjeta = tarjeta.child(divisor(&v.tema));
         }
@@ -66,7 +67,7 @@ fn apunte(v: &Vista) -> impl IntoElement {
         .child(escribir)
 }
 
-fn fila(v: &Vista, nota: &Nota) -> impl IntoElement {
+fn fila(v: &Vista, nota: &Nota, cx: &Context<PantallaHoy>) -> impl IntoElement {
     let (titulo, _) = notas::partes(&nota.contenido);
     let emoji = nota.emoji.as_deref().unwrap_or_default();
     let texto = format!("{emoji} {titulo}").trim().to_owned();
@@ -91,7 +92,11 @@ fn fila(v: &Vista, nota: &Nota) -> impl IntoElement {
                 .child(div().h(px(6.0)))
                 .child(Texto::new(meta, v.tema.texto_suave).tam(12.6).alto(1.5)),
         )
-        .child(boton::de_icono(SharedString::from(format!("menu-nota-{}", nota.id)), i::MORE_HORIZ_ROUNDED, v.tema.m3_icono))
+        .child(menus::boton(
+            boton::de_icono(SharedString::from(format!("menu-nota-{}", nota.id)), i::MORE_HORIZ_ROUNDED, v.tema.m3_icono),
+            MenuHoy::Nota(nota.id.clone()),
+            cx,
+        ))
 }
 
 fn pie(v: &Vista, total: usize, cx: &Context<PantallaHoy>) -> impl IntoElement {

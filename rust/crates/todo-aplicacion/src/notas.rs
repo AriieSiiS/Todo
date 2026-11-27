@@ -1,4 +1,17 @@
-//! Consultas de notas rápidas.
+//! Consultas y cambios de notas rápidas.
+
+use todo_dominio::enumerados::EstadoNota;
+
+use crate::Espacio;
+
+impl Espacio {
+    /// `archiveNote`.
+    pub fn archivar_nota(&mut self, id: &str) {
+        if let Some(nota) = self.estado.notas.iter_mut().find(|n| n.id == id) {
+            nota.estado = EstadoNota::Archivada;
+        }
+    }
+}
 
 /// Título y cuerpo de una nota (`_splitNoteContent` en Dart): el título es la
 /// primera línea no vacía, cortada a 72 caracteres por un espacio.

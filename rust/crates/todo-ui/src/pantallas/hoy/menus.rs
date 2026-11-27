@@ -1,7 +1,7 @@
 //! Menús de Hoy: Filtrar, Ordenar y el de cada tarea («…» o botón derecho).
 
 use gpui_kit::{div, prelude::*, App, Context, Div, Stateful, Window};
-use todo_dominio::enumerados::{EstadoTarea, OrdenHoy};
+use todo_dominio::enumerados::{EstadoTarea, OrdenHoy, Seccion};
 use todo_dominio::tarea::Tarea;
 use todo_ui_kit::menu::{Ancla, Medida, Menu, Opcion};
 
@@ -13,6 +13,8 @@ pub enum MenuHoy {
     Ordenar,
     /// Botón «…» o botón derecho sobre la tarea.
     Tarea(String),
+    /// Botón «…» de una nota del panel «Nota rápida».
+    Nota(String),
 }
 
 fn cerrar(cx: &Context<PantallaHoy>) -> impl Fn(&mut Window, &mut App) + 'static {
@@ -40,7 +42,21 @@ pub fn abierto(v: &Vista, cx: &Context<PantallaHoy>) -> Option<Menu> {
         MenuHoy::Filtrar => filtrar(v, *ancla, cx),
         MenuHoy::Ordenar => ordenar(v, *ancla, cx),
         MenuHoy::Tarea(id) => tarea(v, v.espacio.estado.tarea(id)?, *ancla, cx),
+        MenuHoy::Nota(id) => nota(id, *ancla, cx),
     })
+}
+
+/// Menú de una nota (`_ReferenceInboxNoteRow`). «Editar nota» abre Notas
+/// hasta que esté el editor de notas.
+fn nota(id: &str, ancla: Ancla, cx: &Context<PantallaHoy>) -> Menu {
+    let abrir = || accion(cx, |p, cx| p.cambiar(cx, |e| e.poner_seccion(Seccion::Notas)));
+    let id = id.to_owned();
+    let opciones = vec![
+        Opcion::new("Abrir en Notas", abrir()),
+        Opcion::new("Editar nota", abrir()),
+        Opcion::new("Archivar", accion(cx, move |p, cx| p.cambiar(cx, |e| e.archivar_nota(&id)))),
+    ];
+    Menu::new(opciones, ancla, cerrar(cx))
 }
 
 fn filtrar(v: &Vista, ancla: Ancla, cx: &Context<PantallaHoy>) -> Menu {
