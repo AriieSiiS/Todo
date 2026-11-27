@@ -1,7 +1,9 @@
 //! Editores compartidos por varias pantallas (`lib/presentation/shared/editors.dart`).
 //!
 //! - `tarea`: crear y editar tareas.
+//! - `aviso`: diálogo «Recordatorio» de «Personalizar».
 
+pub mod aviso;
 pub mod tarea;
 
 use gpui_kit::SharedString;

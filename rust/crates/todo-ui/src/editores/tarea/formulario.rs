@@ -266,7 +266,6 @@ pub(super) fn desplegable_abierto(e: &EditorTarea, cx: &mut Context<EditorTarea>
             REPETICIONES.iter().position(|(t, _)| *t == e.recurrencia).unwrap_or(0),
             &e.medidas.repeticion,
         ),
-        _ => return None,
     };
     let ids = opciones_proyecto(e, cx).1;
     let al_elegir = Rc::new(move |n: usize, _: &mut Window, cx: &mut gpui_kit::App| {
@@ -276,7 +275,6 @@ pub(super) fn desplegable_abierto(e: &EditorTarea, cx: &mut Context<EditorTarea>
                 Abierto::Proyecto => e.proyecto = ids.get(n).cloned().flatten(),
                 Abierto::Duracion => e.duracion = DURACIONES[n],
                 Abierto::Repeticion => e.elegir_repeticion(REPETICIONES[n].0, cx),
-                _ => {}
             }
             cx.notify();
         });

@@ -26,7 +26,17 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
       candado compatible con Dart, escritor único, prueba de ida y vuelta con
       los datos reales (pasa con el snapshot actual y el `.previous`).
 - [x] GPUI (gpui-kit 0.11) compila en Windows (3 min la primera vez).
+- [x] Hoy: cabecera, filtros y orden, filas con subtareas, menú «…», borrar,
+      Completadas, Semana activa y Nota rápida (lista).
+- [x] Editor de tareas (nueva y editar): todos los campos, selectores de fecha
+      y hora, y el diálogo «Personalizar» del recordatorio.
+      Diferencia buscada: al pulsar un aviso rápido en «Personalizar» el número
+      del campo se actualiza (en Flutter se quedaba con el anterior).
 
 ## Pendiente
 
-Ver la lista de comprobación en el hilo y la sección de pantallas del plan.
+- Hoy: arrastrar para ordenar, menú «…» de las notas, escribir nota rápida y
+  el atajo de teclado de nueva tarea.
+- Editor: modo de escribir la fecha (lápiz) y Google Calendar (con Calendario).
+- Resto de pantallas: Proyectos, Categorías, Notas, Calendario, Ajustes, Ropa,
+  Miniaturas, Hogar y Biblioteca.

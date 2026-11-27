@@ -29,20 +29,29 @@ pub type Cerrar = Rc<dyn Fn(&mut Window, &mut App)>;
 pub struct Opcion {
     pub icono: Option<(char, Rgba)>,
     pub texto: SharedString,
+    /// `titleMedium` (17, peso 700): el estilo por defecto de Flutter cuando
+    /// el desplegable no pone el suyo.
+    pub fuerte: bool,
 }
 
 impl Opcion {
     pub fn texto(texto: impl Into<SharedString>) -> Self {
-        Self { icono: None, texto: texto.into() }
+        Self { icono: None, texto: texto.into(), fuerte: false }
     }
 
     pub fn con_icono(icono: char, color: Rgba, texto: impl Into<SharedString>) -> Self {
-        Self { icono: Some((icono, color)), texto: texto.into() }
+        Self { icono: Some((icono, color)), texto: texto.into(), fuerte: false }
+    }
+
+    pub fn fuerte(mut self) -> Self {
+        self.fuerte = true;
+        self
     }
 
     /// Texto del campo y de las filas: `bodyMedium` de 15 en `ink`.
     fn dibujar(&self, tema: &Tema) -> AnyElement {
-        let texto = Texto::cuerpo(self.texto.clone(), tema.texto_fuerte).una_linea();
+        let texto = if self.fuerte { Texto::titulo_medio(self.texto.clone(), tema.texto_fuerte) } else { Texto::cuerpo(self.texto.clone(), tema.texto_fuerte) };
+        let texto = texto.una_linea();
         match self.icono {
             Some((c, color)) => div()
                 .flex()
@@ -86,11 +95,18 @@ pub struct Menu {
     campo: Bounds<Pixels>,
     al_elegir: AlElegir,
     cerrar: Cerrar,
+    prioridad: usize,
 }
 
 impl Menu {
     pub fn new(opciones: Vec<Opcion>, elegida: usize, campo: Bounds<Pixels>, al_elegir: AlElegir, cerrar: Cerrar) -> Self {
-        Self { opciones, elegida, campo, al_elegir, cerrar }
+        Self { opciones, elegida, campo, al_elegir, cerrar, prioridad: 20 }
+    }
+
+    /// Para abrirlo desde algo que ya está por encima del editor (un diálogo).
+    pub fn prioridad(mut self, prioridad: usize) -> Self {
+        self.prioridad = prioridad;
+        self
     }
 }
 
@@ -145,9 +161,9 @@ impl RenderOnce for Menu {
             .occlude()
             .shadow(sombra())
             .children(filas);
-        let barrera = deferred(anchored().position(point(px(0.0), px(0.0))).child(barrera)).with_priority(20);
+        let barrera = deferred(anchored().position(point(px(0.0), px(0.0))).child(barrera)).with_priority(self.prioridad);
         let panel = anchored().position(point(self.campo.left() - px(16.0), y)).snap_to_window_with_margin(px(8.0)).child(panel);
-        div().absolute().child(barrera).child(deferred(panel).with_priority(21))
+        div().absolute().child(barrera).child(deferred(panel).with_priority(self.prioridad + 1))
     }
 }
 

@@ -29,6 +29,7 @@ use todo_ui_kit::texto::Texto;
 use todo_ui_kit::{boton, iconos, Tema};
 
 use crate::datos::Datos;
+use crate::editores::aviso::DialogoAviso;
 
 /// Cuándo se abre el editor.
 #[derive(Clone, Debug, Default)]
@@ -50,8 +51,6 @@ enum Abierto {
     Proyecto,
     Duracion,
     Repeticion,
-    /// «Personalizar» de los recordatorios.
-    Aviso,
 }
 
 #[derive(Default)]
@@ -86,6 +85,7 @@ pub struct EditorTarea {
     abierto: Option<Abierto>,
     selector_fecha: Option<Entity<SelectorFecha>>,
     selector_hora: Option<Entity<SelectorHora>>,
+    dialogo_aviso: Option<Entity<DialogoAviso>>,
     medidas: Medidas,
     desplazamiento: ScrollHandle,
 }
@@ -150,6 +150,7 @@ impl EditorTarea {
             abierto: None,
             selector_fecha: None,
             selector_hora: None,
+            dialogo_aviso: None,
             medidas: Medidas::default(),
             desplazamiento: ScrollHandle::new(),
             tarea: tarea.map(|t| t.id),
@@ -340,6 +341,7 @@ impl Render for EditorTarea {
             .children(formulario::desplegable_abierto(self, cx))
             .children(self.selector_fecha.clone())
             .children(self.selector_hora.clone())
+            .children(self.dialogo_aviso.clone())
     }
 }
 

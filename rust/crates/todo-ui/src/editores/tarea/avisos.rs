@@ -11,21 +11,13 @@ use todo_ui_kit::{chip, iconos, Tema};
 
 use super::formulario::{dos_columnas, hueco};
 use super::subtareas::{boton_pequeno, caja_suave};
-use super::{Abierto, EditorTarea};
+use super::EditorTarea;
+use crate::editores::aviso::texto_aviso;
 use crate::editores::etiqueta;
 
 /// Avisos rápidos (`_quickReminderMinutes`).
 const RAPIDOS: [i64; 6] = [0, 5, 15, 30, 60, 1440];
 
-/// `_reminderPresetLabelGlobal`.
-pub(super) fn texto_aviso(minutos: i64) -> String {
-    match minutos {
-        0 => "A la hora exacta".to_owned(),
-        60 => "1 hora antes".to_owned(),
-        1440 => "24 horas antes".to_owned(),
-        m => format!("{m} min antes"),
-    }
-}
 
 impl EditorTarea {
     /// `_activeReminderLabel`: «15 min antes · Viernes, 27 de noviembre a las 09:45».
@@ -65,7 +57,7 @@ fn recordatorios(e: &EditorTarea, tema: &Tema, cx: &mut Context<EditorTarea>) ->
     }
     chips.push(
         chip::accion("personalizar-aviso", "Personalizar", iconos::ADD_ROUNDED, tema)
-            .on_click(cx.listener(|e, _, _, cx| e.abrir(Some(Abierto::Aviso), cx)))
+            .on_click(cx.listener(|e, _, window, cx| e.abrir_aviso(window, cx)))
             .into_any_element(),
     );
     let (icono, resumen) = if e.avisos.is_empty() {

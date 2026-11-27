@@ -39,6 +39,20 @@ pub fn aviso_json(minutos: i64, importante: bool) -> Value {
 }
 
 /// Avisos activos de una tarea: minutos antes → importante.
+/// `notificationSettings.defaultMinutesBeforeTask` (30 si no está o si
+/// los datos son anteriores al esquema 4, como en Flutter).
+pub fn minutos_aviso_por_defecto(estado: &todo_dominio::estado::Estado) -> i64 {
+    if estado.version_esquema < 4 {
+        return 30;
+    }
+    estado
+        .extra
+        .get("notificationSettings")
+        .and_then(|a| a.get("defaultMinutesBeforeTask"))
+        .and_then(Value::as_i64)
+        .unwrap_or(30)
+}
+
 pub fn avisos_activos(tarea: &Tarea) -> BTreeMap<i64, bool> {
     tarea
         .avisos
