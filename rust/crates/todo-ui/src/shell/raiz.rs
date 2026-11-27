@@ -1,7 +1,7 @@
 //! Vista raíz: fondo degradado, barra lateral y página actual
 //! (`AppShell` en `shell_chrome.dart`).
 
-use gpui_kit::{div, linear_color_stop, linear_gradient, prelude::*, px, Context, Entity, FocusHandle, KeyDownEvent, Window};
+use gpui_kit::{div, AppContext, linear_color_stop, linear_gradient, prelude::*, px, Context, Entity, FocusHandle, KeyDownEvent, Window};
 use todo_ui_kit::superficie::borde_de_color;
 use todo_ui_kit::Tema;
 
@@ -12,6 +12,7 @@ use crate::shell::barra_lateral::BarraLateral;
 pub struct Raiz {
     datos: Entity<Datos>,
     pantallas: Pantallas,
+    barra: Entity<BarraLateral>,
     /// Foco de reserva: si nada lo tiene, lo tiene la raíz y las teclas
     /// globales (F11, Esc) siguen llegando.
     foco: FocusHandle,
@@ -20,7 +21,8 @@ pub struct Raiz {
 impl Raiz {
     pub fn new(datos: Entity<Datos>, cx: &mut Context<Self>) -> Self {
         cx.observe(&datos, |_, _, cx| cx.notify()).detach();
-        Self { datos, pantallas: Pantallas::default(), foco: cx.focus_handle() }
+        let barra = cx.new(|cx| BarraLateral::new(datos.clone(), cx));
+        Self { datos, pantallas: Pantallas::default(), barra, foco: cx.focus_handle() }
     }
 }
 
@@ -48,7 +50,7 @@ impl Render for Raiz {
                 linear_color_stop(tema.fondo_fin, 1.0),
             ))
             .font_family(todo_ui_kit::fuentes::SANS)
-            .child(BarraLateral::new(self.datos.clone()))
+            .child(self.barra.clone())
             .child(
                 div().flex_1().h_full().pt(px(20.0)).pr(px(20.0)).pb(px(36.0)).pl(px(20.0)).child(
                     div()

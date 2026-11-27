@@ -43,14 +43,22 @@ impl Espacio {
         self.marcar_cambio();
     }
 
-    /// Mueve una entrada visible del menú a otra posición visible.
-    pub fn reordenar_menu(&mut self, desde: Seccion, hasta: Seccion) {
-        let orden = &mut self.estado.orden_menu;
-        let (Some(i), Some(j)) = (orden.iter().position(|s| *s == desde), orden.iter().position(|s| *s == hasta)) else {
+    /// `reorderNavigation`: mueve la entrada `desde` del menú al hueco
+    /// `hasta` (contado con la entrada aún en su sitio). Las secciones que
+    /// no salen en el menú conservan su posición.
+    pub fn ordenar_menu(&mut self, desde: usize, hasta: usize) {
+        let mut menu = self.menu();
+        if desde >= menu.len() || hasta > menu.len() {
             return;
-        };
-        let seccion = orden.remove(i);
-        orden.insert(j, seccion);
+        }
+        let hasta = if hasta > desde { hasta - 1 } else { hasta };
+        let seccion = menu.remove(desde);
+        menu.insert(hasta.min(menu.len()), seccion);
+        let mut siguiente = menu.into_iter();
+        let completo = self.estado.orden_menu_completo();
+        let visibles = self.menu();
+        self.estado.orden_menu =
+            completo.into_iter().map(|s| if visibles.contains(&s) { siguiente.next().unwrap_or(s) } else { s }).collect();
         self.marcar_cambio();
     }
 }
@@ -68,15 +76,34 @@ mod pruebas {
     fn el_menu_oculta_lo_no_migrado_y_lo_oculto() {
         let e = espacio(r#"{"navOrder":["today","recipes","inbox","settings"],"visibilitySettings":{"hiddenSections":["inbox"]}}"#);
         let menu = e.menu();
-        assert_eq!(&menu[..2], &[Seccion::Hoy, Seccion::Ajustes]);
+        // Lo que falta va detrás de su anterior en el orden por defecto.
+        assert_eq!(&menu[..2], &[Seccion::Hoy, Seccion::Proyectos]);
+        assert_eq!(menu.last(), Some(&Seccion::Ajustes));
         assert!(!menu.contains(&Seccion::Recetas));
         assert!(!menu.contains(&Seccion::Completadas));
     }
 
     #[test]
-    fn reordenar_mueve_la_entrada() {
+    fn ordenar_mueve_la_entrada_como_dart() {
         let mut e = espacio(r#"{"navOrder":["today","inbox","projects"]}"#);
-        e.reordenar_menu(Seccion::Proyectos, Seccion::Hoy);
+        e.ordenar_menu(2, 0);
         assert_eq!(&e.estado.orden_menu[..3], &[Seccion::Proyectos, Seccion::Hoy, Seccion::Notas]);
+        // Hacia abajo el hueco cuenta la entrada que se mueve.
+        e.ordenar_menu(0, 2);
+        assert_eq!(&e.estado.orden_menu[..3], &[Seccion::Hoy, Seccion::Proyectos, Seccion::Notas]);
+    }
+
+    #[test]
+    fn lo_no_migrado_no_se_mueve() {
+        let mut e = espacio(r#"{"navOrder":["today","recipes","inbox","journal","trips","focus","completed","settings"]}"#);
+        e.ordenar_menu(1, 0);
+        assert_eq!(&e.estado.orden_menu[..3], &[Seccion::Notas, Seccion::Recetas, Seccion::Hoy]);
+    }
+
+    #[test]
+    fn las_que_faltan_van_tras_su_anterior() {
+        let e = espacio(r#"{"navOrder":["settings","today"]}"#);
+        let orden = e.estado.orden_menu_completo();
+        assert_eq!(&orden[..3], &[Seccion::Ajustes, Seccion::Hoy, Seccion::Notas]);
     }
 }

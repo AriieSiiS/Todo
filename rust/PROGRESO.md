@@ -35,6 +35,11 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
 - [x] Hoy: arrastrar tareas por el asa para ordenarlas (sin la animación de
       las demás filas al apartarse ni el desplazamiento automático en listas
       largas) y pulsación larga para empezar a seleccionar.
+- [x] Barra lateral: ordenar las secciones arrastrando los seis puntos
+      (componente común `componentes/lista_ordenable.rs`, copia de
+      `SliverReorderableList`: hueco animado y vuelta al soltar). Diferencia:
+      la entrada que flota no crece al 102 % (GPUI no escala elementos).
+      Las secciones que faltan en `navOrder` van tras su anterior, como Dart.
 - [x] Pantalla completa con F11 y el botón de la barra lateral.
 - [x] Texto igual que Flutter: interletraje activado, suavizado en grises y
       negrita simulada para los `TextStyle` sueltos (Flutter no carga el

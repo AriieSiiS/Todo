@@ -90,6 +90,27 @@ pub struct Estado {
     pub extra: Extra,
 }
 
+/// Orden por defecto del menú (`defaultNavOrder`).
+pub const ORDEN_MENU: [Seccion; 17] = [
+    Seccion::Hoy,
+    Seccion::Notas,
+    Seccion::Proyectos,
+    Seccion::Categorias,
+    Seccion::Gastos,
+    Seccion::Calendario,
+    Seccion::Biblioteca,
+    Seccion::Miniaturas,
+    Seccion::Ropa,
+    Seccion::Hogar,
+    Seccion::Plantas,
+    Seccion::Recetas,
+    Seccion::Diario,
+    Seccion::Viajes,
+    Seccion::Enfoque,
+    Seccion::Completadas,
+    Seccion::Ajustes,
+];
+
 impl Estado {
     /// Secciones ocultas en Ajustes (`visibilitySettings.hiddenSections`).
     pub fn secciones_ocultas(&self) -> Vec<Seccion> {
@@ -100,15 +121,34 @@ impl Estado {
             .unwrap_or_default()
     }
 
-    /// Orden visible del menú lateral, como `visibleNavOrder` en Dart.
-    pub fn menu_visible(&self) -> Vec<Seccion> {
-        let ocultas = self.secciones_ocultas();
-        let mut orden: Vec<Seccion> = self.orden_menu.clone();
-        for s in Seccion::TODOS {
+    /// Orden completo del menú (`_normalizeNavOrder`): el guardado sin
+    /// repetidos y cada sección que falte detrás de la que la precede en el
+    /// orden por defecto.
+    pub fn orden_menu_completo(&self) -> Vec<Seccion> {
+        let mut orden: Vec<Seccion> = Vec::new();
+        for s in &self.orden_menu {
             if !orden.contains(s) {
                 orden.push(*s);
             }
         }
+        for (i, s) in ORDEN_MENU.iter().enumerate() {
+            if orden.contains(s) {
+                continue;
+            }
+            let sitio = ORDEN_MENU[..i]
+                .iter()
+                .rev()
+                .find_map(|anterior| orden.iter().position(|o| o == anterior))
+                .map_or(orden.len(), |p| p + 1);
+            orden.insert(sitio, *s);
+        }
+        orden
+    }
+
+    /// Orden visible del menú lateral, como `visibleNavOrder` en Dart.
+    pub fn menu_visible(&self) -> Vec<Seccion> {
+        let ocultas = self.secciones_ocultas();
+        let mut orden = self.orden_menu_completo();
         orden.retain(|s| !ocultas.contains(s) && *s != Seccion::Completadas);
         orden
     }

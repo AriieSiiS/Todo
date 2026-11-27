@@ -2,7 +2,7 @@
 
 use std::sync::{Arc, LazyLock};
 
-use gpui_kit::{div, img, prelude::*, px, App, Div, Entity, Image, ImageFormat, Stateful, Window};
+use gpui_kit::{div, img, prelude::*, px, AnyElement, Context, Div, Entity, Image, ImageFormat, Stateful, Window};
 use todo_dominio::enumerados::Seccion;
 use todo_ui_kit::icono::Icono;
 use todo_ui_kit::iconos as i;
@@ -10,6 +10,7 @@ use todo_ui_kit::tema::{barra, con_alfa};
 use todo_ui_kit::texto::Texto;
 use todo_ui_kit::Tema;
 
+use crate::componentes::lista_ordenable::{self, ConLista, ListaOrdenable};
 use crate::datos::Datos;
 use crate::shell::interruptor::Interruptor;
 
@@ -40,23 +41,41 @@ pub fn destino(seccion: Seccion) -> (char, &'static str) {
     }
 }
 
-#[derive(IntoElement)]
+/// La barra con sus entradas, que se ordenan arrastrando el asa de seis puntos.
 pub struct BarraLateral {
     datos: Entity<Datos>,
+    lista: ListaOrdenable,
 }
 
 impl BarraLateral {
-    pub fn new(datos: Entity<Datos>) -> Self {
-        Self { datos }
+    pub fn new(datos: Entity<Datos>, cx: &mut Context<Self>) -> Self {
+        cx.observe(&datos, |_, _, cx| cx.notify()).detach();
+        Self { datos, lista: ListaOrdenable::default() }
     }
 }
 
-impl RenderOnce for BarraLateral {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+impl ConLista for BarraLateral {
+    fn lista(&mut self) -> &mut ListaOrdenable {
+        &mut self.lista
+    }
+
+    fn ordenar(&mut self, desde: usize, hasta: usize, cx: &mut Context<Self>) {
+        self.datos.update(cx, |d, cx| d.cambiar(cx, |e| e.ordenar_menu(desde, hasta)));
+    }
+}
+
+impl Render for BarraLateral {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let tema = Tema::actual(cx);
         let espacio = &self.datos.read(cx).espacio;
         let (menu, actual, oscuro) = (espacio.menu(), espacio.seccion(), espacio.estado.modo_oscuro);
-        let entradas = menu.into_iter().map(|s| entrada(&self.datos, s, s == actual, &tema));
+        let entradas = menu.iter().enumerate().map(|(i, s)| entrada(&self.datos, i, *s, *s == actual, &tema, cx)).collect();
+        let lista = self.lista.dibujar(entradas, window);
+        let copia = self.lista.flotante().and_then(|i| {
+            let s = *menu.get(i)?;
+            self.lista.copia(entrada(&self.datos, i, s, s == actual, &tema, cx))
+        });
+        let capa = lista_ordenable::capa(self, copia, cx);
         div().w(px(230.0)).h_full().flex_none().pt(px(18.0)).pb(px(18.0)).pl(px(18.0)).child(
             div()
                 .size_full()
@@ -68,9 +87,10 @@ impl RenderOnce for BarraLateral {
                 .flex()
                 .flex_col()
                 .child(cabecera(window.is_fullscreen()))
-                .child(div().flex_1().flex().flex_col().children(entradas))
+                .child(div().flex_1().child(lista))
                 .child(div().h(px(10.0)))
-                .child(modo_oscuro(&self.datos, oscuro, &tema)),
+                .child(modo_oscuro(&self.datos, oscuro, &tema))
+                .children(capa),
         )
     }
 }
@@ -122,7 +142,14 @@ fn boton_ventana(id: &'static str, icono: char) -> Stateful<Div> {
         .child(Icono::new(icono, barra::ICONO).tam(20.0))
 }
 
-fn entrada(datos: &Entity<Datos>, seccion: Seccion, elegida: bool, tema: &Tema) -> impl IntoElement {
+fn entrada(
+    datos: &Entity<Datos>,
+    indice: usize,
+    seccion: Seccion,
+    elegida: bool,
+    tema: &Tema,
+    cx: &Context<BarraLateral>,
+) -> AnyElement {
     let (icono, etiqueta) = destino(seccion);
     let (color_icono, color_texto, color_asa) = if elegida {
         (barra::BLANCO, barra::BLANCO, con_alfa(barra::BLANCO, 0.72))
@@ -130,24 +157,28 @@ fn entrada(datos: &Entity<Datos>, seccion: Seccion, elegida: bool, tema: &Tema) 
         (barra::ICONO, barra::ETIQUETA, con_alfa(barra::LEMA, 0.58))
     };
     let datos = datos.clone();
-    div().pb(px(8.0)).child(
-        div()
-            .id(etiqueta)
-            .flex()
-            .items_center()
-            .pl(px(9.0))
-            .pr(px(7.0))
-            .py(px(13.0))
-            .rounded(px(18.0))
-            .when(elegida, |d| d.bg(tema.acento_barra))
-            .when(!elegida, |d| d.hover(|s| s.bg(con_alfa(barra::BLANCO, 0.06))))
-            .cursor_pointer()
-            .on_click(move |_, _, cx| datos.update(cx, |d, cx| d.cambiar(cx, |e| e.poner_seccion(seccion))))
-            .child(Icono::new(icono, color_icono))
-            .child(div().w(px(9.0)))
-            .child(div().flex_1().child(Texto::cuerpo(etiqueta, color_texto).peso(600).espaciado(0.0).una_linea()))
-            .child(div().pl(px(4.0)).child(Icono::new(i::DRAG_INDICATOR_ROUNDED, color_asa).tam(18.0))),
-    )
+    let asa = div().pl(px(4.0)).child(Icono::new(i::DRAG_INDICATOR_ROUNDED, color_asa).tam(18.0));
+    div()
+        .pb(px(8.0))
+        .child(
+            div()
+                .id(etiqueta)
+                .flex()
+                .items_center()
+                .pl(px(9.0))
+                .pr(px(7.0))
+                .py(px(13.0))
+                .rounded(px(18.0))
+                .when(elegida, |d| d.bg(tema.acento_barra))
+                .when(!elegida, |d| d.hover(|s| s.bg(con_alfa(barra::BLANCO, 0.06))))
+                .cursor_pointer()
+                .on_click(move |_, _, cx| datos.update(cx, |d, cx| d.cambiar(cx, |e| e.poner_seccion(seccion))))
+                .child(Icono::new(icono, color_icono))
+                .child(div().w(px(9.0)))
+                .child(div().flex_1().child(Texto::cuerpo(etiqueta, color_texto).peso(600).espaciado(0.0).una_linea()))
+                .child(lista_ordenable::asa(indice, asa, cx)),
+        )
+        .into_any_element()
 }
 
 fn modo_oscuro(datos: &Entity<Datos>, oscuro: bool, tema: &Tema) -> impl IntoElement {
