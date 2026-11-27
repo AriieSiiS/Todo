@@ -79,7 +79,18 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
       detalle, nueva, duplicar, añadir conjunto), Estadísticas e «Importar
       ropa» (lotes con `manifest.json`).
       Las imágenes nuevas y los lotes van a `Documents\Todo-rust\wardrobe`;
-      las de Flutter solo se leen.
+      las de Flutter solo se leen. La ficha tiene zoom (1–4).
+- [x] Miniaturas: lista con cifras y filtros, ficha completa (resumen con
+      giro de 360°, montaje, pintura con su guía, figuras y galería), visor
+      de fotos, editor de caja y todos sus diálogos. Las imágenes recortadas
+      se pintan ya recortadas para que las esquinas salgan redondeadas.
+- [x] Hogar: inventario, ficha (zoom, documentos, «Archivar»), editor
+      («Añadir compra» y «Editar artículo», con imagen pegada, fechas y PDF),
+      códigos QR con flores y el gemelo 3D en un WebView2 con su servidor
+      local en 127.0.0.1. La primera vez se copian del visor de Flutter las
+      cookies y el almacenamiento local (distribuciones y nombres).
+      Diferencias: el visor tiene esquinas rectas (es una ventana nativa) y
+      la pestaña Compras queda fuera de la migración.
 
 ## Pendiente
 
@@ -87,7 +98,6 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
 - Editor de notas («Escribir nota», el botón de abrir y «Editar nota» del
   menú): se hace con la pantalla Notas; mientras tanto «Editar nota» abre Notas.
 - Categorías: comprobar la disposición estrecha (ventana < 1260 px).
-- Ropa: zoom de la imagen en la ficha (`InteractiveViewer` 1–4) y comparar
-  con capturas de Flutter.
 - Calendario: repetir las capturas de agenda, evento y bloque.
-- Resto de pantallas: Notas, Ajustes, Miniaturas, Hogar y Biblioteca.
+- Home Assistant (conexión, luces y tiempo en el gemelo) junto con Ajustes.
+- Resto de pantallas: Biblioteca, Notas y Ajustes.
