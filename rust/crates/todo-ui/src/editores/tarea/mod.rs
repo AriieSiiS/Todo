@@ -4,9 +4,11 @@
 //! - `formulario`: título, categorías, proyecto, fecha, prioridad y repetición.
 //! - `subtareas`: lista de subtareas y notas.
 //! - `avisos`: recordatorios y Google Calendar.
+//! - `selectores`: fecha y hora.
 
 mod avisos;
 mod formulario;
+mod selectores;
 mod subtareas;
 
 use std::collections::BTreeMap;
@@ -20,6 +22,8 @@ use todo_aplicacion::edicion_tarea::{avisos_activos, DatosTarea};
 use todo_dominio::enumerados::{OrigenTarea, PrioridadTarea, TipoRecurrencia};
 use todo_ui_kit::campo::{Campo, Estilo, EventoCampo};
 use todo_ui_kit::menu::Medida;
+use todo_ui_kit::selector_fecha::SelectorFecha;
+use todo_ui_kit::selector_hora::SelectorHora;
 use todo_ui_kit::tema::{argb, con_alfa};
 use todo_ui_kit::texto::Texto;
 use todo_ui_kit::{boton, iconos, Tema};
@@ -46,8 +50,6 @@ enum Abierto {
     Proyecto,
     Duracion,
     Repeticion,
-    Fecha,
-    Hora,
     /// «Personalizar» de los recordatorios.
     Aviso,
 }
@@ -82,6 +84,8 @@ pub struct EditorTarea {
     sincronizar: bool,
     duracion: i64,
     abierto: Option<Abierto>,
+    selector_fecha: Option<Entity<SelectorFecha>>,
+    selector_hora: Option<Entity<SelectorHora>>,
     medidas: Medidas,
     desplazamiento: ScrollHandle,
 }
@@ -144,6 +148,8 @@ impl EditorTarea {
             sincronizar: tarea.as_ref().is_some_and(|t| t.enlace_calendario.is_some()),
             duracion: 30,
             abierto: None,
+            selector_fecha: None,
+            selector_hora: None,
             medidas: Medidas::default(),
             desplazamiento: ScrollHandle::new(),
             tarea: tarea.map(|t| t.id),
@@ -306,7 +312,11 @@ impl Render for EditorTarea {
             .track_focus(&self.foco)
             .on_key_down(cx.listener(|e, ev: &KeyDownEvent, _, cx| {
                 if ev.keystroke.key == "escape" {
-                    if e.abierto.is_some() {
+                    if e.selector_fecha.is_some() || e.selector_hora.is_some() {
+                        e.selector_fecha = None;
+                        e.selector_hora = None;
+                        cx.notify();
+                    } else if e.abierto.is_some() {
                         e.abrir(None, cx);
                     } else {
                         e.cerrar(cx);
@@ -328,6 +338,8 @@ impl Render for EditorTarea {
             .absolute()
             .child(deferred(anchored().position(point(px(0.0), px(0.0))).child(barrera)).with_priority(10))
             .children(formulario::desplegable_abierto(self, cx))
+            .children(self.selector_fecha.clone())
+            .children(self.selector_hora.clone())
     }
 }
 

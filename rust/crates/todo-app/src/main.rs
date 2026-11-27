@@ -6,12 +6,14 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod arranque;
+mod fallos;
 
 use gpui_kit::{prelude::*, px, size, App, Bounds, TitlebarOptions, WindowBounds, WindowOptions};
 use todo_ui::datos::Datos;
 use todo_ui::Raiz;
 
 fn main() {
+    fallos::registrar();
     let preparado = arranque::preparar();
     gpui_kit::application().run(move |cx: &mut App| {
         gpui_kit::init(cx);

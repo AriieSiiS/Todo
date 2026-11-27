@@ -5303,6 +5303,7 @@ dependencies = [
 name = "todo-ui-kit"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "gpui-kit",
  "unicode-segmentation",
 ]

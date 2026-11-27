@@ -163,23 +163,31 @@ fn repeticion(e: &EditorTarea, tema: &Tema, cx: &mut Context<EditorTarea>) -> im
 }
 
 /// `_pickerField`: etiqueta y caja con icono que abre un selector.
-fn selector(id: &'static str, etiqueta_: &'static str, icono: char, valor: String, abre: Abierto, tema: &Tema, cx: &mut Context<EditorTarea>) -> Div {
+fn selector(
+    id: &'static str,
+    etiqueta_: &'static str,
+    icono: char,
+    valor: String,
+    abrir: fn(&mut EditorTarea, &mut Context<EditorTarea>),
+    tema: &Tema,
+    cx: &mut Context<EditorTarea>,
+) -> Div {
     let caja = div()
         .id(id)
         .cursor_pointer()
         .child(marco::campo(tema, false, Some(icono), Texto::cuerpo(valor, tema.texto_fuerte).una_linea(), None))
-        .on_click(cx.listener(move |e, _, _, cx| e.abrir(Some(abre), cx)));
+        .on_click(cx.listener(move |e, _, _, cx| abrir(e, cx)));
     seccion(etiqueta_, caja, tema)
 }
 
 fn fecha(e: &EditorTarea, tema: &Tema, cx: &mut Context<EditorTarea>) -> Div {
-    selector("fecha", "Fecha", iconos::CALENDAR_TODAY_OUTLINED, formato::fecha_larga(e.fecha), Abierto::Fecha, tema, cx)
+    selector("fecha", "Fecha", iconos::CALENDAR_TODAY_OUTLINED, formato::fecha_larga(e.fecha), EditorTarea::abrir_fecha, tema, cx)
 }
 
 fn hora(e: &EditorTarea, tema: &Tema, cx: &mut Context<EditorTarea>) -> Div {
     let momento = e.fecha.and_time(e.hora);
     let valor = if formato::tiene_hora(momento) { formato::hora(momento) } else { "Sin hora".to_owned() };
-    selector("hora", "Hora", iconos::SCHEDULE_ROUNDED, valor, Abierto::Hora, tema, cx)
+    selector("hora", "Hora", iconos::SCHEDULE_ROUNDED, valor, EditorTarea::abrir_hora, tema, cx)
 }
 
 fn prioridad(e: &EditorTarea, tema: &Tema, cx: &mut Context<EditorTarea>) -> impl IntoElement {

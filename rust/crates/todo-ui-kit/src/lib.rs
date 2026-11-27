@@ -19,6 +19,8 @@ pub mod marco;
 pub mod menu;
 pub mod panel;
 pub mod segmentado;
+pub mod selector_fecha;
+pub mod selector_hora;
 pub mod superficie;
 pub mod tema;
 pub mod texto;
