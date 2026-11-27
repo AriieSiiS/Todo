@@ -1,0 +1,123 @@
+//! Snapshot completo de Todo (`runtime/todo_state.json`).
+//!
+//! Solo se modelan las áreas que migra la app en Rust; el resto (gastos,
+//! recetas, plantas, viajes...) se conserva en `extra` sin tocarlo.
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use crate::biblioteca::{ElementoBiblioteca, PropositoBiblioteca};
+use crate::calendario::EventoCalendario;
+use crate::enumerados::{OrdenHoy, Seccion};
+use crate::fecha::FechaHora;
+use crate::hogar::ObjetoHogar;
+use crate::miniaturas::CajaMiniaturas;
+use crate::organizacion::{Categoria, Nota, Proyecto};
+use crate::ropa::{Conjunto, Prenda};
+use crate::tarea::Tarea;
+use crate::Extra;
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct AjustesDia {
+    /// Hora (0-23) en la que termina el día lógico.
+    #[serde(rename = "dayEndsAtHour", default = "tres")]
+    pub fin_del_dia: u32,
+    #[serde(rename = "nextDayVisibleAtHour", default = "diez")]
+    pub siguiente_dia_visible: u32,
+    #[serde(flatten)]
+    pub extra: Extra,
+}
+
+impl Default for AjustesDia {
+    fn default() -> Self {
+        Self { fin_del_dia: 3, siguiente_dia_visible: 10, extra: Extra::new() }
+    }
+}
+
+fn tres() -> u32 {
+    3
+}
+
+fn diez() -> u32 {
+    10
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Estado {
+    #[serde(rename = "tasks", default)]
+    pub tareas: Vec<Tarea>,
+    #[serde(rename = "categories", default)]
+    pub categorias: Vec<Categoria>,
+    #[serde(rename = "projects", default)]
+    pub proyectos: Vec<Proyecto>,
+    #[serde(rename = "notes", default)]
+    pub notas: Vec<Nota>,
+    #[serde(rename = "libraryItems", default)]
+    pub biblioteca: Vec<ElementoBiblioteca>,
+    #[serde(rename = "libraryGoals", default)]
+    pub propositos: Vec<PropositoBiblioteca>,
+    #[serde(rename = "wardrobeItems", default)]
+    pub prendas: Vec<Prenda>,
+    #[serde(rename = "wardrobeOutfits", default)]
+    pub conjuntos: Vec<Conjunto>,
+    #[serde(rename = "householdItems", default)]
+    pub hogar: Vec<ObjetoHogar>,
+    #[serde(rename = "miniatureKits", default)]
+    pub miniaturas: Vec<CajaMiniaturas>,
+    #[serde(rename = "calendarEvents", default)]
+    pub eventos: Vec<EventoCalendario>,
+    #[serde(rename = "daySettings", default)]
+    pub ajustes_dia: AjustesDia,
+    #[serde(rename = "visibilitySettings", default)]
+    pub visibilidad: Value,
+    #[serde(rename = "darkMode", default)]
+    pub modo_oscuro: bool,
+    #[serde(rename = "section", default)]
+    pub seccion: Seccion,
+    #[serde(rename = "todaySort", default)]
+    pub orden_hoy: OrdenHoy,
+    #[serde(rename = "navOrder", default)]
+    pub orden_menu: Vec<Seccion>,
+    #[serde(rename = "manualLogicalDate")]
+    pub dia_manual: Option<FechaHora>,
+    #[serde(rename = "manualLogicalDateStartedAt")]
+    pub dia_manual_desde: Option<FechaHora>,
+    #[serde(rename = "updatedAt")]
+    pub actualizado: Option<FechaHora>,
+    #[serde(rename = "schemaVersion", default)]
+    pub version_esquema: i64,
+    #[serde(flatten)]
+    pub extra: Extra,
+}
+
+impl Estado {
+    /// Secciones ocultas en Ajustes (`visibilitySettings.hiddenSections`).
+    pub fn secciones_ocultas(&self) -> Vec<Seccion> {
+        self.visibilidad
+            .get("hiddenSections")
+            .and_then(Value::as_array)
+            .map(|lista| lista.iter().filter_map(Value::as_str).map(Seccion::desde_texto).collect())
+            .unwrap_or_default()
+    }
+
+    /// Orden visible del menú lateral, como `visibleNavOrder` en Dart.
+    pub fn menu_visible(&self) -> Vec<Seccion> {
+        let ocultas = self.secciones_ocultas();
+        let mut orden: Vec<Seccion> = self.orden_menu.clone();
+        for s in Seccion::TODOS {
+            if !orden.contains(s) {
+                orden.push(*s);
+            }
+        }
+        orden.retain(|s| !ocultas.contains(s) && *s != Seccion::Completadas);
+        orden
+    }
+
+    pub fn categoria(&self, id: &str) -> Option<&Categoria> {
+        self.categorias.iter().find(|c| c.id == id)
+    }
+
+    pub fn tarea(&self, id: &str) -> Option<&Tarea> {
+        self.tareas.iter().find(|t| t.id == id)
+    }
+}

@@ -1,0 +1,31 @@
+//! Almacén del snapshot de Todo.
+//!
+//! - `archivo`: lectura y escritura atómica (temporal + renombrado), con la
+//!   misma copia `.previous` que la app Flutter.
+//! - `candado`: candado de escritor compatible con `todo_state.json.lock`.
+//! - `escritor`: hilo único que serializa todos los guardados.
+//! - `comparar`: comparación de JSON para la prueba de ida y vuelta.
+
+pub mod archivo;
+pub mod candado;
+pub mod comparar;
+pub mod escritor;
+pub mod rutas;
+
+use std::path::PathBuf;
+
+#[derive(Debug, thiserror::Error)]
+pub enum ErrorAlmacen {
+    #[error("No se pudo leer o escribir {ruta}: {fuente}")]
+    Archivo { ruta: PathBuf, fuente: std::io::Error },
+    #[error("El archivo de datos no es un JSON válido de Todo: {0}")]
+    Formato(#[from] serde_json::Error),
+    #[error("Otro programa de Todo está escribiendo los datos. Ciérralo o espera un momento.")]
+    Ocupado,
+}
+
+impl ErrorAlmacen {
+    pub fn archivo(ruta: impl Into<PathBuf>, fuente: std::io::Error) -> Self {
+        Self::Archivo { ruta: ruta.into(), fuente }
+    }
+}

@@ -1,0 +1,17 @@
+[package]
+name = "todo-almacen"
+description = "Lectura y escritura del snapshot de Todo con un único escritor."
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+todo-dominio = { path = "../todo-dominio" }
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

@@ -1,0 +1,12 @@
+[package]
+name = "todo-app"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "todo"
+path = "src/main.rs"
+
+[dependencies]
+gpui-kit = "0.11"
