@@ -46,6 +46,11 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
       archivo en negrita: engorda el regular y deja sus avances). Los estilos
       del tema (`titleMedium`, botones…) usan los archivos de cada peso.
       Bordes de 1,4 px como los pinta Flutter (`todo-ui-kit/src/borde.rs`).
+      El gris sale de la textura ClearType promediada, como Skia: la textura
+      en gris de DirectWrite dejaba las letras en escalera a 100 % (parche en
+      `vendor/gpui-pre-windows`, ver `vendor/LEEME.md`). Diferencia que queda:
+      Flutter coloca algunos textos a medio píxel en vertical y se ven un poco
+      más blandos.
 - [x] Categorías: rejilla ordenable por arrastre (componente común
       `componentes/rejilla.rs`, también para Notas), búsqueda, detalle con
       tareas, rutinas y proyectos, menú «…» (pausar/activar y borrar) y

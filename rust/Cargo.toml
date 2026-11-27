@@ -34,3 +34,7 @@ opt-level = 3
 lto = "thin"
 codegen-units = 4
 strip = true
+
+# Texto suavizado como Flutter (ver vendor/LEEME.md).
+[patch.crates-io]
+gpui-pre-windows = { path = "vendor/gpui-pre-windows" }
