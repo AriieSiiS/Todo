@@ -147,7 +147,7 @@ impl Texto {
 
     /// `labelLarge` (texto de los botones): 14 px, peso 500, espaciado 0,1.
     pub fn boton(contenido: impl Into<SharedString>, color: Rgba) -> Self {
-        Self::new(contenido, color).familia(fuentes::SANS).tam(14.0).peso(500).alto(20.0 / 14.0).espaciado(0.1)
+        Self::new(contenido, color).tam(14.0).peso(500).alto(20.0 / 14.0).espaciado(0.1)
     }
 }
 

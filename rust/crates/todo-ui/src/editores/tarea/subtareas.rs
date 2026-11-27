@@ -10,11 +10,7 @@ use todo_ui_kit::{boton, iconos, Tema};
 use super::formulario::{caja_de_campo, hueco, seccion};
 use super::{subtarea, EditorTarea};
 use crate::editores::etiqueta;
-
-/// Caja de borde suave (`_softBorderBox`): `outlineVariant`, radio 16.
-pub(super) fn caja_suave(tema: &Tema) -> Div {
-    div().border_1().border_color(tema.m3_divisor).rounded(px(16.0))
-}
+pub(super) use crate::editores::piezas::caja_suave;
 
 /// `IconButton` con icono de 18.
 pub(super) fn boton_pequeno(id: impl Into<SharedString>, icono: char, tema: &Tema) -> gpui_kit::Stateful<Div> {

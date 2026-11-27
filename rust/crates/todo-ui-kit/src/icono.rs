@@ -42,6 +42,36 @@ const CATALOGO: [char; 33] = [
     i::SENTIMENT_SATISFIED_ALT_OUTLINED,
 ];
 
+/// Icono que se elige en un editor (`IconData`): su código y su fuente.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Simbolo {
+    pub codigo: char,
+    pub mdi: bool,
+}
+
+impl Simbolo {
+    pub const fn material(codigo: char) -> Self {
+        Self { codigo, mdi: false }
+    }
+
+    pub const fn mdi(codigo: char) -> Self {
+        Self { codigo, mdi: true }
+    }
+
+    /// El icono que tiene un dato guardado, como lo lee `iconFromCodePoint`.
+    pub fn guardado(codigo: u32, reserva: char) -> Self {
+        Self::material(char::from_u32(codigo).filter(|c| CATALOGO.contains(c)).unwrap_or(reserva))
+    }
+
+    pub fn icono(self, color: Rgba) -> Icono {
+        if self.mdi {
+            Icono::mdi(self.codigo, color)
+        } else {
+            Icono::new(self.codigo, color)
+        }
+    }
+}
+
 #[derive(IntoElement, Clone, Copy)]
 pub struct Icono {
     codigo: char,
@@ -60,8 +90,7 @@ impl Icono {
     /// proyectos). Como `iconFromCodePoint` de Flutter, solo se reconocen los
     /// del catálogo; el resto se ve con el de reserva.
     pub fn guardado(codigo: u32, reserva: char, color: Rgba) -> Self {
-        let caracter = char::from_u32(codigo).filter(|c| CATALOGO.contains(c)).unwrap_or(reserva);
-        Self::new(caracter, color)
+        Simbolo::guardado(codigo, reserva).icono(color)
     }
 
     /// Icono de la fuente MaterialDesignIcons (`MdiIcons` en Flutter).

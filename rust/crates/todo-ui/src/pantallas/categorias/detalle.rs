@@ -45,7 +45,11 @@ fn cabecera(c: &Categoria, tema: &Tema, cx: &Context<PantallaCategorias>) -> imp
     let editar = boton::contorno("editar-categoria", tema)
         .child(Icono::new(i::EDIT_OUTLINED, tema.texto_fuerte).tam(18.0))
         .child(div().w(px(8.0)))
-        .child(boton::etiqueta("Editar", tema.texto_fuerte));
+        .child(boton::etiqueta("Editar", tema.texto_fuerte))
+        .on_click({
+            let id = c.id.clone();
+            cx.listener(move |p, _, window, cx| p.abrir_categoria(Some(id.clone()), window, cx))
+        });
     let medida = Medida::default();
     let capa = medida.capa();
     let mas = boton::de_icono("menu-categoria", i::MORE_HORIZ_ROUNDED, tema.m3_icono).on_click(cx.listener(move |p, _, _, cx| {

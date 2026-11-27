@@ -45,6 +45,13 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
       `componentes/rejilla.rs`, también para Notas), búsqueda, detalle con
       tareas, rutinas y proyectos, menú «…» (pausar/activar y borrar) y
       diálogo de borrar.
+- [x] Editor de categoría («Nueva categoría» y «Editar»), con «Elegir icono»
+      y «Elegir color» (degradado, deslizadores y campo hexadecimal).
+      Diferencia buscada: un icono elegido fuera del catálogo de 33 muestra ya
+      el icono de etiqueta de reserva (Flutter lo enseña hasta reiniciar y
+      luego también cae en la etiqueta).
+      Las etiquetas de los botones se miden con avances del regular, como en
+      Flutter (`Texto::boton`); el botón de contorno lleva 17 px + borde.
 
 ## Pendiente
 
@@ -52,6 +59,6 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
 - Editor de notas («Escribir nota», el botón de abrir y «Editar nota» del
   menú): se hace con la pantalla Notas; mientras tanto «Editar nota» abre Notas.
 - Editor: Google Calendar (con Calendario).
-- Categorías: editor de categoría («Nueva categoría» y «Editar»).
+- Categorías: comprobar la disposición estrecha (ventana < 1260 px).
 - Resto de pantallas: Proyectos, Notas, Calendario, Ajustes, Ropa,
   Miniaturas, Hogar y Biblioteca.

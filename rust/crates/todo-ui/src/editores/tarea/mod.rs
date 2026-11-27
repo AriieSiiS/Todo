@@ -25,11 +25,11 @@ use todo_ui_kit::menu::Medida;
 use todo_ui_kit::selector_fecha::SelectorFecha;
 use todo_ui_kit::selector_hora::SelectorHora;
 use todo_ui_kit::tema::{argb, con_alfa};
-use todo_ui_kit::texto::Texto;
-use todo_ui_kit::{boton, iconos, Tema};
+use todo_ui_kit::{boton, Tema};
 
 use crate::datos::Datos;
 use crate::editores::aviso::DialogoAviso;
+use crate::editores::piezas;
 
 /// Cuándo se abre el editor.
 #[derive(Clone, Debug, Default)]
@@ -42,8 +42,7 @@ pub struct Apertura {
     pub dia: Option<NaiveDate>,
 }
 
-/// El editor avisa de que hay que cerrarlo (guardado o cancelado).
-pub struct Cerrar;
+pub use crate::editores::Cerrar;
 
 /// Lo que está abierto encima del formulario.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -346,21 +345,9 @@ impl Render for EditorTarea {
     }
 }
 
-/// `_dialogHeader`: título, subtítulo y cerrar.
+/// `_dialogHeader` del editor de tareas.
 fn cabecera(nueva: bool, tema: &Tema, cx: &mut Context<EditorTarea>) -> impl IntoElement {
     let titulo = if nueva { "Nueva tarea" } else { "Editar tarea" };
-    div()
-        .flex()
-        .items_start()
-        .child(
-            div()
-                .flex_1()
-                .flex()
-                .flex_col()
-                .child(Texto::titular(titulo, tema.texto_fuerte))
-                // 6 en Flutter; su línea de 33,4 px deja un píxel más que la nuestra.
-                .child(div().h(px(7.0)))
-                .child(Texto::cuerpo("Añade solo la información que necesites.", tema.texto_suave)),
-        )
-        .child(boton::de_icono("cerrar-editor", iconos::CLOSE_ROUNDED, tema.m3_variante).on_click(cx.listener(|e, _, _, cx| e.cerrar(cx))))
+    let cerrar = piezas::boton_cerrar("cerrar-editor", tema).on_click(cx.listener(|e, _, _, cx| e.cerrar(cx)));
+    piezas::cabecera(titulo, "Añade solo la información que necesites.", cerrar, tema)
 }

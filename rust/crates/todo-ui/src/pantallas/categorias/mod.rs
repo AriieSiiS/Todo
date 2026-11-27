@@ -3,6 +3,8 @@
 //! - `tarjeta`: tarjeta de la rejilla con sus cifras.
 //! - `detalle`: panel de la derecha (tareas, rutinas y proyectos).
 //!
+//! «Nueva categoría» y «Editar» abren `editores::categoria`.
+//!
 //! Con la ventana ancha (1260 o más) el detalle va a la derecha; si no,
 //! debajo de la rejilla.
 
@@ -22,7 +24,9 @@ use todo_ui_kit::{boton, iconos as i, marco, pagina, Tema};
 
 use crate::componentes::rejilla::{self, ConRejilla, Rejilla};
 use crate::datos::Datos;
-use crate::editores::tarea::{Apertura, Cerrar, EditorTarea};
+use crate::editores::categoria::EditorCategoria;
+use crate::editores::tarea::{Apertura, EditorTarea};
+use crate::editores::Cerrar;
 
 const ANCHO_AMPLIO: f32 = 1260.0;
 const ANCHO_DETALLE: f32 = 452.0;
@@ -37,6 +41,7 @@ pub struct PantallaCategorias {
     borrar: Option<String>,
     rejilla: Rejilla,
     editor_tarea: Option<Entity<EditorTarea>>,
+    editor_categoria: Option<Entity<EditorCategoria>>,
 }
 
 impl ConRejilla for PantallaCategorias {
@@ -74,6 +79,7 @@ impl PantallaCategorias {
             borrar: None,
             rejilla: Rejilla::new(2, 190.0, 0.0),
             editor_tarea: None,
+            editor_categoria: None,
         }
     }
 
@@ -111,6 +117,19 @@ impl PantallaCategorias {
         cx.notify();
     }
 
+    /// `showCategoryEditor`: nueva (`None`) o la que se edita.
+    fn abrir_categoria(&mut self, id: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
+        let datos = self.datos.clone();
+        let editor = cx.new(|cx| EditorCategoria::new(datos, id, window, cx));
+        cx.subscribe(&editor, |p, _, _: &Cerrar, cx| {
+            p.editor_categoria = None;
+            cx.notify();
+        })
+        .detach();
+        self.editor_categoria = Some(editor);
+        cx.notify();
+    }
+
     fn confirmar_borrado(&mut self, cx: &mut Context<Self>) {
         if let Some(id) = self.borrar.take() {
             self.cambiar(cx, |e| e.borrar_categoria(&id));
@@ -134,7 +153,8 @@ impl Render for PantallaCategorias {
         } else {
             self.cuerpo(&ids, elegida.as_deref(), amplia, &tema, window, cx)
         };
-        let nueva = boton::accion_cabecera("nueva-categoria", i::ADD_ROUNDED, "Nueva categoría");
+        let nueva = boton::accion_cabecera("nueva-categoria", i::ADD_ROUNDED, "Nueva categoría")
+            .on_click(cx.listener(|p, _, window, cx| p.abrir_categoria(None, window, cx)));
         let raiz = div()
             .size_full()
             .pt(px(18.0))
@@ -157,7 +177,7 @@ impl Render for PantallaCategorias {
         });
         let copia = copia.and_then(|t| self.rejilla.copia(t));
         let capa = rejilla::capa(copia, rejilla::pulsada(self), cx);
-        raiz.children(capa).children(menu).children(borrar).children(self.editor_tarea.clone())
+        raiz.children(capa).children(menu).children(borrar).children(self.editor_tarea.clone()).children(self.editor_categoria.clone())
     }
 }
 

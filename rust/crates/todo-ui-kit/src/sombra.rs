@@ -23,3 +23,8 @@ pub fn elevacion_6() -> Vec<BoxShadow> {
 pub fn elevacion_8() -> Vec<BoxShadow> {
     vec![capa(0x33, 5.0, 5.0, -3.0), capa(0x24, 8.0, 10.0, 1.0), capa(0x1F, 3.0, 14.0, 2.0)]
 }
+
+/// Elevación 1 (bolita de los deslizadores).
+pub fn elevacion_1() -> Vec<BoxShadow> {
+    vec![capa(0x33, 2.0, 1.0, -1.0), capa(0x24, 1.0, 1.0, 0.0), capa(0x1F, 1.0, 3.0, 0.0)]
+}

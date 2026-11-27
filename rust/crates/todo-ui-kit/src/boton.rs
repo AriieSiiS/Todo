@@ -24,8 +24,8 @@ pub fn contorno(id: impl Into<SharedString>, tema: &Tema) -> Stateful<Div> {
     let tinta = tema.texto_fuerte;
     base(id)
         .h(px(32.0))
-        // Medido en la captura: el borde de Flutter no ocupa sitio.
-        .px(px(15.5))
+        // 18 del tema; aquí el borde de 1 sí ocupa sitio.
+        .px(px(17.0))
         .border_1()
         .border_color(tema.borde_panel)
         .rounded(px(16.0))
