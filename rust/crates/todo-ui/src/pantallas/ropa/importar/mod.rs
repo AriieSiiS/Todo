@@ -125,6 +125,7 @@ impl Render for Importar {
         let contenido = div()
             .size_full()
             .bg(tema.panel)
+            .rounded(px(28.0))
             .flex()
             .flex_col()
             .child(cabecera(&tema, cx))

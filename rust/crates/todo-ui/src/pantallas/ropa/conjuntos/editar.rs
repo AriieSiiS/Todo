@@ -19,6 +19,7 @@ use todo_ui_kit::{boton, chip, iconos as i, marco, Tema};
 
 use crate::datos::Datos;
 use crate::editores::Cerrar;
+use crate::pantallas::ropa::imagen::en_hueco;
 use crate::pantallas::ropa::rejilla::{boton_tonal, rejilla, ConPrendas};
 
 /// Se guardó: el texto del aviso que muestra la página.
@@ -224,7 +225,7 @@ fn tira(e: &EditarConjunto, tema: &Tema, cx: &Context<EditarConjunto>) -> AnyEle
 /// `_OutfitPickerImage`: 48 × 58.
 fn miniatura(p: &Prenda, tema: &Tema) -> Div {
     let contenido = match imagen_ropa(p.ruta_miniatura()) {
-        Some(ruta) => img(ruta).size_full().object_fit(ObjectFit::Contain).into_any_element(),
+        Some(ruta) => en_hueco(img(ruta).object_fit(ObjectFit::Contain)).into_any_element(),
         None => div().size_full().flex().items_center().justify_center().child(Icono::new(i::CHECKROOM_OUTLINED, tema.m3_icono)).into_any_element(),
     };
     div().w(px(48.0)).h(px(58.0)).flex_none().child(contenido)

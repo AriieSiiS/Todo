@@ -14,7 +14,7 @@ use todo_ui_kit::texto::Texto;
 use todo_ui_kit::{boton, iconos as i, marco, Tema};
 
 use super::Maletas;
-use crate::pantallas::ropa::conjuntos::tarjeta;
+use crate::pantallas::ropa::conjuntos::{filas, tarjeta};
 
 /// Rejilla de «Añadir un conjunto»: igual que la pestaña Conjuntos.
 const ANCHO: f32 = 980.0;
@@ -254,10 +254,5 @@ fn conjuntos(m: &Maletas, tema: &Tema, cx: &mut Context<Maletas>) -> impl IntoEl
                 .on_click(cx.listener(move |m, _, _, cx| m.anadir_conjunto(&id, cx)))
         })
         .collect();
-    let mut filas = div().flex().flex_col().gap(px(HUECO));
-    let mut tarjetas = tarjetas.into_iter().peekable();
-    while tarjetas.peek().is_some() {
-        filas = filas.child(div().flex().gap(px(HUECO)).children(tarjetas.by_ref().take(columnas)));
-    }
-    marco_.child(div().id("conjuntos-maleta").size_full().overflow_y_scroll().child(filas))
+    marco_.child(div().id("conjuntos-maleta").size_full().overflow_y_scroll().child(filas(tarjetas, columnas, (ancho, ancho / PROPORCION))))
 }

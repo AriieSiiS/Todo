@@ -36,6 +36,7 @@ use todo_dominio::ropa::EstadoLavado;
 use todo_ui_kit::aviso::Aviso;
 use todo_ui_kit::campo::{Campo, Estilo, EventoCampo};
 use todo_ui_kit::menu::Medida;
+use todo_ui_kit::visor::Visor;
 use todo_ui_kit::{boton, iconos as i, pagina, pestanas, Tema};
 
 use crate::datos::Datos;
@@ -98,6 +99,8 @@ pub struct PantallaRopa {
     medida_conjuntos: Medida,
     /// Prenda cuya ficha está abierta.
     detalle: Option<String>,
+    /// Zoom de la imagen de la ficha.
+    visor: Visor,
     /// Conjunto que se está viendo.
     conjunto: Option<String>,
     editor: Option<Entity<EditorPrenda>>,
@@ -138,6 +141,7 @@ impl PantallaRopa {
             ancho: Medida::default(),
             medida_conjuntos: Medida::default(),
             detalle: None,
+            visor: Visor::default(),
             conjunto: None,
             editor: None,
             nuevo_conjunto: None,

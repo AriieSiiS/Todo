@@ -5293,6 +5293,7 @@ dependencies = [
  "chrono",
  "futures",
  "gpui-kit",
+ "image",
  "todo-almacen",
  "todo-aplicacion",
  "todo-dominio",

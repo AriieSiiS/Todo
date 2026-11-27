@@ -25,6 +25,8 @@ pub enum ErrorImagen {
     Vacia,
     #[error("La imagen del conjunto debe medir al menos 600 × 600 píxeles.")]
     Pequena,
+    #[error("La imagen debe medir al menos 400 × 400 píxeles.")]
+    Pequena400,
     #[error("No se pudo codificar la imagen.")]
     Codificar,
     #[error("No se pudo guardar la imagen: {0}")]
@@ -136,7 +138,7 @@ fn objetivos(categoria: &str) -> (f64, f64) {
 }
 
 /// Fotos sin transparencia: como mucho 2000 de lado.
-fn reducir(imagen: RgbaImage, maximo: u32) -> RgbaImage {
+pub(crate) fn reducir(imagen: RgbaImage, maximo: u32) -> RgbaImage {
     let mayor = imagen.width().max(imagen.height());
     if mayor <= maximo {
         return imagen;
@@ -157,11 +159,11 @@ fn miniatura(imagen: &RgbaImage) -> RgbaImage {
 }
 
 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-fn escalar(lado: u32, escala: f64) -> u32 {
+pub(crate) fn escalar(lado: u32, escala: f64) -> u32 {
     ((f64::from(lado) * escala).round() as u32).max(1)
 }
 
-fn png(imagen: &RgbaImage) -> Result<Vec<u8>, ErrorImagen> {
+pub(crate) fn png(imagen: &RgbaImage) -> Result<Vec<u8>, ErrorImagen> {
     let mut salida = std::io::Cursor::new(Vec::new());
     imagen.write_to(&mut salida, image::ImageFormat::Png).map_err(|_| ErrorImagen::Codificar)?;
     Ok(salida.into_inner())
@@ -177,7 +179,7 @@ pub(crate) fn id_seguro(id: &str) -> String {
 }
 
 /// Escritura atómica: temporal y renombrado.
-fn escribir(destino: &Path, datos: &[u8]) -> Result<(), ErrorImagen> {
+pub(crate) fn escribir(destino: &Path, datos: &[u8]) -> Result<(), ErrorImagen> {
     if let Some(carpeta) = destino.parent() {
         fs::create_dir_all(carpeta)?;
     }

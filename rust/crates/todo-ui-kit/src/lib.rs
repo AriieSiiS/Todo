@@ -33,5 +33,6 @@ pub mod sombra;
 pub mod superficie;
 pub mod tema;
 pub mod texto;
+pub mod visor;
 
 pub use tema::Tema;

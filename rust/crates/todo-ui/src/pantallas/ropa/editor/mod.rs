@@ -316,6 +316,7 @@ impl Render for EditorPrenda {
         let contenido = div()
             .size_full()
             .bg(tema.panel)
+            .rounded(px(28.0))
             .flex()
             .flex_col()
             .child(cabecera(self.nueva, &tema, cx))

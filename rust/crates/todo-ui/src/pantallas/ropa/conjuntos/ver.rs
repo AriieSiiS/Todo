@@ -12,6 +12,7 @@ use todo_ui_kit::texto::Texto;
 use todo_ui_kit::{boton, dialogo, iconos as i, Tema};
 
 use super::dibujo;
+use crate::pantallas::ropa::imagen::en_hueco;
 use crate::pantallas::ropa::rejilla::contorno_con_icono;
 use crate::pantallas::ropa::{Confirmar, PantallaRopa};
 
@@ -63,7 +64,7 @@ fn lado(c: &Conjunto, prendas: &[&Prenda], tema: &Tema, cx: &Context<PantallaRop
 /// `_OutfitItemRow`: miniatura de 58, nombre y categoría.
 fn fila(p: &Prenda, tema: &Tema) -> Div {
     let foto = match imagen_ropa(p.ruta_miniatura()) {
-        Some(ruta) => img(ruta).size_full().object_fit(ObjectFit::Contain).into_any_element(),
+        Some(ruta) => en_hueco(img(ruta).object_fit(ObjectFit::Contain)).into_any_element(),
         None => div().size_full().flex().items_center().justify_center().child(Icono::new(i::CHECKROOM_OUTLINED, tema.m3_icono)).into_any_element(),
     };
     let textos = div()

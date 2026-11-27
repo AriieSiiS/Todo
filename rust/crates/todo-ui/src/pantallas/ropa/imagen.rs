@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use gpui_kit::{div, img, prelude::*, px, AnyElement, App, AsyncApp, ClipboardEntry, Image, ImageFormat, ObjectFit, PathPromptOptions, StyledImage};
+use gpui_kit::{div, img, prelude::*, px, AnyElement, App, AsyncApp, ClipboardEntry, Div, Image, ImageFormat, Img, ObjectFit, PathPromptOptions, StyledImage};
 use todo_almacen::rutas::imagen_ropa;
 use todo_ui_kit::icono::Icono;
 use todo_ui_kit::texto::Texto;
@@ -16,7 +16,14 @@ pub fn contenida(relativa: &str, tema: &Tema) -> AnyElement {
         return no_disponible(tema).into_any_element();
     };
     let reserva = *tema;
-    img(ruta).size_full().object_fit(ObjectFit::Contain).with_fallback(move || no_disponible(&reserva).into_any_element()).into_any_element()
+    en_hueco(img(ruta).object_fit(ObjectFit::Contain).with_fallback(move || no_disponible(&reserva).into_any_element())).into_any_element()
+}
+
+/// Una `img` con `size_full` en un hueco cuyo alto sale del flex se mide con
+/// su proporción y se sale del hueco; colocada en absoluto ocupa justo el
+/// hueco y `object_fit` funciona como en Flutter.
+pub fn en_hueco(imagen: Img) -> Div {
+    div().relative().size_full().child(imagen.absolute().top_0().left_0().size_full())
 }
 
 /// `_MissingWardrobeImage`: icono de 38 y el texto de 11 centrados.
@@ -49,7 +56,7 @@ impl Nueva {
 
     pub fn dibujar(&self, tema: &Tema) -> AnyElement {
         let reserva = *tema;
-        img(self.vista.clone()).size_full().object_fit(ObjectFit::Contain).with_fallback(move || no_disponible(&reserva).into_any_element()).into_any_element()
+        en_hueco(img(self.vista.clone()).object_fit(ObjectFit::Contain).with_fallback(move || no_disponible(&reserva).into_any_element())).into_any_element()
     }
 }
 

@@ -4,6 +4,7 @@
 use std::rc::Rc;
 
 use gpui_kit::{div, prelude::*, px, AnyElement, Context, Div, Window};
+use todo_almacen::rutas::imagen_ropa;
 use todo_aplicacion::Espacio;
 use todo_dominio::ropa::Prenda;
 use todo_ui_kit::icono::Icono;
@@ -19,7 +20,10 @@ const ANCHO_DATOS: f32 = 350.0;
 pub(super) fn dialogo(p: &PantallaRopa, id: &str, tema: &Tema, window: &Window, cx: &Context<PantallaRopa>) -> Option<AnyElement> {
     let espacio = &p.datos.read(cx).espacio;
     let prenda = espacio.prenda(id)?;
-    let foto = div().flex_1().h_full().bg(tema.panel_alt).child(imagen::contenida(&prenda.imagen, tema));
+    let dibujo = imagen::contenida(&prenda.imagen, tema);
+    let dibujo = if imagen_ropa(&prenda.imagen).is_some() { p.visor.dibujar("zoom-prenda", dibujo).into_any_element() } else { dibujo };
+    // Los hijos no se recortan con las esquinas del panel: cada uno lleva las suyas.
+    let foto = div().flex_1().h_full().bg(tema.panel_alt).rounded_l(px(28.0)).child(dibujo);
     let fila = div().size_full().flex().child(foto).child(datos(espacio, prenda, tema, cx));
     let yo = cx.entity().downgrade();
     let cerrar: dialogo::Accion = Rc::new(move |_, cx| {
@@ -78,6 +82,7 @@ fn datos(espacio: &Espacio, prenda: &Prenda, tema: &Tema, cx: &Context<PantallaR
         .flex_none()
         .h_full()
         .bg(tema.panel)
+        .rounded_r(px(28.0))
         .p(px(24.0))
         .flex()
         .flex_col()

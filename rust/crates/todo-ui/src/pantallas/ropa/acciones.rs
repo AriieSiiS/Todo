@@ -18,6 +18,7 @@ use crate::editores::Cerrar;
 impl PantallaRopa {
     pub(super) fn abrir_detalle(&mut self, id: &str, _: &mut Window, cx: &mut Context<Self>) {
         self.detalle = Some(id.to_owned());
+        self.visor = Default::default();
         cx.notify();
     }
 

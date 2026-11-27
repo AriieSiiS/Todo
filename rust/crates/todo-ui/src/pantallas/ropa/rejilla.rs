@@ -59,14 +59,20 @@ pub(super) fn rejilla<V: ConPrendas>(v: &V, id: &'static str, desplazamiento: &U
             let usos = v.datos().read(cx).espacio.mostrar_usos();
             rango
                 .map(|fila| {
+                    // Posición exacta de cada columna, como Flutter: con `gap` los
+                    // anchos se redondean uno a uno y la fila se queda corta.
                     let tarjetas: Vec<AnyElement> = ids
                         .iter()
                         .skip(fila * columnas)
                         .take(columnas)
                         .filter_map(|id| v.datos().read(cx).espacio.prenda(id).cloned())
-                        .map(|p| tarjeta(v, &p, usos, (ancho_t, alto_t), &tema, cx).into_any_element())
+                        .enumerate()
+                        .map(|(i, p)| {
+                            let x = i as f32 * (ancho_t + HUECO);
+                            div().absolute().top_0().left(px(x)).child(tarjeta(v, &p, usos, (ancho_t, alto_t), &tema, cx)).into_any_element()
+                        })
                         .collect();
-                    div().h(px(alto_t + HUECO)).pb(px(HUECO)).flex().gap(px(HUECO)).children(tarjetas)
+                    div().relative().h(px(alto_t + HUECO)).children(tarjetas)
                 })
                 .collect()
         }),

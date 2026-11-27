@@ -13,6 +13,7 @@ pub mod espacio;
 pub mod formato;
 pub mod hoy;
 pub mod menu;
+pub mod miniaturas;
 pub mod notas;
 pub mod proyectos;
 pub mod ropa;

@@ -22,6 +22,7 @@ use todo_ui_kit::texto::Texto;
 use todo_ui_kit::{boton, chip, iconos as i, Tema};
 
 use super::armario::aviso_vacio;
+use super::imagen::en_hueco;
 use super::PantallaRopa;
 
 const ANCHO_MINIMO: f32 = 300.0;
@@ -67,12 +68,19 @@ fn rejilla(p: &PantallaRopa, espacio: &Espacio, tema: &Tema, window: &mut Window
             tarjeta(espacio, c, tam, "Ver conjunto", i::VISIBILITY_OUTLINED, tema).on_click(cx.listener(move |p, _, _, cx| p.ver_conjunto(&id, cx)))
         })
         .collect();
-    let mut filas = div().flex().flex_col().gap(px(HUECO));
+    div().id("rejilla-conjuntos").size_full().overflow_y_scroll().child(filas(tarjetas, columnas, tam))
+}
+
+/// Filas de tarjetas con cada columna en su posición exacta (con `gap` los
+/// anchos se redondean uno a uno y la fila se queda corta).
+pub(super) fn filas(tarjetas: Vec<Stateful<Div>>, columnas: usize, (ancho, alto): (f32, f32)) -> Div {
+    let mut lista = div().flex().flex_col().gap(px(HUECO));
     let mut tarjetas = tarjetas.into_iter().peekable();
     while tarjetas.peek().is_some() {
-        filas = filas.child(div().flex().gap(px(HUECO)).children(tarjetas.by_ref().take(columnas)));
+        let fila = tarjetas.by_ref().take(columnas).enumerate().map(|(i, t)| div().absolute().top_0().left(px(i as f32 * (ancho + HUECO))).child(t));
+        lista = lista.child(div().relative().h(px(alto)).children(fila));
     }
-    div().id("rejilla-conjuntos").size_full().overflow_y_scroll().child(filas)
+    lista
 }
 
 /// `_WardrobeOutfitCard`: el dibujo, el degradado con el nombre y, con el
@@ -129,7 +137,7 @@ pub(super) fn dibujo(espacio: &Espacio, c: &Conjunto, tam: (f32, f32), tema: &Te
     match imagen_ropa(&c.render) {
         Some(ruta) => {
             let tema = *tema;
-            img(ruta).size_full().object_fit(ObjectFit::Cover).with_fallback(move || composicion(&prendas, tam, &tema)).into_any_element()
+            en_hueco(img(ruta).object_fit(ObjectFit::Cover).with_fallback(move || composicion(&prendas, tam, &tema))).into_any_element()
         }
         None => composicion(&prendas, tam, tema),
     }
@@ -164,7 +172,7 @@ fn franja(prendas: &[&Prenda], (ancho, alto): (f32, f32), factor: f32, tema: &Te
     let ancho_columna = ancho / n as f32;
     let columnas = prendas.iter().take(3).map(|p| {
         let contenido = match imagen_ropa(p.ruta_miniatura()) {
-            Some(ruta) => img(ruta).size_full().object_fit(ObjectFit::Contain).into_any_element(),
+            Some(ruta) => en_hueco(img(ruta).object_fit(ObjectFit::Contain)).into_any_element(),
             None => {
                 div().size_full().flex().items_center().justify_center().child(Icono::new(i::CHECKROOM_OUTLINED, tema.m3_icono).tam(42.0)).into_any_element()
             }
