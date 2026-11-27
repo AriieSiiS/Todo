@@ -38,11 +38,8 @@ pub fn panel(espacio: &Espacio, c: &Categoria, p: &PantallaCategorias, tema: &Te
 }
 
 fn cabecera(c: &Categoria, tema: &Tema, cx: &Context<PantallaCategorias>) -> impl IntoElement {
-    let descripcion = if c.descripcion.is_empty() {
-        "Área clave para organizar tareas, rutinas y proyectos relacionados.".to_owned()
-    } else {
-        c.descripcion.clone()
-    };
+    let descripcion =
+        if c.descripcion.is_empty() { "Área clave para organizar tareas, rutinas y proyectos relacionados.".to_owned() } else { c.descripcion.clone() };
     let editar = boton::contorno("editar-categoria", tema)
         .child(Icono::new(i::EDIT_OUTLINED, tema.texto_fuerte).tam(18.0))
         .child(div().w(px(8.0)))
@@ -115,9 +112,8 @@ fn fila_tarea(t: &Tarea, tema: &Tema, cx: &Context<PantallaCategorias>) -> impl 
         "Tarea única".to_owned()
     };
     let id = t.id.clone();
-    let editar = boton::de_icono(SharedString::from(format!("editar-{}", t.id)), i::MORE_HORIZ_ROUNDED, tema.m3_icono).on_click(
-        cx.listener(move |p, _, window, cx| p.abrir_tarea(Apertura { tarea: Some(id.clone()), ..Apertura::default() }, window, cx)),
-    );
+    let editar = boton::de_icono(SharedString::from(format!("editar-{}", t.id)), i::MORE_HORIZ_ROUNDED, tema.m3_icono)
+        .on_click(cx.listener(move |p, _, window, cx| p.abrir_tarea(Apertura { tarea: Some(id.clone()), ..Apertura::default() }, window, cx)));
     div()
         .pb(px(12.0))
         .flex()
@@ -126,9 +122,7 @@ fn fila_tarea(t: &Tarea, tema: &Tema, cx: &Context<PantallaCategorias>) -> impl 
         .child(div().w(px(12.0)))
         .child(div().flex_1().min_w_0().child(Texto::new(SharedString::from(t.titulo.clone()), tema.texto_fuerte).tam(16.0)))
         .child(div().w(px(8.0)))
-        .when(t.recurrencia.es_recurrente(), |d| {
-            d.child(etiqueta("Rutina", argb(0xFFE3_F4F3), argb(0xFF5E_9B97), None)).child(div().w(px(8.0)))
-        })
+        .when(t.recurrencia.es_recurrente(), |d| d.child(etiqueta("Rutina", argb(0xFFE3_F4F3), argb(0xFF5E_9B97), None)).child(div().w(px(8.0))))
         .child(etiqueta(&tipo, argb(0xFFF4_F1EC), argb(0xFF7D_7A73), None))
         .child(editar)
 }
@@ -204,11 +198,7 @@ fn lista_proyectos(proyectos: &[&todo_dominio::organizacion::Proyecto], tema: &T
             .child(div().flex_1().min_w_0().child(Texto::new(SharedString::from(x.nombre.clone()), tema.texto_fuerte).tam(16.0)))
             .child(etiqueta(texto, con_alfa(color, 0.14), color, None))
     });
-    div()
-        .flex()
-        .flex_col()
-        .children(filas)
-        .child(Texto::new(format!("Ver todos los proyectos ({})", proyectos.len()), tema.texto_suave))
+    div().flex().flex_col().children(filas).child(Texto::new(format!("Ver todos los proyectos ({})", proyectos.len()), tema.texto_suave))
 }
 
 /// `_projectStatusLabel` y `_projectStatusColor`.

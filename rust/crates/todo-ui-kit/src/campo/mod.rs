@@ -19,8 +19,7 @@ use std::ops::Range;
 use std::time::Duration;
 
 use gpui_kit::{
-    div, prelude::*, App, Bounds, Context, CursorStyle, EventEmitter, FocusHandle, Focusable, MouseButton, Pixels, Rgba,
-    SharedString, Task, Window,
+    div, prelude::*, App, Bounds, Context, CursorStyle, EventEmitter, FocusHandle, Focusable, MouseButton, Pixels, Rgba, SharedString, Task, Window,
 };
 
 use crate::tema::con_alfa;
@@ -167,7 +166,11 @@ impl Campo {
     }
 
     fn pista_visible(&self, window: &Window) -> &SharedString {
-        if self.etiqueta.is_empty() || self.etiqueta_arriba(window) { &self.pista } else { &self.etiqueta }
+        if self.etiqueta.is_empty() || self.etiqueta_arriba(window) {
+            &self.pista
+        } else {
+            &self.etiqueta
+        }
     }
 
     /// `minLines` y `maxLines` de Flutter.
@@ -209,7 +212,11 @@ impl Campo {
     }
 
     fn cursor(&self) -> usize {
-        if self.invertida { self.seleccion.start } else { self.seleccion.end }
+        if self.invertida {
+            self.seleccion.start
+        } else {
+            self.seleccion.end
+        }
     }
 
     /// El cursor se ve fijo al escribir y luego parpadea cada medio segundo.

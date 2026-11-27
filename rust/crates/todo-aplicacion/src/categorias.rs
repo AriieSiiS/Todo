@@ -72,7 +72,9 @@ impl Espacio {
     }
 
     pub fn actualizar_categoria(&mut self, id: &str, datos: DatosCategoria) {
-        let Some(c) = self.estado.categorias.iter_mut().find(|c| c.id == id) else { return };
+        let Some(c) = self.estado.categorias.iter_mut().find(|c| c.id == id) else {
+            return;
+        };
         c.nombre = datos.nombre;
         c.descripcion = datos.descripcion;
         c.color = datos.color;
@@ -103,14 +105,18 @@ impl Espacio {
 
     /// «Pausar categoría» / «Activar categoría».
     pub fn alternar_categoria(&mut self, id: &str) {
-        let Some(c) = self.estado.categorias.iter_mut().find(|c| c.id == id) else { return };
+        let Some(c) = self.estado.categorias.iter_mut().find(|c| c.id == id) else {
+            return;
+        };
         c.activa = !c.activa;
         self.marcar_cambio();
     }
 
     /// Borra la categoría y la quita de tareas, proyectos y notas.
     pub fn borrar_categoria(&mut self, id: &str) {
-        let Some(i) = self.estado.categorias.iter().position(|c| c.id == id) else { return };
+        let Some(i) = self.estado.categorias.iter().position(|c| c.id == id) else {
+            return;
+        };
         self.estado.categorias.remove(i);
         for tarea in &mut self.estado.tareas {
             tarea.categorias.retain(|c| c != id);

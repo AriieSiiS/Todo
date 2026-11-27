@@ -53,9 +53,8 @@ pub(super) fn lateral(e: &EditorProyecto, tema: &Tema, cx: &Context<EditorProyec
         .child(tarjeta_lateral("Próximas tareas con fecha límite", None, proximas, tema));
     if !vinculadas.is_empty() {
         let chips = vinculadas.iter().map(|c| chip_etiqueta(c.nombre.clone(), con_alfa(argb(c.color), 0.16), argb(c.color)));
-        columna = columna
-            .child(div().h(px(14.0)))
-            .child(tarjeta_lateral("Categorías vinculadas", None, div().flex().flex_wrap().gap(px(8.0)).children(chips), tema));
+        columna =
+            columna.child(div().h(px(14.0))).child(tarjeta_lateral("Categorías vinculadas", None, div().flex().flex_wrap().gap(px(8.0)).children(chips), tema));
     }
     columna
 }

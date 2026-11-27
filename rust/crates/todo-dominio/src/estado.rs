@@ -135,11 +135,7 @@ impl Estado {
             if orden.contains(s) {
                 continue;
             }
-            let sitio = ORDEN_MENU[..i]
-                .iter()
-                .rev()
-                .find_map(|anterior| orden.iter().position(|o| o == anterior))
-                .map_or(orden.len(), |p| p + 1);
+            let sitio = ORDEN_MENU[..i].iter().rev().find_map(|anterior| orden.iter().position(|o| o == anterior)).map_or(orden.len(), |p| p + 1);
             orden.insert(sitio, *s);
         }
         orden

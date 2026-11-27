@@ -16,8 +16,8 @@ use crate::editores::etiqueta;
 use crate::editores::piezas::{boton_pequeno, caja_suave};
 
 pub(super) fn seccion(e: &EditorProyecto, tema: &Tema, cx: &Context<EditorProyecto>) -> Div {
-    let anadir = boton::texto_con_icono("anadir-inicial", i::ADD_ROUNDED, "Añadir tarea", tema)
-        .on_click(cx.listener(|e, _, window, cx| e.anadir_borrador(window, cx)));
+    let anadir =
+        boton::texto_con_icono("anadir-inicial", i::ADD_ROUNDED, "Añadir tarea", tema).on_click(cx.listener(|e, _, window, cx| e.anadir_borrador(window, cx)));
     let cabecera = div().flex().items_center().child(etiqueta("Tareas iniciales", tema)).child(div().flex_1()).child(anadir);
     let lista = if e.borradores.is_empty() {
         caja_suave(tema).p(px(14.0)).child(Texto::cuerpo("Sin tareas iniciales todavía.", tema.texto_suave))
@@ -51,15 +51,13 @@ fn fila(e: &EditorProyecto, n: usize, tema: &Tema, cx: &Context<EditorProyecto>)
         .child(Icono::new(i::CALENDAR_MONTH_OUTLINED, tema.m3_sobre_menu).tam(16.0))
         .child(div().w(px(8.0)))
         .child(Texto::cuerpo(formato::fecha_corta(borrador.dia), tema.texto_fuerte).una_linea());
-    let quitar = boton_pequeno(SharedString::from(format!("quitar-inicial-{n}")), i::DELETE_OUTLINE_ROUNDED, tema).on_click(cx.listener(
-        move |e, _, _, cx| {
-            e.cambiar(cx, |e| {
-                if n < e.borradores.len() {
-                    e.borradores.remove(n);
-                }
-            })
-        },
-    ));
+    let quitar = boton_pequeno(SharedString::from(format!("quitar-inicial-{n}")), i::DELETE_OUTLINE_ROUNDED, tema).on_click(cx.listener(move |e, _, _, cx| {
+        e.cambiar(cx, |e| {
+            if n < e.borradores.len() {
+                e.borradores.remove(n);
+            }
+        })
+    }));
     let fila = div()
         .px(px(12.0))
         .py(px(10.0))

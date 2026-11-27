@@ -8,8 +8,7 @@ mod formulario;
 mod lateral;
 
 use gpui_kit::{
-    anchored, deferred, div, point, prelude::*, px, AppContext, Context, Entity, EventEmitter, FocusHandle, KeyDownEvent,
-    MouseButton, ScrollHandle, Window,
+    anchored, deferred, div, point, prelude::*, px, AppContext, Context, Entity, EventEmitter, FocusHandle, KeyDownEvent, MouseButton, ScrollHandle, Window,
 };
 use todo_aplicacion::categorias::DatosCategoria;
 use todo_ui_kit::campo::{Campo, Estilo, EventoCampo};
@@ -51,9 +50,8 @@ impl EditorCategoria {
         let (nombre, descripcion) = guardada.as_ref().map_or((String::new(), String::new()), |c| (c.nombre.clone(), c.descripcion.clone()));
         let estilo = Estilo::campo(&tema);
         let nombre = cx.new(|cx| Campo::new(nombre, estilo, window, cx).pista("Autocuidado"));
-        let descripcion = cx.new(|cx| {
-            Campo::new(descripcion, estilo, window, cx).lineas(3, Some(4)).pista("Rutinas y tareas para sentirme bien y cuidar de mí.")
-        });
+        let descripcion =
+            cx.new(|cx| Campo::new(descripcion, estilo, window, cx).lineas(3, Some(4)).pista("Rutinas y tareas para sentirme bien y cuidar de mí."));
         for campo in [&nombre, &descripcion] {
             cx.subscribe(campo, |_, _, _: &EventoCampo, cx| cx.notify()).detach();
             cx.observe(campo, |_, _, cx| cx.notify()).detach();
@@ -116,12 +114,8 @@ impl EditorCategoria {
         if nombre.is_empty() {
             return;
         }
-        let datos = DatosCategoria {
-            nombre,
-            descripcion: self.descripcion.read(cx).texto().trim().to_owned(),
-            color: self.color,
-            icono: self.icono.codigo as u32,
-        };
+        let datos =
+            DatosCategoria { nombre, descripcion: self.descripcion.read(cx).texto().trim().to_owned(), color: self.color, icono: self.icono.codigo as u32 };
         let id = self.categoria.clone();
         self.datos.update(cx, |d, cx| {
             d.cambiar(cx, |e| match id {
@@ -171,13 +165,7 @@ impl Render for EditorCategoria {
         } else {
             div().flex().flex_col().child(formulario).child(div().h(px(18.0))).child(lateral)
         };
-        let contenido = div()
-            .id("contenido-categoria")
-            .flex_1()
-            .min_h_0()
-            .overflow_y_scroll()
-            .track_scroll(&self.desplazamiento)
-            .child(cuerpo);
+        let contenido = div().id("contenido-categoria").flex_1().min_h_0().overflow_y_scroll().track_scroll(&self.desplazamiento).child(cuerpo);
         let cerrar = piezas::boton_cerrar("cerrar-categoria", &tema).on_click(cx.listener(|e, _, _, cx| e.cerrar(cx)));
         let titulo = if nueva { "Nueva categoría" } else { "Editar categoría" };
         let cabecera = piezas::cabecera(titulo, "Crea una categoría permanente para organizar tareas, rutinas y proyectos.", cerrar, &tema);
@@ -253,9 +241,7 @@ fn pie(nueva: bool, tema: &Tema, cx: &mut Context<EditorCategoria>) -> impl Into
         .flex()
         .items_center()
         .child(
-            boton::contorno("cancelar-categoria", tema)
-                .child(boton::etiqueta("Cancelar", tema.texto_fuerte))
-                .on_click(cx.listener(|e, _, _, cx| e.cerrar(cx))),
+            boton::contorno("cancelar-categoria", tema).child(boton::etiqueta("Cancelar", tema.texto_fuerte)).on_click(cx.listener(|e, _, _, cx| e.cerrar(cx))),
         )
         .child(div().flex_1())
         .child(
@@ -265,7 +251,6 @@ fn pie(nueva: bool, tema: &Tema, cx: &mut Context<EditorCategoria>) -> impl Into
         )
         .child(div().w(px(12.0)).flex_none())
         .child(
-            boton::relleno_de_color("guardar-categoria", principal, tema.acento, tinta_rellena(tema))
-                .on_click(cx.listener(|e, _, _, cx| e.guardar(false, cx))),
+            boton::relleno_de_color("guardar-categoria", principal, tema.acento, tinta_rellena(tema)).on_click(cx.listener(|e, _, _, cx| e.guardar(false, cx))),
         )
 }

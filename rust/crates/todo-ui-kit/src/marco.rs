@@ -39,13 +39,7 @@ pub fn campo(tema: &Tema, enfocada: bool, icono: Option<char>, contenido: impl I
 /// borde del color del relleno. `izquierda` es dónde empieza el hueco.
 pub fn etiqueta_flotante(texto: impl Into<SharedString>, color: Rgba, relleno: Rgba, izquierda: f32) -> Div {
     let hueco = div().absolute().left_0().right_0().top(px(9.0)).h(px(1.5)).bg(relleno);
-    div()
-        .absolute()
-        .top(px(-9.0))
-        .left(px(izquierda))
-        .px(px(4.0))
-        .child(hueco)
-        .child(Texto::new(texto, color).tam(12.0).alto(1.5).espaciado(0.4).una_linea())
+    div().absolute().top(px(-9.0)).left(px(izquierda)).px(px(4.0)).child(hueco).child(Texto::new(texto, color).tam(12.0).alto(1.5).espaciado(0.4).una_linea())
 }
 
 /// Campo con `labelText`: vacío y sin foco, la etiqueta se ve dentro (la

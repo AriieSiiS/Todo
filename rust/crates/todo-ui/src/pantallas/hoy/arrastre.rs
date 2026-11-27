@@ -11,8 +11,7 @@
 use std::cell::RefCell;
 
 use gpui_kit::{
-    anchored, canvas, deferred, div, point, prelude::*, px, AnyElement, Context, DispatchPhase, MouseButton, MouseMoveEvent,
-    MouseUpEvent, Pixels, Point,
+    anchored, canvas, deferred, div, point, prelude::*, px, AnyElement, Context, DispatchPhase, MouseButton, MouseMoveEvent, MouseUpEvent, Pixels, Point,
 };
 use todo_dominio::enumerados::OrdenHoy;
 use todo_dominio::tarea::Tarea;
@@ -157,7 +156,9 @@ impl PantallaHoy {
     }
 
     fn soltar(&mut self, cx: &mut Context<Self>) {
-        let Some(arrastre) = self.arrastre.take() else { return };
+        let Some(arrastre) = self.arrastre.take() else {
+            return;
+        };
         cx.notify();
         if !arrastre.activo {
             return;

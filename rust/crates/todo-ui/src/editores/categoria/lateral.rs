@@ -9,8 +9,7 @@ use super::EditorCategoria;
 use crate::editores::piezas::{caja_suave, linea_resumen, tarjeta_lateral};
 
 const TITULO_EJEMPLO: &str = "Autocuidado";
-const DESCRIPCION_EJEMPLO: &str =
-    "Rutinas y tareas para sentirme bien y cuidar de mí: ducha, crema facial, descanso y pequeños hábitos.";
+const DESCRIPCION_EJEMPLO: &str = "Rutinas y tareas para sentirme bien y cuidar de mí: ducha, crema facial, descanso y pequeños hábitos.";
 
 pub(super) fn lateral(e: &EditorCategoria, tema: &Tema, cx: &Context<EditorCategoria>) -> Div {
     let resumen = div()
@@ -30,7 +29,11 @@ pub(super) fn lateral(e: &EditorCategoria, tema: &Tema, cx: &Context<EditorCateg
 fn vista_previa(e: &EditorCategoria, tema: &Tema, cx: &Context<EditorCategoria>) -> Div {
     let texto = |campo: &gpui_kit::Entity<todo_ui_kit::campo::Campo>, ejemplo: &str| {
         let t = campo.read(cx).texto().trim().to_owned();
-        if t.is_empty() { ejemplo.to_owned() } else { t }
+        if t.is_empty() {
+            ejemplo.to_owned()
+        } else {
+            t
+        }
     };
     let color = argb(e.color);
     let cabecera = div()
@@ -73,4 +76,3 @@ fn nombre_de_color(argb: u32) -> &'static str {
         "coral"
     }
 }
-

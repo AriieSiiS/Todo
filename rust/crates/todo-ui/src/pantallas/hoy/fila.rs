@@ -4,8 +4,8 @@
 use std::time::Duration;
 
 use gpui_kit::{div, prelude::*, px, Animation, AnimationExt, AnyElement, Context, Div, MouseButton, MouseDownEvent, SharedString};
-use todo_aplicacion::hoy::{tarde, Completada};
 use todo_aplicacion::formato;
+use todo_aplicacion::hoy::{tarde, Completada};
 
 use todo_dominio::tarea::Tarea;
 use todo_ui_kit::boton;
@@ -19,8 +19,8 @@ use todo_ui_kit::texto::Texto;
 
 use super::menus::{self, MenuHoy};
 use super::pulsacion;
-use crate::componentes::prioridad;
 use super::{PantallaHoy, Vista};
+use crate::componentes::prioridad;
 
 const MUSGO: u32 = 0xFF70_835D;
 
@@ -40,9 +40,7 @@ pub fn tarea(v: &Vista, tarea: &Tarea, cx: &Context<PantallaHoy>) -> AnyElement 
     }
     if se_va {
         let id = SharedString::from(format!("se-va-{}", tarea.id));
-        return bloque
-            .with_animation(id, Animation::new(Duration::from_millis(420)), |d, t| d.opacity(1.0 - t))
-            .into_any_element();
+        return bloque.with_animation(id, Animation::new(Duration::from_millis(420)), |d, t| d.opacity(1.0 - t)).into_any_element();
     }
     bloque.into_any_element()
 }
@@ -64,9 +62,7 @@ fn fila_principal(v: &Vista, t: &Tarea, con_hijas: bool, cx: &Context<PantallaHo
         .on_click(cx.listener(move |p, _, _, cx| pulsar_fila(p, &id, con_hijas, cx)))
         .on_mouse_down(MouseButton::Right, menu_derecho(&t.id, cx));
     pulsacion::larga(fila, &t.id, cx)
-        .when(!seleccionando, |d| {
-            d.child(asa(v, t, cx)).child(div().w(px(6.0)))
-        })
+        .when(!seleccionando, |d| d.child(asa(v, t, cx)).child(div().w(px(6.0))))
         .child(marca(v, t, hecha, marcada, cx))
         .child(div().w(px(8.0)))
         .when(con_hijas && !seleccionando, |d| {
@@ -140,7 +136,11 @@ fn marca(v: &Vista, t: &Tarea, hecha: bool, marcada: bool, cx: &Context<Pantalla
             if p.clic_tras_pulsacion_larga() {
                 return;
             }
-            if p.seleccionando { p.alternar_eleccion(&id, cx) } else { p.completar(&id, cx) }
+            if p.seleccionando {
+                p.alternar_eleccion(&id, cx)
+            } else {
+                p.completar(&id, cx)
+            }
         }))
         .into_any_element()
 }
@@ -189,14 +189,8 @@ fn glifo(t: &Tarea) -> AnyElement {
 
 fn hora(v: &Vista, t: &Tarea, ancho: f32, peso: u16) -> Div {
     let texto = t.programada.as_ref().map(|f| f.en_local()).filter(|m| formato::tiene_hora(*m)).map(formato::hora);
-    div()
-        .w(px(ancho))
-        .flex_none()
-        .flex()
-        .justify_end()
-        .when_some(texto, |d, texto| d.child(Texto::cuerpo(texto, v.tema.texto_suave).peso(peso)))
+    div().w(px(ancho)).flex_none().flex().justify_end().when_some(texto, |d, texto| d.child(Texto::cuerpo(texto, v.tema.texto_suave).peso(peso)))
 }
-
 
 fn subtarea(v: &Vista, t: &Tarea, cx: &Context<PantallaHoy>) -> AnyElement {
     let hecha = v.espacio.completada_en_dia(t, v.pantalla.dia);
@@ -223,7 +217,11 @@ fn subtarea(v: &Vista, t: &Tarea, cx: &Context<PantallaHoy>) -> AnyElement {
             if p.clic_tras_pulsacion_larga() {
                 return;
             }
-            if p.seleccionando { p.alternar_eleccion(&id_casilla, cx) } else { p.completar(&id_casilla, cx) }
+            if p.seleccionando {
+                p.alternar_eleccion(&id_casilla, cx)
+            } else {
+                p.completar(&id_casilla, cx)
+            }
         })))
         .child(div().w(px(8.0)))
         .child(div().flex_1().min_w_0().child(Texto::cuerpo(SharedString::from(t.titulo.clone()), color).tachado(hecha)))

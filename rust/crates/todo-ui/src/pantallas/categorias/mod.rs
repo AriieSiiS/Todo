@@ -148,11 +148,7 @@ impl Render for PantallaCategorias {
             self.rutinas_abiertas = None;
         }
         let amplia = f32::from(window.viewport_size().width) >= ANCHO_AMPLIO;
-        let cuerpo = if ids.is_empty() {
-            vacia(&tema).into_any_element()
-        } else {
-            self.cuerpo(&ids, elegida.as_deref(), amplia, &tema, window, cx)
-        };
+        let cuerpo = if ids.is_empty() { vacia(&tema).into_any_element() } else { self.cuerpo(&ids, elegida.as_deref(), amplia, &tema, window, cx) };
         let nueva = boton::accion_cabecera("nueva-categoria", i::ADD_ROUNDED, "Nueva categoría")
             .on_click(cx.listener(|p, _, window, cx| p.abrir_categoria(None, window, cx)));
         let raiz = div()
@@ -182,7 +178,15 @@ impl Render for PantallaCategorias {
 }
 
 impl PantallaCategorias {
-    fn cuerpo(&mut self, ids: &[String], elegida: Option<&str>, amplia: bool, tema: &Tema, window: &mut Window, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
+    fn cuerpo(
+        &mut self,
+        ids: &[String],
+        elegida: Option<&str>,
+        amplia: bool,
+        tema: &Tema,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::AnyElement {
         let orden = self.rejilla.orden(ids);
         let datos = self.datos.read(cx);
         let espacio = &datos.espacio;
@@ -195,13 +199,7 @@ impl PantallaCategorias {
         if !amplia {
             return self.rejilla.dibujar(tarjetas, detalle, window);
         }
-        let lado = div()
-            .id("detalle-categoria")
-            .w(px(ANCHO_DETALLE))
-            .flex_none()
-            .h_full()
-            .overflow_y_scroll()
-            .children(detalle);
+        let lado = div().id("detalle-categoria").w(px(ANCHO_DETALLE)).flex_none().h_full().overflow_y_scroll().children(detalle);
         div()
             .size_full()
             .flex()
@@ -267,10 +265,7 @@ fn dialogo_borrar(espacio: &Espacio, id: &str, tema: &Tema, cx: &Context<Pantall
         Dialogo::new("Borrar categoría", dialogo::texto(texto, tema), accion(cx, cerrar))
             .velo(0.28)
             .accion(boton::texto("cancelar-borrar", "Cancelar", tema).on_click(cx.listener(move |p, _, _, cx| cerrar(p, cx))))
-            .accion(
-                boton::relleno_de_color("confirmar-borrar", "Borrar", tema.acento, tinta)
-                    .on_click(cx.listener(|p, _, _, cx| p.confirmar_borrado(cx))),
-            ),
+            .accion(boton::relleno_de_color("confirmar-borrar", "Borrar", tema.acento, tinta).on_click(cx.listener(|p, _, _, cx| p.confirmar_borrado(cx)))),
     )
 }
 

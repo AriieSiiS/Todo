@@ -57,7 +57,9 @@ impl PantallaHoy {
     }
 
     fn cumplir_pulsacion(&mut self, numero: u64, cx: &mut Context<Self>) {
-        let Some(pulsacion) = self.pulsacion.take_if(|p| p.numero == numero) else { return };
+        let Some(pulsacion) = self.pulsacion.take_if(|p| p.numero == numero) else {
+            return;
+        };
         self.tras_pulsacion_larga = true;
         if self.seleccionando {
             self.alternar_eleccion(&pulsacion.id, cx);

@@ -31,10 +31,7 @@ impl Escritor {
     /// Arranca el hilo. `avisar` se llama tras cada guardado (desde ese hilo).
     pub fn iniciar(ruta: PathBuf, avisar: impl Fn(ResultadoGuardado) + Send + 'static) -> Self {
         let (envio, recepcion) = channel();
-        let hilo = std::thread::Builder::new()
-            .name("escritor-todo".into())
-            .spawn(move || bucle(ruta, recepcion, avisar))
-            .ok();
+        let hilo = std::thread::Builder::new().name("escritor-todo".into()).spawn(move || bucle(ruta, recepcion, avisar)).ok();
         Self { envio, hilo }
     }
 
@@ -56,7 +53,9 @@ impl Drop for Escritor {
 
 fn bucle(ruta: PathBuf, recepcion: Receiver<Orden>, avisar: impl Fn(ResultadoGuardado)) {
     while let Ok(orden) = recepcion.recv() {
-        let Orden::Guardar(mut estado) = orden else { return };
+        let Orden::Guardar(mut estado) = orden else {
+            return;
+        };
         let mut terminar = false;
         while let Ok(siguiente) = recepcion.try_recv() {
             match siguiente {

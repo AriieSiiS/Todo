@@ -20,11 +20,8 @@ pub fn segmentado(id: &'static str, opciones: &[&'static str], elegida: usize, a
     let total = opciones.len();
     let segmentos = opciones.iter().enumerate().map(|(n, texto)| {
         let marcado = n == elegida;
-        let (fondo, tinta) = if marcado {
-            (tema.m3_contenedor_primario, tema.m3_sobre_contenedor_primario)
-        } else {
-            (tema.m3_contenedor_maximo, tema.m3_sobre_menu)
-        };
+        let (fondo, tinta) =
+            if marcado { (tema.m3_contenedor_primario, tema.m3_sobre_contenedor_primario) } else { (tema.m3_contenedor_maximo, tema.m3_sobre_menu) };
         let marca = div().w(px(16.0)).when(marcado, |d| d.child(Icono::new(iconos::CHECK_ROUNDED, tema.m3_sobre_contenedor_primario).tam(16.0)));
         let al_elegir = al_elegir.clone();
         let mut segmento = div()
@@ -49,15 +46,7 @@ pub fn segmentado(id: &'static str, opciones: &[&'static str], elegida: usize, a
         }
         segmento
     });
-    div()
-        .relative()
-        .w_full()
-        .h(px(48.0))
-        .flex()
-        .rounded_full()
-        .border_1()
-        .border_color(argb(0xFF7B_8764))
-        .children(segmentos)
+    div().relative().w_full().h(px(48.0)).flex().rounded_full().border_1().border_color(argb(0xFF7B_8764)).children(segmentos)
 }
 
 /// `SegmentedButton` de Material 3 con la densidad compacta de escritorio:
@@ -66,11 +55,7 @@ pub fn segmentado(id: &'static str, opciones: &[&'static str], elegida: usize, a
 /// con la marca de 18 delante del texto (solo en él, así que el ancho
 /// depende de cuál esté elegido, como en Flutter).
 pub fn botones(id: &'static str, opciones: &[&'static str], elegida: usize, al_elegir: AlElegir, tema: &Tema, window: &Window) -> Div {
-    let ancho = opciones
-        .iter()
-        .enumerate()
-        .map(|(n, texto)| ancho_texto(texto, window) + 24.0 + if n == elegida { 26.0 } else { 0.0 })
-        .fold(0.0, f32::max);
+    let ancho = opciones.iter().enumerate().map(|(n, texto)| ancho_texto(texto, window) + 24.0 + if n == elegida { 26.0 } else { 0.0 }).fold(0.0, f32::max);
     let segmentos = opciones.iter().enumerate().map(|(n, texto)| {
         let marcado = n == elegida;
         let tinta = if marcado { tema.m3_sobre_tonal } else { tema.m3_sobre_menu };
@@ -90,15 +75,7 @@ pub fn botones(id: &'static str, opciones: &[&'static str], elegida: usize, al_e
             .when(marcado, |d| d.child(Icono::new(iconos::CHECK_ROUNDED, tinta).tam(18.0)).child(div().w(px(8.0))))
             .child(Texto::boton(*texto, tinta).una_linea())
     });
-    div()
-        .flex_none()
-        .h(px(32.0))
-        .flex()
-        .rounded_full()
-        .overflow_hidden()
-        .border_1()
-        .border_color(tema.m3_contorno)
-        .children(segmentos)
+    div().flex_none().h(px(32.0)).flex().rounded_full().overflow_hidden().border_1().border_color(tema.m3_contorno).children(segmentos)
 }
 
 /// Ancho de `labelLarge` (14 px, peso 500). Flutter no cuenta aquí el

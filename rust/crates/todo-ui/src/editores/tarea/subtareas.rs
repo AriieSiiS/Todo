@@ -37,13 +37,14 @@ pub(super) fn subtareas(e: &EditorTarea, tema: &Tema, cx: &mut Context<EditorTar
     let mut columna = div().flex().flex_col().child(cabecera).child(hueco(6.0));
     if !e.subtareas.is_empty() {
         let filas = e.subtareas.iter().enumerate().map(|(n, campo)| {
-            let quitar = boton_pequeno(SharedString::from(format!("quitar-subtarea-{n}")), iconos::DELETE_OUTLINE_ROUNDED, tema)
-                .on_click(cx.listener(move |e, _, _, cx| {
+            let quitar = boton_pequeno(SharedString::from(format!("quitar-subtarea-{n}")), iconos::DELETE_OUTLINE_ROUNDED, tema).on_click(cx.listener(
+                move |e, _, _, cx| {
                     if n < e.subtareas.len() {
                         e.subtareas.remove(n);
                     }
                     cx.notify();
-                }));
+                },
+            ));
             let fila = div()
                 .px(px(12.0))
                 .py(px(10.0))

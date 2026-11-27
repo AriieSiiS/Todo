@@ -39,11 +39,8 @@ pub(super) fn fila(espacio: &Espacio, t: &Tarea, lugar: &str, tema: &Tema, cx: &
     let id = t.id.clone();
     let marca = casilla(format!("{lugar}-casilla-{}", t.id), t.estado == EstadoTarea::Completada, None, tema)
         .on_click(cx.listener(move |p, _, _, cx| p.cambiar(cx, |e| e.alternar_tarea(&id))));
-    let etiqueta = div()
-        .w(px(132.0))
-        .flex_none()
-        .flex()
-        .children(categoria.map(|c| chip::etiqueta(&c.nombre, con_alfa(argb(c.color), 0.14), argb(c.color), None)));
+    let etiqueta =
+        div().w(px(132.0)).flex_none().flex().children(categoria.map(|c| chip::etiqueta(&c.nombre, con_alfa(argb(c.color), 0.14), argb(c.color), None)));
     let dia = t.programada.as_ref().map_or("Sin fecha".to_owned(), |f| dia_amable(f, hoy));
     let fecha = div()
         .w(px(110.0))
@@ -100,8 +97,5 @@ pub(super) fn dialogo_todas(p: &PantallaProyectos, tema: &Tema, cx: &Context<Pan
     let filas: Vec<Div> = hitos.iter().map(|t| fila(espacio, t, "todas", tema, cx)).collect();
     let lista = div().id("todas-las-tareas").w(px(640.0)).h(px(480.0)).overflow_y_scroll().flex().flex_col().children(filas);
     let cerrar = boton::texto("cerrar-todas", "Cerrar", tema).on_click(cx.listener(|p, _, _, cx| p.ver_todas(false, cx)));
-    Dialogo::new("Todas las próximas tareas", lista, accion(cx, |p, cx| p.ver_todas(false, cx)))
-        .sin_ancho_maximo()
-        .prioridad(PRIORIDAD_DIALOGO)
-        .accion(cerrar)
+    Dialogo::new("Todas las próximas tareas", lista, accion(cx, |p, cx| p.ver_todas(false, cx))).sin_ancho_maximo().prioridad(PRIORIDAD_DIALOGO).accion(cerrar)
 }

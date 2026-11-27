@@ -1,9 +1,6 @@
 //! Teclas y ratón del campo.
 
-use gpui_kit::{
-    actions, App, ClipboardItem, Context, KeyBinding, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Stateful, Div,
-    InteractiveElement, Window,
-};
+use gpui_kit::{actions, App, ClipboardItem, Context, Div, InteractiveElement, KeyBinding, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Stateful, Window};
 
 use super::edicion as e;
 use super::{Campo, EventoCampo, Instantanea};
@@ -240,12 +237,16 @@ impl Campo {
 
     /// Índice una línea arriba (-1) o abajo (+1) a la misma altura x.
     fn vertical(&self, salto: i32) -> usize {
-        let Some(forma) = &self.forma else { return self.cursor() };
+        let Some(forma) = &self.forma else {
+            return self.cursor();
+        };
         let fila = forma.linea_de(self.cursor()) as i32 + salto;
         if fila < 0 {
             return 0;
         }
-        let Some(linea) = forma.lineas.get(fila as usize) else { return self.texto.len() };
+        let Some(linea) = forma.lineas.get(fila as usize) else {
+            return self.texto.len();
+        };
         linea.indice_en(forma.x_de(self.cursor()))
     }
 
@@ -258,7 +259,9 @@ impl Campo {
     }
 
     fn indice_en_raton(&self, punto: gpui_kit::Point<gpui_kit::Pixels>) -> usize {
-        let (Some(forma), Some(limites)) = (&self.forma, &self.limites) else { return self.texto.len() };
+        let (Some(forma), Some(limites)) = (&self.forma, &self.limites) else {
+            return self.texto.len();
+        };
         let x = f32::from(punto.x - limites.left()) + self.desplazamiento.0;
         let y = f32::from(punto.y - limites.top()) + self.desplazamiento.1;
         forma.indice_en(x, y)

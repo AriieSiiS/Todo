@@ -37,9 +37,7 @@ impl RenderOnce for Aviso {
         let tema = Tema::actual(cx);
         let ventana = window.viewport_size();
         let accion = self.accion.map(|(texto, accion)| {
-            div().px(px(8.0)).child(
-                boton::texto_de_color("aviso-accion", texto, tema.m3_primario_inverso).on_click(move |_, w, cx| accion(w, cx)),
-            )
+            div().px(px(8.0)).child(boton::texto_de_color("aviso-accion", texto, tema.m3_primario_inverso).on_click(move |_, w, cx| accion(w, cx)))
         });
         let barra = div()
             .id("aviso")
@@ -56,4 +54,3 @@ impl RenderOnce for Aviso {
         deferred(anchored().position(point(px(0.0), px(0.0))).child(capa)).with_priority(5)
     }
 }
-

@@ -10,8 +10,8 @@ use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 use gpui_kit::{
-    anchored, canvas, deferred, div, point, prelude::*, px, AnyElement, Context, DispatchPhase, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, Pixels, Point, ScrollHandle, Window,
+    anchored, canvas, deferred, div, point, prelude::*, px, AnyElement, Context, DispatchPhase, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
+    Pixels, Point, ScrollHandle, Window,
 };
 use todo_ui_kit::menu::Medida;
 use todo_ui_kit::sombra::elevacion_8;
@@ -122,7 +122,9 @@ impl Rejilla {
     /// `_updateDestination`: la tarjeta pasa a la casilla bajo el ratón.
     fn actualizar_destino(&mut self) {
         let Some(a) = &self.arrastre else { return };
-        let Some(origen) = self.borrador.iter().position(|id| *id == a.id) else { return };
+        let Some(origen) = self.borrador.iter().position(|id| *id == a.id) else {
+            return;
+        };
         let pila = self.pila.limites();
         let x = f32::from(a.puntero.x - pila.origin.x);
         let y = f32::from(a.puntero.y - pila.origin.y);
@@ -233,15 +235,8 @@ impl Rejilla {
     pub fn copia(&self, tarjeta: AnyElement) -> Option<AnyElement> {
         let a = self.arrastre.as_ref().filter(|a| a.activo)?;
         let esquina = a.puntero - a.ancla;
-        let copia = div()
-            .absolute()
-            .left(esquina.x)
-            .top(esquina.y)
-            .w(px(self.ancho_tarjeta))
-            .h(px(self.alto))
-            .rounded(px(18.0))
-            .shadow(elevacion_8())
-            .child(tarjeta);
+        let copia =
+            div().absolute().left(esquina.x).top(esquina.y).w(px(self.ancho_tarjeta)).h(px(self.alto)).rounded(px(18.0)).shadow(elevacion_8()).child(tarjeta);
         Some(copia.into_any_element())
     }
 }
@@ -253,7 +248,9 @@ pub fn asa<P: ConRejilla>(id: &str, contenido: impl IntoElement, cx: &Context<P>
         MouseButton::Left,
         cx.listener(move |p: &mut P, e: &MouseDownEvent, _, cx| {
             let r = p.rejilla();
-            let Some(indice) = r.borrador.iter().position(|x| *x == id) else { return };
+            let Some(indice) = r.borrador.iter().position(|x| *x == id) else {
+                return;
+            };
             let pila = r.pila.limites();
             let sitio = r.sitio(indice);
             let esquina = point(pila.origin.x + px(sitio.x), pila.origin.y + px(sitio.y));

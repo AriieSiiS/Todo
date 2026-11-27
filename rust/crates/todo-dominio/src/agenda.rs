@@ -85,11 +85,7 @@ pub fn se_repite_el_dia(tarea: &Tarea, dia: NaiveDate) -> bool {
         TipoRecurrencia::Diaria | TipoRecurrencia::CadaXDias => dias % intervalo == 0,
         TipoRecurrencia::Semanal => dias % (7 * intervalo) == 0,
         TipoRecurrencia::Mensual => toca_mensual(inicio, dia, intervalo),
-        TipoRecurrencia::Anual => {
-            dia.month() == inicio.month()
-                && dia.day() == inicio.day()
-                && i64::from(dia.year() - inicio.year()) % intervalo == 0
-        }
+        TipoRecurrencia::Anual => dia.month() == inicio.month() && dia.day() == inicio.day() && i64::from(dia.year() - inicio.year()) % intervalo == 0,
     }
 }
 
@@ -110,9 +106,7 @@ pub fn ordenar<'t>(
     nombre_categoria: &dyn Fn(&str) -> Option<String>,
     nombre_proyecto: &dyn Fn(&str) -> Option<String>,
 ) -> Vec<&'t Tarea> {
-    let etiqueta = |ids: &[String], nombre: &dyn Fn(&str) -> Option<String>| {
-        ids.first().and_then(|id| nombre(id)).unwrap_or_else(|| "zzz".to_owned())
-    };
+    let etiqueta = |ids: &[String], nombre: &dyn Fn(&str) -> Option<String>| ids.first().and_then(|id| nombre(id)).unwrap_or_else(|| "zzz".to_owned());
     match orden {
         OrdenHoy::Manual => lista.sort_by(|a, b| a.orden_manual.total_cmp(&b.orden_manual)),
         OrdenHoy::Categoria => lista.sort_by_key(|t| etiqueta(&t.categorias, nombre_categoria)),

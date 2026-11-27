@@ -11,8 +11,8 @@
 use std::time::{Duration, Instant};
 
 use gpui_kit::{
-    anchored, canvas, deferred, div, point, prelude::*, px, AnyElement, Context, CursorStyle, DispatchPhase, Div,
-    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Window,
+    anchored, canvas, deferred, div, point, prelude::*, px, AnyElement, Context, CursorStyle, DispatchPhase, Div, MouseButton, MouseDownEvent, MouseMoveEvent,
+    MouseUpEvent, Pixels, Point, Window,
 };
 use todo_ui_kit::menu::Medida;
 
@@ -71,7 +71,9 @@ struct Desvio {
 
 impl Desvio {
     fn ahora(&self, ahora: Instant) -> (f32, bool) {
-        let Some(inicio) = self.inicio else { return (self.hasta, false) };
+        let Some(inicio) = self.inicio else {
+            return (self.hasta, false);
+        };
         let t = progreso(inicio, ahora);
         (self.desde + (self.hasta - self.desde) * ease_in_out(t), t < 1.0)
     }
@@ -122,7 +124,9 @@ impl Arrastre {
 
     fn arriba_copia(&self, ahora: Instant) -> f32 {
         let arriba = self.raton - self.ancla;
-        let Some(s) = &self.soltada else { return arriba };
+        let Some(s) = &self.soltada else {
+            return arriba;
+        };
         let valor = (s.valor - (ahora - s.inicio).as_secs_f32() / DURACION.as_secs_f32()).max(0.0);
         s.destino + (arriba - s.destino) * ease_out(valor)
     }
@@ -236,7 +240,9 @@ impl ListaOrdenable {
     }
 
     fn empezar(&mut self) {
-        let Some(a) = self.arrastre.as_mut() else { return };
+        let Some(a) = self.arrastre.as_mut() else {
+            return;
+        };
         a.sitios = self
             .medidas
             .iter()
@@ -256,7 +262,9 @@ impl ListaOrdenable {
     }
 
     fn actualizar_hueco(&mut self) {
-        let Some(a) = self.arrastre.as_mut() else { return };
+        let Some(a) = self.arrastre.as_mut() else {
+            return;
+        };
         let nuevo = a.hueco_nuevo(&self.desvios);
         if nuevo == a.hueco {
             return;
@@ -330,7 +338,9 @@ fn mover<P: ConLista>(p: &mut P, e: &MouseMoveEvent, cx: &mut Context<P>) {
         return;
     }
     let lista = p.lista();
-    let Some(a) = lista.arrastre.as_mut().filter(|a| a.soltada.is_none()) else { return };
+    let Some(a) = lista.arrastre.as_mut().filter(|a| a.soltada.is_none()) else {
+        return;
+    };
     a.raton = f32::from(e.position.y);
     if !a.activo {
         let d = e.position - a.inicio;
@@ -346,7 +356,9 @@ fn mover<P: ConLista>(p: &mut P, e: &MouseMoveEvent, cx: &mut Context<P>) {
 
 fn soltar<P: ConLista>(p: &mut P, cx: &mut Context<P>) {
     let lista = p.lista();
-    let Some(a) = lista.arrastre.as_mut() else { return };
+    let Some(a) = lista.arrastre.as_mut() else {
+        return;
+    };
     if a.soltada.is_some() {
         return;
     }
@@ -369,7 +381,9 @@ fn soltar<P: ConLista>(p: &mut P, cx: &mut Context<P>) {
 /// `_dropCompleted`: la copia ya llegó; se aplica el orden.
 fn terminar<P: ConLista>(p: &mut P, cx: &mut Context<P>) {
     let lista = p.lista();
-    let Some(a) = lista.arrastre.take() else { return };
+    let Some(a) = lista.arrastre.take() else {
+        return;
+    };
     lista.desvios.fill(Desvio::default());
     cx.notify();
     // Soltar en su sitio (o justo debajo, que es lo mismo) no cambia nada.

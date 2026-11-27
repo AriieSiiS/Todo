@@ -29,7 +29,5 @@ fn copiar_datos_flutter(destino: &std::path::Path) -> Result<(), String> {
     if let Some(carpeta) = destino.parent() {
         std::fs::create_dir_all(carpeta).map_err(|e| e.to_string())?;
     }
-    std::fs::copy(&origen, destino)
-        .map(|_| ())
-        .map_err(|e| format!("No se pudo copiar {}: {e}", origen.display()))
+    std::fs::copy(&origen, destino).map(|_| ()).map_err(|e| format!("No se pudo copiar {}: {e}", origen.display()))
 }

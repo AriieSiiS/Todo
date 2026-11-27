@@ -1,8 +1,8 @@
 //! Elemento que dibuja el campo: selección, letras, pista y cursor.
 
 use gpui_kit::{
-    fill, point, px, relative, size, App, AvailableSpace, Bounds, ContentMask, Element, ElementId, ElementInputHandler, Entity,
-    GlobalElementId, Hsla, InspectorElementId, LayoutId, Pixels, Rgba, Size, Style, Window,
+    fill, point, px, relative, size, App, AvailableSpace, Bounds, ContentMask, Element, ElementId, ElementInputHandler, Entity, GlobalElementId, Hsla,
+    InspectorElementId, LayoutId, Pixels, Rgba, Size, Style, Window,
 };
 
 use super::forma::{self, Forma};
@@ -81,7 +81,15 @@ impl Element for ElementoCampo {
         (id, ())
     }
 
-    fn prepaint(&mut self, _: Option<&GlobalElementId>, _: Option<&InspectorElementId>, limites: Bounds<Pixels>, _: &mut (), window: &mut Window, cx: &mut App) -> Pintura {
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        limites: Bounds<Pixels>,
+        _: &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Pintura {
         let datos = Datos::de(self.campo.read(cx), window);
         let ancho = f32::from(limites.size.width);
         let (forma, pista) = datos.medir(ancho, window);
@@ -162,11 +170,7 @@ fn pintar_letras(forma: &Forma, origen: (f32, f32), color: Rgba, tam: f32, windo
         let base = origen.1 + forma.alto_linea * fila as f32 + forma.ascenso;
         for l in &linea.letras {
             let punto = point(px(origen.0 + l.x), px(base));
-            let _ = if l.emoji {
-                window.paint_emoji(punto, l.fuente, l.id, px(tam))
-            } else {
-                window.paint_glyph(punto, l.fuente, l.id, px(tam), color)
-            };
+            let _ = if l.emoji { window.paint_emoji(punto, l.fuente, l.id, px(tam)) } else { window.paint_glyph(punto, l.fuente, l.id, px(tam), color) };
         }
     }
 }

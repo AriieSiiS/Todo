@@ -57,8 +57,7 @@ impl Espacio {
         let mut siguiente = menu.into_iter();
         let completo = self.estado.orden_menu_completo();
         let visibles = self.menu();
-        self.estado.orden_menu =
-            completo.into_iter().map(|s| if visibles.contains(&s) { siguiente.next().unwrap_or(s) } else { s }).collect();
+        self.estado.orden_menu = completo.into_iter().map(|s| if visibles.contains(&s) { siguiente.next().unwrap_or(s) } else { s }).collect();
         self.marcar_cambio();
     }
 }

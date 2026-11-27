@@ -11,14 +11,7 @@ use todo_ui_kit::texto::Texto;
 use super::{arrastre, fila, PantallaHoy, Vista};
 
 pub fn columna(v: &Vista, cx: &Context<PantallaHoy>) -> impl IntoElement {
-    div()
-        .flex_1()
-        .h_full()
-        .flex()
-        .flex_col()
-        .child(tablero(v, cx))
-        .child(div().h(px(18.0)).flex_none())
-        .child(completadas(v, cx))
+    div().flex_1().h_full().flex().flex_col().child(tablero(v, cx)).child(div().h(px(18.0)).flex_none()).child(completadas(v, cx))
 }
 
 fn tablero(v: &Vista, cx: &Context<PantallaHoy>) -> impl IntoElement {
@@ -58,18 +51,16 @@ fn tablero(v: &Vista, cx: &Context<PantallaHoy>) -> impl IntoElement {
 }
 
 fn vacio(v: &Vista) -> &'static str {
-    if v.pantalla.filtro.is_some() { "No hay tareas para este filtro." } else { "No hay tareas para este día." }
+    if v.pantalla.filtro.is_some() {
+        "No hay tareas para este filtro."
+    } else {
+        "No hay tareas para este día."
+    }
 }
 
 fn cabecera(v: &Vista, total: usize, cx: &Context<PantallaHoy>) -> impl IntoElement {
     let titulo = if v.es_hoy() { "Tareas de hoy" } else { "Tareas del día" };
-    let cuenta = div()
-        .flex_none()
-        .px(px(10.0))
-        .py(px(4.0))
-        .bg(v.tema.panel_alt)
-        .rounded(px(12.0))
-        .child(Texto::cuerpo(total.to_string(), v.tema.texto_suave));
+    let cuenta = div().flex_none().px(px(10.0)).py(px(4.0)).bg(v.tema.panel_alt).rounded(px(12.0)).child(Texto::cuerpo(total.to_string(), v.tema.texto_suave));
     let (icono_sel, texto_sel) = if v.pantalla.seleccionando { (i::CLOSE_ROUNDED, "Cancelar") } else { (i::CHECKLIST_ROUNDED, "Seleccionar") };
     let icono_exp = if v.pantalla.subtareas_abiertas { i::EXPAND_LESS_ROUNDED } else { i::EXPAND_MORE_ROUNDED };
     let izquierda = div()
@@ -88,10 +79,7 @@ fn cabecera(v: &Vista, total: usize, cx: &Context<PantallaHoy>) -> impl IntoElem
         .pb(px(12.0))
         .px(px(18.0))
         .child(izquierda)
-        .child(
-            boton::texto_con_icono("seleccionar", icono_sel, texto_sel, &v.tema)
-                .on_click(cx.listener(|p, _, _, cx| p.alternar_modo_seleccion(cx))),
-        )
+        .child(boton::texto_con_icono("seleccionar", icono_sel, texto_sel, &v.tema).on_click(cx.listener(|p, _, _, cx| p.alternar_modo_seleccion(cx))))
         .child(boton::texto_con_icono("expandir", icono_exp, "Expandir todo", &v.tema).on_click(cx.listener(|p, _, _, cx| {
             p.subtareas_abiertas = !p.subtareas_abiertas;
             cx.notify();

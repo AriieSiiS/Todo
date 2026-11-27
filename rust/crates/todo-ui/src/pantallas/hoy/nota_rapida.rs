@@ -18,12 +18,7 @@ pub fn panel(v: &Vista, cx: &Context<PantallaHoy>) -> impl IntoElement {
     let notas = v.espacio.notas_bandeja();
     let total = notas.len();
     let visibles: Vec<&Nota> = notas.into_iter().take(3).collect();
-    let mut tarjeta = superficie(&v.tema)
-        .flex()
-        .flex_col()
-        .child(cabecera(v))
-        .child(apunte(v))
-        .child(divisor(&v.tema));
+    let mut tarjeta = superficie(&v.tema).flex().flex_col().child(cabecera(v)).child(apunte(v)).child(divisor(&v.tema));
     if visibles.is_empty() {
         tarjeta = tarjeta.child(div().px(px(16.0)).py(px(12.0)).child(Texto::cuerpo("No tienes notas guardadas.", v.tema.texto_suave)));
     }

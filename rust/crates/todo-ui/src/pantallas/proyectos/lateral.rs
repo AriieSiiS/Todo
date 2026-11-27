@@ -25,12 +25,8 @@ pub(super) fn resumen(espacio: &Espacio, tema: &Tema) -> Div {
         (i::CHECK_CIRCLE_OUTLINE_ROUNDED, 0xFF7D_7A73, "Finalizados", "Completados", r.finalizados),
         (i::CALENDAR_TODAY_OUTLINED, 0xFF8D_8A84, "Próximos a vencer", "En los próximos 7 días", r.proximos),
     ];
-    let mut panel = superficie(tema)
-        .p(px(18.0))
-        .flex()
-        .flex_col()
-        .child(Texto::titular("Resumen de proyectos", tema.texto_fuerte).tam(21.0))
-        .child(div().h(px(10.0)));
+    let mut panel =
+        superficie(tema).p(px(18.0)).flex().flex_col().child(Texto::titular("Resumen de proyectos", tema.texto_fuerte).tam(21.0)).child(div().h(px(10.0)));
     for (n, (icono, tono, titulo, subtitulo, valor)) in lineas.into_iter().enumerate() {
         if n > 0 {
             panel = panel.child(div().h(px(24.0)).flex().items_center().child(divisor(tema)));
@@ -42,15 +38,7 @@ pub(super) fn resumen(espacio: &Espacio, tema: &Tema) -> Div {
 
 /// `_ReferenceSummaryLine`.
 fn linea(icono: char, tono: gpui_kit::Rgba, titulo: &'static str, subtitulo: &'static str, valor: usize, tema: &Tema) -> Div {
-    let caja = div()
-        .size(px(46.0))
-        .flex_none()
-        .rounded(px(14.0))
-        .bg(con_alfa(tono, 0.1))
-        .flex()
-        .items_center()
-        .justify_center()
-        .child(Icono::new(icono, tono));
+    let caja = div().size(px(46.0)).flex_none().rounded(px(14.0)).bg(con_alfa(tono, 0.1)).flex().items_center().justify_center().child(Icono::new(icono, tono));
     let textos = div()
         .flex_1()
         .min_w_0()
@@ -59,13 +47,7 @@ fn linea(icono: char, tono: gpui_kit::Rgba, titulo: &'static str, subtitulo: &'s
         .child(Texto::new(titulo, tema.texto_fuerte).tam(17.0).peso(700))
         .child(div().h(px(4.0)))
         .child(Texto::cuerpo(subtitulo, tema.texto_suave));
-    div()
-        .flex()
-        .items_center()
-        .child(caja)
-        .child(div().w(px(14.0)))
-        .child(textos)
-        .child(Texto::new(valor.to_string(), tema.texto_fuerte).tam(18.0).peso(600))
+    div().flex().items_center().child(caja).child(div().w(px(14.0))).child(textos).child(Texto::new(valor.to_string(), tema.texto_fuerte).tam(18.0).peso(600))
 }
 
 pub(super) fn hitos(p: &PantallaProyectos, tema: &Tema, cx: &Context<PantallaProyectos>) -> Div {

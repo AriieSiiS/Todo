@@ -17,7 +17,7 @@ use todo_aplicacion::proyectos::{etiqueta_estado, ESTADOS};
 use todo_aplicacion::Espacio;
 use todo_dominio::enumerados::EstadoProyecto;
 use todo_ui_kit::menu::{Ancla, Menu, Opcion};
-use todo_ui_kit::{boton, iconos as i, pastilla, pagina, Tema};
+use todo_ui_kit::{boton, iconos as i, pagina, pastilla, Tema};
 
 use crate::datos::Datos;
 use crate::editores::proyecto::EditorProyecto;
@@ -195,12 +195,12 @@ fn filtros(p: &PantallaProyectos, tema: &Tema, cx: &mut Context<PantallaProyecto
     for estado in ESTADOS {
         let n = espacio.estado.proyectos.iter().filter(|q| q.estado == estado).count();
         let id = SharedString::from(format!("filtro-{}", estado.texto()));
-        let pastilla = pastilla::filtro(id, format!("{} ({n})", etiqueta_estado(estado)), None, p.filtro == Some(estado), tema).on_click(
-            cx.listener(move |p, _, _, cx| {
+        let pastilla = pastilla::filtro(id, format!("{} ({n})", etiqueta_estado(estado)), None, p.filtro == Some(estado), tema).on_click(cx.listener(
+            move |p, _, _, cx| {
                 p.filtro = Some(estado);
                 cx.notify();
-            }),
-        );
+            },
+        ));
         fila = fila.child(pastilla);
     }
     fila

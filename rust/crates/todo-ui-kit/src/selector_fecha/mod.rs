@@ -12,10 +12,7 @@ mod calendario;
 mod escribir;
 
 use chrono::{Datelike, NaiveDate};
-use gpui_kit::{
-    anchored, deferred, div, point, prelude::*, px, BoxShadow, Context, Div, Entity, EventEmitter, FocusHandle, KeyDownEvent,
-    MouseButton, Window,
-};
+use gpui_kit::{anchored, deferred, div, point, prelude::*, px, BoxShadow, Context, Div, Entity, EventEmitter, FocusHandle, KeyDownEvent, MouseButton, Window};
 
 use crate::campo::Campo;
 use crate::tema::{argb, con_alfa, hsla};
@@ -103,22 +100,17 @@ impl Render for SelectorFecha {
             Some(campo) => (ALTO_ESCRIBIR, escribir::formulario(self, &campo, &tema, window, cx)),
             None => (ALTO, calendario::cuerpo(self, &tema, cx)),
         };
-        let derecha = div()
-            .flex_1()
-            .flex()
-            .flex_col()
-            .child(cuerpo)
-            .child(
-                div()
-                    .flex_1()
-                    .flex()
-                    .items_center()
-                    .justify_end()
-                    .pr(px(8.0))
-                    .gap(px(8.0))
-                    .child(boton::texto("fecha-cancelar", "Cancelar", &tema).on_click(cx.listener(|_, _, _, cx| cx.emit(EventoFecha::Cerrar))))
-                    .child(boton::texto("fecha-aceptar", "ACEPTAR", &tema).on_click(cx.listener(|s, _, _, cx| s.aceptar(cx)))),
-            );
+        let derecha = div().flex_1().flex().flex_col().child(cuerpo).child(
+            div()
+                .flex_1()
+                .flex()
+                .items_center()
+                .justify_end()
+                .pr(px(8.0))
+                .gap(px(8.0))
+                .child(boton::texto("fecha-cancelar", "Cancelar", &tema).on_click(cx.listener(|_, _, _, cx| cx.emit(EventoFecha::Cerrar))))
+                .child(boton::texto("fecha-aceptar", "ACEPTAR", &tema).on_click(cx.listener(|s, _, _, cx| s.aceptar(cx)))),
+        );
         let panel = div()
             .id("selector-fecha")
             .w(px(ANCHO))

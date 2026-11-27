@@ -29,15 +29,5 @@ pub fn interruptor(id: impl Into<SharedString>, encendido: bool, tema: &Tema) ->
     if let Some(borde) = borde {
         carril = carril.border_2().border_color(borde).px(px((32.0 - tam) / 2.0 - 2.0));
     }
-    div()
-        .id(ElementId::Name(id.into()))
-        .group(GRUPO)
-        .flex_none()
-        .w(px(60.0))
-        .h(px(40.0))
-        .flex()
-        .items_center()
-        .justify_center()
-        .cursor_pointer()
-        .child(carril)
+    div().id(ElementId::Name(id.into())).group(GRUPO).flex_none().w(px(60.0)).h(px(40.0)).flex().items_center().justify_center().cursor_pointer().child(carril)
 }

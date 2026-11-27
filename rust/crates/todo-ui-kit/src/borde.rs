@@ -16,13 +16,6 @@ pub fn anillo(color: Rgba, ancho: f32, radio: f32) -> Div {
     }
     let tenue = Rgba { a: color.a * resto, ..color };
     // Los hijos absolutos se colocan desde dentro del borde del padre.
-    let interior = div()
-        .absolute()
-        .top_0()
-        .left_0()
-        .size_full()
-        .rounded(px(radio - lleno))
-        .border(px(1.0))
-        .border_color(tenue);
+    let interior = div().absolute().top_0().left_0().size_full().rounded(px(radio - lleno)).border(px(1.0)).border_color(tenue);
     base.child(interior)
 }

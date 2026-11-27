@@ -84,21 +84,12 @@ pub fn texto(id: impl Into<SharedString>, texto: impl Into<SharedString>, tema: 
 
 /// `TextButton` con un color propio (p. ej. la acción de un aviso).
 pub fn texto_de_color(id: impl Into<SharedString>, texto: impl Into<SharedString>, color: Rgba) -> Stateful<Div> {
-    base(id)
-        .h(px(32.0))
-        .px(px(12.0))
-        .rounded_full()
-        .hover(move |s| s.bg(con_alfa(color, 0.08)))
-        .child(etiqueta(texto, color))
+    base(id).h(px(32.0)).px(px(12.0)).rounded_full().hover(move |s| s.bg(con_alfa(color, 0.08))).child(etiqueta(texto, color))
 }
 
 /// `IconButton`: 40 × 40 con icono de 24.
 pub fn de_icono(id: impl Into<SharedString>, icono: char, color: Rgba) -> Stateful<Div> {
-    base(id)
-        .size(px(40.0))
-        .rounded_full()
-        .hover(move |s| s.bg(con_alfa(color, 0.08)))
-        .child(Icono::new(icono, color))
+    base(id).size(px(40.0)).rounded_full().hover(move |s| s.bg(con_alfa(color, 0.08))).child(Icono::new(icono, color))
 }
 
 /// Botón principal de la cabecera de una página (`_HeaderActionButton`):
@@ -113,6 +104,25 @@ pub fn accion_cabecera(id: impl Into<SharedString>, icono: char, texto: impl Int
         .bg(fondo)
         .rounded_full()
         .hover(move |s| s.bg(crate::tema::velo(fondo, tinta)))
+        .child(Icono::new(icono, tinta).tam(18.0))
+        .child(div().w(px(8.0)))
+        .child(Texto::new(texto, tinta).tam(15.0).peso(700).alto(20.0 / 15.0).espaciado(0.1).una_linea())
+}
+
+/// Botón secundario de la cabecera (`_HeaderSecondaryButton`): contorno sobre
+/// el panel, 48 de alto, 154 de ancho mínimo y texto de 15 en negrita. El
+/// borde de `OutlinedButton` no ocupa sitio.
+pub fn secundario_cabecera(id: impl Into<SharedString>, icono: char, texto: impl Into<SharedString>, tema: &Tema) -> Stateful<Div> {
+    let (fondo, tinta) = (tema.panel, tema.texto_fuerte);
+    base(id)
+        .relative()
+        .h(px(48.0))
+        .min_w(px(154.0))
+        .px(px(18.0))
+        .bg(fondo)
+        .rounded_full()
+        .hover(move |s| s.bg(crate::tema::velo(fondo, tinta)))
+        .child(crate::superficie::borde_de_color(tema.borde_panel, 24.0))
         .child(Icono::new(icono, tinta).tam(18.0))
         .child(div().w(px(8.0)))
         .child(Texto::new(texto, tinta).tam(15.0).peso(700).alto(20.0 / 15.0).espaciado(0.1).una_linea())

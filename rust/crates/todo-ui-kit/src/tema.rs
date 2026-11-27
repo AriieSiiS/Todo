@@ -20,11 +20,48 @@ pub fn con_alfa(color: Rgba, alfa: f32) -> Rgba {
 /// Fondo con el velo de «ratón encima» de Flutter (la tinta al 8 %).
 pub fn velo(fondo: Rgba, tinta: Rgba) -> Rgba {
     let a = 0.08;
-    Rgba {
-        r: fondo.r * (1.0 - a) + tinta.r * a,
-        g: fondo.g * (1.0 - a) + tinta.g * a,
-        b: fondo.b * (1.0 - a) + tinta.b * a,
-        a: fondo.a,
+    Rgba { r: fondo.r * (1.0 - a) + tinta.r * a, g: fondo.g * (1.0 - a) + tinta.g * a, b: fondo.b * (1.0 - a) + tinta.b * a, a: fondo.a }
+}
+
+/// Luminancia relativa (`Color.computeLuminance`).
+fn luminancia(c: Rgba) -> f32 {
+    let lineal = |v: f32| {
+        if v <= 0.03928 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * lineal(c.r) + 0.7152 * lineal(c.g) + 0.0722 * lineal(c.b)
+}
+
+/// `Color.alphaBlend`: `arriba` sobre un fondo opaco.
+pub fn mezclar(arriba: Rgba, fondo: Rgba) -> Rgba {
+    let a = arriba.a;
+    Rgba { r: arriba.r * a + fondo.r * (1.0 - a), g: arriba.g * a + fondo.g * (1.0 - a), b: arriba.b * a + fondo.b * (1.0 - a), a: 1.0 }
+}
+
+/// `foregroundFor`: la tinta preferida si contrasta 4,5:1 con el fondo
+/// (puesto sobre el panel); si no, negro o blanco, el que más contraste.
+pub fn tinta_legible(tema: &Tema, fondo: Rgba, preferida: Rgba) -> Rgba {
+    let superficie = mezclar(fondo, tema.panel);
+    let contraste = |texto: Rgba| {
+        let a = luminancia(mezclar(texto, superficie)) + 0.05;
+        let b = luminancia(superficie) + 0.05;
+        if a > b {
+            a / b
+        } else {
+            b / a
+        }
+    };
+    if contraste(preferida) >= 4.5 {
+        return preferida;
+    }
+    let (negro, blanco) = (argb(0xFF00_0000), argb(0xFFFF_FFFF));
+    if contraste(negro) >= contraste(blanco) {
+        negro
+    } else {
+        blanco
     }
 }
 
@@ -170,7 +207,11 @@ impl Tema {
     }
 
     pub fn segun(oscuro: bool) -> Self {
-        if oscuro { Self::oscuro() } else { Self::claro() }
+        if oscuro {
+            Self::oscuro()
+        } else {
+            Self::claro()
+        }
     }
 
     /// Texto secundario de `bodySmall`: tinta al 66 %.

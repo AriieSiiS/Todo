@@ -34,11 +34,7 @@ pub fn palabra_siguiente(texto: &str, i: usize) -> usize {
 
 /// Palabra (o hueco) que contiene `i`, para el doble clic.
 pub fn palabra_en(texto: &str, i: usize) -> Range<usize> {
-    texto
-        .split_word_bound_indices()
-        .map(|(j, trozo)| j..j + trozo.len())
-        .find(|r| r.contains(&i))
-        .unwrap_or(texto.len()..texto.len())
+    texto.split_word_bound_indices().map(|(j, trozo)| j..j + trozo.len()).find(|r| r.contains(&i)).unwrap_or(texto.len()..texto.len())
 }
 
 /// Inicio y final de la línea lógica (entre saltos de línea) de `i`.

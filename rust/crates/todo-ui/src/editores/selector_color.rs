@@ -3,8 +3,8 @@
 //! vista previa. El degradado solo se mira; se cambia con los deslizadores.
 
 use gpui_kit::{
-    anchored, deferred, div, linear_color_stop, linear_gradient, point, prelude::*, px, Context, Div, Entity, EventEmitter,
-    FocusHandle, KeyDownEvent, MouseButton, Window,
+    anchored, deferred, div, linear_color_stop, linear_gradient, point, prelude::*, px, Context, Div, Entity, EventEmitter, FocusHandle, KeyDownEvent,
+    MouseButton, Window,
 };
 use todo_ui_kit::campo::{Campo, Estilo, EventoCampo};
 use todo_ui_kit::color::{hex, leer_hex, Hsv};
@@ -16,8 +16,7 @@ use todo_ui_kit::{boton, marco, Tema};
 
 use crate::editores::piezas::{boton_cerrar, chip_etiqueta};
 
-const SUGERIDOS: [u32; 10] =
-    [0xFF70_835D, 0xFF92_A4D8, 0xFFC0_A0DA, 0xFFE6_A9A2, 0xFFF2_B68F, 0xFFE7_BE63, 0xFF8E_BBB2, 0xFFD4_C1AA, 0xFFB9_BEC6, 0xFF9D_92D6];
+const SUGERIDOS: [u32; 10] = [0xFF70_835D, 0xFF92_A4D8, 0xFFC0_A0DA, 0xFFE6_A9A2, 0xFFF2_B68F, 0xFFE7_BE63, 0xFF8E_BBB2, 0xFFD4_C1AA, 0xFFB9_BEC6, 0xFF9D_92D6];
 const ANCHO: f32 = 760.0;
 const PRIORIDAD: usize = 30;
 
@@ -176,15 +175,14 @@ impl SelectorColor {
     fn personalizado(&self, cx: &mut Context<Self>) -> Div {
         let Hsv { tono, saturacion, valor } = self.hsv;
         let puro = argb(Hsv { tono, saturacion: 1.0, valor: 1.0 }.a_argb());
-        let degradado = div()
-            .h(px(190.0))
-            .rounded(px(14.0))
-            .bg(linear_gradient(90.0, linear_color_stop(argb(0xFFFF_FFFF), 0.0), linear_color_stop(puro, 1.0)))
-            .child(div().size_full().rounded(px(14.0)).bg(linear_gradient(
-                180.0,
-                linear_color_stop(con_alfa(argb(0xFF00_0000), 0.0), 0.0),
-                linear_color_stop(argb(0xFF00_0000), 1.0),
-            )));
+        let degradado =
+            div().h(px(190.0)).rounded(px(14.0)).bg(linear_gradient(90.0, linear_color_stop(argb(0xFFFF_FFFF), 0.0), linear_color_stop(puro, 1.0))).child(
+                div().size_full().rounded(px(14.0)).bg(linear_gradient(
+                    180.0,
+                    linear_color_stop(con_alfa(argb(0xFF00_0000), 0.0), 0.0),
+                    linear_color_stop(argb(0xFF00_0000), 1.0),
+                )),
+            );
         let yo = cx.entity();
         let cambiar = move |cambio: fn(&mut Hsv, f32)| {
             let yo = yo.clone();

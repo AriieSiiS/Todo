@@ -9,12 +9,5 @@ use crate::Tema;
 
 pub fn cabecera(titulo: impl Into<SharedString>, accion: impl IntoElement, tema: &Tema) -> Div {
     let titulo = Texto::new(titulo, tema.texto_fuerte).familia(fuentes::SERIF_TITULAR).tam(40.0).peso(700).alto(1.0).espaciado(0.0);
-    div()
-        .flex()
-        .flex_none()
-        .items_start()
-        .min_h(px(48.0))
-        .child(div().flex_1().min_w_0().child(titulo))
-        .child(div().w(px(12.0)))
-        .child(accion)
+    div().flex().flex_none().items_start().min_h(px(48.0)).child(div().flex_1().min_w_0().child(titulo)).child(div().w(px(12.0))).child(accion)
 }

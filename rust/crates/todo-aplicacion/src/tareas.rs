@@ -82,7 +82,9 @@ impl Espacio {
         let clave = clave_dia(self.dia_logico());
         let ahora = self.ahora();
         for id in ids {
-            let Some(tarea) = self.estado.tarea(id) else { continue };
+            let Some(tarea) = self.estado.tarea(id) else {
+                continue;
+            };
             if tarea.estado == EstadoTarea::Completada {
                 continue;
             }
@@ -128,7 +130,9 @@ impl Espacio {
 
     /// Salta la ocurrencia de hoy de una rutina (`skipTaskOccurrence`).
     pub fn saltar_hoy(&mut self, id: &str) {
-        let Some(origen) = self.estado.tarea(id) else { return };
+        let Some(origen) = self.estado.tarea(id) else {
+            return;
+        };
         let rutina = if origen.recurrencia.es_recurrente() { Some(origen) } else { self.padre_recurrente(origen) };
         let Some(rutina) = rutina else { return };
         let dia = self.dia_logico();

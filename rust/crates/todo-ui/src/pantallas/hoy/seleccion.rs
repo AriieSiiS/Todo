@@ -109,12 +109,20 @@ pub fn barra(v: &Vista, cx: &Context<PantallaHoy>) -> AnyElement {
                 .on_click(cx.listener(move |p, _, _, cx| p.alternar_visibles(ids_visibles.clone(), cx))),
         )
         .when(con_activas, |d| {
-            d.child(boton::relleno_con_icono("elegidas-manana", i::EAST_ROUNDED, "Mañana", tema).on_click(cx.listener(|p, _, _, cx| p.mover_elegidas_a_manana(cx))))
-                .child(boton::relleno_con_icono("elegidas-completar", i::CHECK_ROUNDED, "Completar", tema).on_click(cx.listener(|p, _, _, cx| p.completar_elegidas(cx))))
+            d.child(
+                boton::relleno_con_icono("elegidas-manana", i::EAST_ROUNDED, "Mañana", tema).on_click(cx.listener(|p, _, _, cx| p.mover_elegidas_a_manana(cx))),
+            )
+            .child(
+                boton::relleno_con_icono("elegidas-completar", i::CHECK_ROUNDED, "Completar", tema)
+                    .on_click(cx.listener(|p, _, _, cx| p.completar_elegidas(cx))),
+            )
         })
         .when(con_completadas, |d| {
             d.child(boton::relleno_con_icono("elegidas-reabrir", i::UNDO_ROUNDED, "Reabrir", tema).on_click(cx.listener(|p, _, _, cx| p.reabrir_elegidas(cx))))
         })
-        .child(boton::relleno_con_icono("elegidas-borrar", i::DELETE_OUTLINE_ROUNDED, "Borrar", tema).on_click(cx.listener(|p, _, _, cx| p.pedir_borrar_elegidas(cx))))
+        .child(
+            boton::relleno_con_icono("elegidas-borrar", i::DELETE_OUTLINE_ROUNDED, "Borrar", tema)
+                .on_click(cx.listener(|p, _, _, cx| p.pedir_borrar_elegidas(cx))),
+        )
         .into_any_element()
 }

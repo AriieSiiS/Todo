@@ -57,11 +57,7 @@ pub(super) fn formulario(e: &EditorTarea, window: &mut Window, cx: &mut Context<
         .child(hueco(18.0))
         .child(dos_columnas(fecha(e, &tema, cx), hora(e, &tema, cx), 12.0))
         .child(hueco(18.0))
-        .child(dos_columnas(
-            seccion("Prioridad", prioridad(e, &tema, cx), &tema),
-            seccion("Duración estimada (opcional)", duracion(e, &tema, cx), &tema),
-            12.0,
-        ))
+        .child(dos_columnas(seccion("Prioridad", prioridad(e, &tema, cx), &tema), seccion("Duración estimada (opcional)", duracion(e, &tema, cx), &tema), 12.0))
         .child(hueco(18.0))
         .child(seccion("Repetición", repeticion(e, &tema, cx), &tema))
         .children(e.con_intervalo().then(|| div().child(hueco(10.0)).child(intervalo(e, &tema, window, cx))))
@@ -74,12 +70,7 @@ pub(super) fn formulario(e: &EditorTarea, window: &mut Window, cx: &mut Context<
 }
 
 pub(super) fn dos_columnas(a: impl IntoElement, b: impl IntoElement, separacion: f32) -> Div {
-    div()
-        .flex()
-        .items_start()
-        .child(div().flex_1().min_w_0().child(a))
-        .child(div().w(px(separacion)).flex_none())
-        .child(div().flex_1().min_w_0().child(b))
+    div().flex().items_start().child(div().flex_1().min_w_0().child(a)).child(div().w(px(separacion)).flex_none()).child(div().flex_1().min_w_0().child(b))
 }
 
 /// Aviso de las rutinas de plantas.
@@ -89,10 +80,7 @@ fn aviso_de_planta() -> Div {
         .p(px(14.0))
         .rounded(px(16.0))
         .bg(argb(0xFFE8_F1E4))
-        .child(Texto::cuerpo(
-            "Esta rutina se gestiona desde la ficha de la planta. Aquí solo se guardarán la hora y los avisos que añadas.",
-            argb(0xFF23_201B),
-        ))
+        .child(Texto::cuerpo("Esta rutina se gestiona desde la ficha de la planta. Aquí solo se guardarán la hora y los avisos que añadas.", argb(0xFF23_201B)))
 }
 
 fn categorias(e: &EditorTarea, tema: &Tema, cx: &mut Context<EditorTarea>) -> Div {
@@ -105,24 +93,19 @@ fn categorias(e: &EditorTarea, tema: &Tema, cx: &mut Context<EditorTarea>) -> Di
         .map(|c| {
             let elegida = e.categorias.contains(&c.id);
             let id = c.id.clone();
-            chip::de_color(SharedString::from(format!("categoria-{}", c.id)), c.nombre.clone(), argb(c.color), elegida, tema).on_click(
-                cx.listener(move |e, _, _, cx| {
+            chip::de_color(SharedString::from(format!("categoria-{}", c.id)), c.nombre.clone(), argb(c.color), elegida, tema).on_click(cx.listener(
+                move |e, _, _, cx| {
                     if !e.categorias.contains(&id) {
                         e.categorias.push(id.clone());
                     } else {
                         e.categorias.retain(|c| c != &id);
                     }
                     cx.notify();
-                }),
-            )
+                },
+            ))
         })
         .collect();
-    div()
-        .flex()
-        .flex_col()
-        .child(etiqueta("Categorías", tema))
-        .child(hueco(8.0))
-        .child(div().flex().flex_wrap().gap(px(chip::SEPARACION)).children(chips))
+    div().flex().flex_col().child(etiqueta("Categorías", tema)).child(hueco(8.0)).child(div().flex().flex_wrap().gap(px(chip::SEPARACION)).children(chips))
 }
 
 /// Opciones del proyecto: «Sin proyecto» y los activos.
@@ -142,7 +125,15 @@ fn indice_proyecto(e: &EditorTarea, ids: &[Option<String>]) -> usize {
     ids.iter().position(|id| *id == e.proyecto).unwrap_or(0)
 }
 
-fn desplegable(id: &'static str, opcion: &Opcion, icono: Option<char>, medida: &Medida, abre: Abierto, tema: &Tema, cx: &mut Context<EditorTarea>) -> impl IntoElement {
+fn desplegable(
+    id: &'static str,
+    opcion: &Opcion,
+    icono: Option<char>,
+    medida: &Medida,
+    abre: Abierto,
+    tema: &Tema,
+    cx: &mut Context<EditorTarea>,
+) -> impl IntoElement {
     desplegable::campo(id, opcion, icono, medida, tema).on_click(cx.listener(move |e, _, _, cx| e.abrir(Some(abre), cx)))
 }
 

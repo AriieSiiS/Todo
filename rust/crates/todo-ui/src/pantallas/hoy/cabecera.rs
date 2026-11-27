@@ -15,10 +15,7 @@ use super::{PantallaHoy, Vista};
 pub fn cabecera(v: &Vista, cx: &Context<PantallaHoy>) -> impl IntoElement {
     let dia = v.pantalla.dia;
     let titulo = if v.es_hoy() { "Hoy" } else { formato::dia_largo(dia) };
-    let mut fecha = div()
-        .flex()
-        .items_center()
-        .child(Texto::new(formato::fecha_numerica(dia), v.tema.texto_suave).tam(15.0).alto(1.2));
+    let mut fecha = div().flex().items_center().child(Texto::new(formato::fecha_numerica(dia), v.tema.texto_suave).tam(15.0).alto(1.2));
     if !v.espacio.rutinas_pausadas().is_empty() {
         let boton = div()
             .id("rutinas-en-pausa")
@@ -36,15 +33,7 @@ pub fn cabecera(v: &Vista, cx: &Context<PantallaHoy>) -> impl IntoElement {
         .flex()
         .items_start()
         .flex_none()
-        .child(
-            div()
-                .flex_1()
-                .flex()
-                .flex_col()
-                .child(Texto::titulo_pagina(titulo, v.tema.texto_fuerte))
-                .child(div().h(px(6.0)))
-                .child(fecha),
-        )
+        .child(div().flex_1().flex().flex_col().child(Texto::titulo_pagina(titulo, v.tema.texto_fuerte)).child(div().h(px(6.0))).child(fecha))
         .child(controles(v, cx))
 }
 
@@ -56,10 +45,7 @@ fn controles(v: &Vista, cx: &Context<PantallaHoy>) -> impl IntoElement {
         .flex_wrap()
         .gap(px(10.0))
         .child(pastilla("nueva-tarea", i::ADD_ROUNDED, "Nueva tarea", true, &v.tema).on_click(cx.listener(|p, _, _, cx| p.nueva_tarea(cx))))
-        .child(
-            circulo("dia-anterior", i::SKIP_PREVIOUS_ROUNDED, manual, &v.tema)
-                .on_click(cx.listener(|p, _, _, cx| p.mover_dia(false, cx))),
-        )
+        .child(circulo("dia-anterior", i::SKIP_PREVIOUS_ROUNDED, manual, &v.tema).on_click(cx.listener(|p, _, _, cx| p.mover_dia(false, cx))))
         .child(circulo("dia-siguiente", siguiente, manual, &v.tema).on_click(cx.listener(|p, _, _, cx| p.mover_dia(true, cx))))
         .child(menus::boton(pastilla("filtrar", i::FILTER_ALT_OUTLINED, "Filtrar", false, &v.tema), MenuHoy::Filtrar, cx))
         .child(menus::boton(pastilla("ordenar", i::SWAP_VERT_ROUNDED, "Ordenar", false, &v.tema), MenuHoy::Ordenar, cx))
@@ -67,11 +53,8 @@ fn controles(v: &Vista, cx: &Context<PantallaHoy>) -> impl IntoElement {
 
 /// Botón con forma de píldora (`_TodayHeaderButton`): 48 de alto, 154 mínimo.
 fn pastilla(id: &'static str, icono: char, texto: &'static str, principal: bool, tema: &Tema) -> gpui_kit::Stateful<gpui_kit::Div> {
-    let (fondo, tinta, borde) = if principal {
-        (argb(0xFF26_3625), argb(0xFFFF_FCF8), argb(0xFF26_3625))
-    } else {
-        (tema.panel, tema.texto_fuerte, tema.borde_panel)
-    };
+    let (fondo, tinta, borde) =
+        if principal { (argb(0xFF26_3625), argb(0xFFFF_FCF8), argb(0xFF26_3625)) } else { (tema.panel, tema.texto_fuerte, tema.borde_panel) };
     div()
         .id(id)
         .h(px(48.0))

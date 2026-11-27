@@ -18,8 +18,7 @@ const CHEVRON_DER: char = '\u{e15f}';
 const FLECHA_ABAJO: char = '\u{e098}';
 const FLECHA_ARRIBA: char = '\u{e09a}';
 
-const MESES_LARGOS: [&str; 12] =
-    ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const MESES_LARGOS: [&str; 12] = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const INICIALES: [&str; 7] = ["L", "M", "X", "J", "V", "S", "D"];
 
 impl SelectorFecha {
@@ -142,7 +141,13 @@ fn anos(s: &SelectorFecha, tema: &Tema, cx: &mut Context<SelectorFecha>) -> Div 
         div().h(px(52.0)).flex_none().flex().children(grupo.iter().map(|&ano| {
             let elegido = ano == s.mes.year();
             let actual = ano == s.hoy.year();
-            let color = if elegido { tema.m3_sobre_primario } else if actual { tema.m3_primario } else { tinta };
+            let color = if elegido {
+                tema.m3_sobre_primario
+            } else if actual {
+                tema.m3_primario
+            } else {
+                tinta
+            };
             let mut pildora = div()
                 .id(("ano", ano as usize))
                 .w(px(72.0))

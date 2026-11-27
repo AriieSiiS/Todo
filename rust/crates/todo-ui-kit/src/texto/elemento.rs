@@ -4,8 +4,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use gpui_kit::{
-    fill, point, px, size, App, AvailableSpace, Bounds, Element, ElementId, FontId, FontWeight, GlobalElementId, GlyphId, Hsla,
-    InspectorElementId, LayoutId, Pixels, Size, Style, TextRun, Window,
+    fill, point, px, size, App, AvailableSpace, Bounds, Element, ElementId, FontId, FontWeight, GlobalElementId, GlyphId, Hsla, InspectorElementId, LayoutId,
+    Pixels, Size, Style, TextRun, Window,
 };
 
 use super::maquetar::{self, Glifo, Linea};
@@ -96,10 +96,14 @@ fn maquetar(t: &Texto, forma: &Forma, ancho: Option<f32>) -> Vec<(usize, Linea)>
         let corte = if t.una_linea { None } else { ancho };
         lineas.extend(maquetar::partir(parrafo, corte).into_iter().map(|l| (n, l)));
     }
-    let (Some(max), Some(ancho)) = (t.lineas, ancho) else { return lineas };
+    let (Some(max), Some(ancho)) = (t.lineas, ancho) else {
+        return lineas;
+    };
     let ultima = max.max(1) - 1;
     let sobra = lineas.len() > max;
-    let Some(&(n, linea)) = lineas.get(ultima) else { return lineas };
+    let Some(&(n, linea)) = lineas.get(ultima) else {
+        return lineas;
+    };
     if sobra || linea.ancho > ancho + 0.01 {
         lineas.truncate(ultima);
         lineas.push((n, maquetar::recortar(&forma.parrafos[n], linea.inicio, ancho, ancho_puntos)));
@@ -129,7 +133,9 @@ impl Element for ElementoTexto {
         let (forma, texto) = (self.forma.clone(), self.texto.clone());
         let id = window.request_measured_layout(Style::default(), move |conocido, disponible, _, _| {
             let guardada = forma.borrow();
-            let Some(f) = guardada.as_ref() else { return Size::default() };
+            let Some(f) = guardada.as_ref() else {
+                return Size::default();
+            };
             let ancho = conocido.width.map(f32::from).or(match disponible.width {
                 AvailableSpace::Definite(a) => Some(f32::from(a)),
                 AvailableSpace::MinContent => Some(minimo(&texto, f)),
@@ -150,9 +156,20 @@ impl Element for ElementoTexto {
         }
     }
 
-    fn paint(&mut self, _: Option<&GlobalElementId>, _: Option<&InspectorElementId>, limites: Bounds<Pixels>, _: &mut (), _: &mut (), window: &mut Window, _: &mut App) {
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        limites: Bounds<Pixels>,
+        _: &mut (),
+        _: &mut (),
+        window: &mut Window,
+        _: &mut App,
+    ) {
         let guardada = self.forma.borrow();
-        let Some(forma) = guardada.as_ref() else { return };
+        let Some(forma) = guardada.as_ref() else {
+            return;
+        };
         for (fila, (n, linea)) in forma.lineas.iter().enumerate() {
             let arriba = f32::from(limites.origin.y) + forma.alto_linea * fila as f32;
             let base = arriba + forma.ascenso;
@@ -187,8 +204,7 @@ fn minimo(t: &Texto, forma: &Forma) -> f32 {
 /// ambos lados para engordar el trazo sin mover los avances.
 fn pintar(glifos: &[Glifo<Dato>], mut x: f32, base: f32, engorde: f32, t: &Texto, window: &mut Window) -> f32 {
     let color: Hsla = t.color.into();
-    let pasadas: &[(f32, f32)] =
-        if engorde > 0.0 { &[(-0.5, 0.0), (0.5, 0.0), (0.0, -0.5), (0.0, 0.5)] } else { &[(0.0, 0.0)] };
+    let pasadas: &[(f32, f32)] = if engorde > 0.0 { &[(-0.5, 0.0), (0.5, 0.0), (0.0, -0.5), (0.0, 0.5)] } else { &[(0.0, 0.0)] };
     for g in glifos {
         for (dx, dy) in pasadas {
             let origen = point(px(x + dx * engorde), px(base + dy * engorde));

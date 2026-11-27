@@ -7,10 +7,7 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{
-    anchored, deferred, div, point, prelude::*, px, AnyElement, App, Bounds, MouseButton, Pixels, Rgba, SharedString,
-    Window,
-};
+use gpui_kit::{anchored, deferred, div, point, prelude::*, px, AnyElement, App, Bounds, MouseButton, Pixels, Rgba, SharedString, Window};
 
 use crate::icono::Icono;
 use crate::menu::Medida;
@@ -53,13 +50,7 @@ impl Opcion {
         let texto = if self.fuerte { Texto::titulo_medio(self.texto.clone(), tema.texto_fuerte) } else { Texto::cuerpo(self.texto.clone(), tema.texto_fuerte) };
         let texto = texto.una_linea();
         match self.icono {
-            Some((c, color)) => div()
-                .flex()
-                .items_center()
-                .child(Icono::new(c, color).tam(16.0))
-                .child(div().w(px(8.0)))
-                .child(texto)
-                .into_any_element(),
+            Some((c, color)) => div().flex().items_center().child(Icono::new(c, color).tam(16.0)).child(div().w(px(8.0))).child(texto).into_any_element(),
             None => texto.into_any_element(),
         }
     }
@@ -71,13 +62,7 @@ fn flecha(tema: &Tema) -> AnyElement {
 }
 
 /// El campo cerrado. `medida` guarda dónde está para abrir el menú encima.
-pub fn campo(
-    id: impl Into<SharedString>,
-    opcion: &Opcion,
-    icono: Option<char>,
-    medida: &Medida,
-    tema: &Tema,
-) -> gpui_kit::Stateful<gpui_kit::Div> {
+pub fn campo(id: impl Into<SharedString>, opcion: &Opcion, icono: Option<char>, medida: &Medida, tema: &Tema) -> gpui_kit::Stateful<gpui_kit::Div> {
     let contenido = opcion.dibujar(tema);
     div()
         .id(gpui_kit::ElementId::Name(id.into()))
@@ -117,12 +102,8 @@ impl RenderOnce for Menu {
         let tema = Tema::actual(cx);
         let ventana = window.viewport_size();
         let cerrar = self.cerrar.clone();
-        let barrera = div()
-            .id("barrera-desplegable")
-            .w(ventana.width)
-            .h(ventana.height)
-            .occlude()
-            .on_mouse_down(MouseButton::Left, move |_, w, cx| cerrar(w, cx));
+        let barrera =
+            div().id("barrera-desplegable").w(ventana.width).h(ventana.height).occlude().on_mouse_down(MouseButton::Left, move |_, w, cx| cerrar(w, cx));
         let elegido = con_alfa(if tema.oscuro { argb(0xFFFF_FFFF) } else { argb(0xFF00_0000) }, 0.12);
         let filas = self.opciones.iter().enumerate().map(|(n, o)| {
             let al_elegir = self.al_elegir.clone();
@@ -166,4 +147,3 @@ impl RenderOnce for Menu {
         div().absolute().child(barrera).child(deferred(panel).with_priority(self.prioridad + 1))
     }
 }
-

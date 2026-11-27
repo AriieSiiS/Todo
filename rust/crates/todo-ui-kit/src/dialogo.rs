@@ -32,7 +32,15 @@ pub struct Dialogo {
 
 impl Dialogo {
     pub fn new(titulo: impl Into<SharedString>, contenido: impl IntoElement, cerrar: impl Fn(&mut Window, &mut App) + 'static) -> Self {
-        Self { titulo: titulo.into(), contenido: contenido.into_any_element(), acciones: Vec::new(), cerrar: Rc::new(cerrar), velo: VELO, ancho_maximo: Some(560.0), prioridad: 10 }
+        Self {
+            titulo: titulo.into(),
+            contenido: contenido.into_any_element(),
+            acciones: Vec::new(),
+            cerrar: Rc::new(cerrar),
+            velo: VELO,
+            ancho_maximo: Some(560.0),
+            prioridad: 10,
+        }
     }
 
     /// `barrierColor` propio (p. ej. negro al 28 % al borrar una categoría).

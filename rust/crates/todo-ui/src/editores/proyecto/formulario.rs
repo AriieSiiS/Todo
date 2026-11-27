@@ -39,12 +39,7 @@ fn seccion(texto: &'static str, separacion: f32, control: impl IntoElement, tema
 
 /// Dos columnas iguales (`Expanded` + `Expanded`).
 fn dos(a: impl IntoElement, b: impl IntoElement, separacion: f32) -> Div {
-    div()
-        .flex()
-        .items_start()
-        .child(div().flex_1().min_w_0().child(a))
-        .child(div().w(px(separacion)).flex_none())
-        .child(div().flex_1().min_w_0().child(b))
+    div().flex().items_start().child(div().flex_1().min_w_0().child(a)).child(div().w(px(separacion)).flex_none()).child(div().flex_1().min_w_0().child(b))
 }
 
 pub(super) fn formulario(e: &EditorProyecto, tema: &Tema, window: &Window, cx: &mut Context<EditorProyecto>) -> Div {
@@ -194,9 +189,15 @@ fn avisos(e: &EditorProyecto, tema: &Tema, cx: &Context<EditorProyecto>) -> Div 
     let mut chips: Vec<AnyElement> = AVISOS
         .iter()
         .map(|&minutos| {
-            chip::filtro(SharedString::from(format!("aviso-{minutos}")), texto_aviso(minutos), Some(i::NOTIFICATIONS_NONE_ROUNDED), e.minutos_aviso == minutos, tema)
-                .on_click(cx.listener(move |e, _, _, cx| e.cambiar(cx, |e| e.minutos_aviso = minutos)))
-                .into_any_element()
+            chip::filtro(
+                SharedString::from(format!("aviso-{minutos}")),
+                texto_aviso(minutos),
+                Some(i::NOTIFICATIONS_NONE_ROUNDED),
+                e.minutos_aviso == minutos,
+                tema,
+            )
+            .on_click(cx.listener(move |e, _, _, cx| e.cambiar(cx, |e| e.minutos_aviso = minutos)))
+            .into_any_element()
         })
         .collect();
     let personalizar = if AVISOS.contains(&e.minutos_aviso) { "Personalizar".to_owned() } else { texto_aviso(e.minutos_aviso) };

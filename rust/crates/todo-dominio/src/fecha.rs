@@ -51,11 +51,7 @@ impl FechaHora {
         if self.utc {
             return Utc.from_utc_datetime(&self.componentes);
         }
-        Local
-            .from_local_datetime(&self.componentes)
-            .earliest()
-            .map(|l| l.with_timezone(&Utc))
-            .unwrap_or_else(|| Utc.from_utc_datetime(&self.componentes))
+        Local.from_local_datetime(&self.componentes).earliest().map(|l| l.with_timezone(&Utc)).unwrap_or_else(|| Utc.from_utc_datetime(&self.componentes))
     }
 
     /// Componentes en hora local (para mostrar al usuario).

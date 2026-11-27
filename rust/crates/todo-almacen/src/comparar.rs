@@ -34,12 +34,7 @@ fn comparar(ruta: &str, a: &Value, b: &Value, salida: &mut Vec<String>) {
     }
 }
 
-fn comparar_objetos(
-    ruta: &str,
-    x: &serde_json::Map<String, Value>,
-    y: &serde_json::Map<String, Value>,
-    salida: &mut Vec<String>,
-) {
+fn comparar_objetos(ruta: &str, x: &serde_json::Map<String, Value>, y: &serde_json::Map<String, Value>, salida: &mut Vec<String>) {
     for (clave, vx) in x {
         match y.get(clave) {
             Some(vy) => comparar(&format!("{ruta}.{clave}"), vx, vy, salida),

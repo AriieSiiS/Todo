@@ -14,22 +14,9 @@ use todo_ui_kit::texto::Texto;
 use super::{nota_rapida, PantallaHoy, Vista};
 
 pub fn columna(v: &Vista, cx: &Context<PantallaHoy>) -> impl IntoElement {
-    div()
-        .id("columna-derecha")
-        .w(px(314.0))
-        .h_full()
-        .flex_none()
-        .overflow_y_scroll()
-        .child(
-            div()
-                .flex()
-                .flex_col()
-                .child(semana(v, cx))
-                .child(div().h(px(12.0)))
-                .child(nota_rapida::panel(v, cx))
-                .child(div().h(px(12.0)))
-                .child(resumen(v)),
-        )
+    div().id("columna-derecha").w(px(314.0)).h_full().flex_none().overflow_y_scroll().child(
+        div().flex().flex_col().child(semana(v, cx)).child(div().h(px(12.0))).child(nota_rapida::panel(v, cx)).child(div().h(px(12.0))).child(resumen(v)),
+    )
 }
 
 /// Título de tarjeta (`headlineMedium` a 21 px) con su icono a la derecha.
@@ -51,11 +38,13 @@ fn semana(v: &Vista, cx: &Context<PantallaHoy>) -> impl IntoElement {
         .child(div().h(px(8.0)))
         .children(dias)
         .child(div().h(px(2.0)))
-        .child(div().flex().child(
-            boton::contorno("ver-calendario", &v.tema)
-                .child(boton::etiqueta("Ver calendario completo", v.tema.texto_fuerte))
-                .on_click(cx.listener(|p, _, _, cx| p.cambiar(cx, |e| e.poner_seccion(Seccion::Calendario)))),
-        ))
+        .child(
+            div().flex().child(
+                boton::contorno("ver-calendario", &v.tema)
+                    .child(boton::etiqueta("Ver calendario completo", v.tema.texto_fuerte))
+                    .on_click(cx.listener(|p, _, _, cx| p.cambiar(cx, |e| e.poner_seccion(Seccion::Calendario)))),
+            ),
+        )
 }
 
 fn dia(v: &Vista, dia: chrono::NaiveDate, cx: &Context<PantallaHoy>) -> impl IntoElement {
@@ -77,14 +66,7 @@ fn dia(v: &Vista, dia: chrono::NaiveDate, cx: &Context<PantallaHoy>) -> impl Int
         .when(!elegido, |d| d.hover(move |s| s.bg(velo(panel, tinta))))
         .on_click(cx.listener(move |p, _, _, cx| p.elegir_dia(dia, cx)))
         .child(div().flex_1().child(Texto::cuerpo(formato::etiqueta_dia(dia), v.tema.texto_fuerte).peso(peso)))
-        .child(
-            div()
-                .px(px(10.0))
-                .py(px(6.0))
-                .rounded_full()
-                .bg(fondo_cuenta)
-                .child(Texto::cuerpo(cuenta.to_string(), v.tema.texto_fuerte).peso(peso)),
-        );
+        .child(div().px(px(10.0)).py(px(6.0)).rounded_full().bg(fondo_cuenta).child(Texto::cuerpo(cuenta.to_string(), v.tema.texto_fuerte).peso(peso)));
     div().pb(px(6.0)).child(fila)
 }
 
@@ -93,20 +75,13 @@ fn resumen(v: &Vista) -> impl IntoElement {
     let hechas = v.espacio.completadas_del_dia(v.pantalla.dia).len();
     let progreso = if total + hechas == 0 { 0.0 } else { hechas as f64 / (total + hechas) as f64 };
     let porcentaje = format!("{}%", (progreso * 100.0).round());
-    superficie(&v.tema)
-        .p(px(18.0))
-        .flex()
-        .flex_col()
-        .child(titulo("Resumen rápido", i::INSIGHTS_OUTLINED, 20.0, v))
-        .child(div().h(px(16.0)))
-        .child(
-            div()
-                .flex()
-                .gap(px(10.0))
-                .child(dato(total.to_string(), "Tareas hoy", v))
-                .child(dato(hechas.to_string(), "Completadas", v))
-                .child(dato(porcentaje, "Progreso\ndel día", v)),
-        )
+    superficie(&v.tema).p(px(18.0)).flex().flex_col().child(titulo("Resumen rápido", i::INSIGHTS_OUTLINED, 20.0, v)).child(div().h(px(16.0))).child(
+        div().flex().gap(px(10.0)).child(dato(total.to_string(), "Tareas hoy", v)).child(dato(hechas.to_string(), "Completadas", v)).child(dato(
+            porcentaje,
+            "Progreso\ndel día",
+            v,
+        )),
+    )
 }
 
 /// Cifra grande con su etiqueta (`_ReferenceSummaryDatum`).

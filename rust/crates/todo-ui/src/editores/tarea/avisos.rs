@@ -18,7 +18,6 @@ use crate::editores::etiqueta;
 /// Avisos rápidos (`_quickReminderMinutes`).
 const RAPIDOS: [i64; 6] = [0, 5, 15, 30, 60, 1440];
 
-
 impl EditorTarea {
     /// `_activeReminderLabel`: «15 min antes · Viernes, 27 de noviembre a las 09:45».
     fn texto_aviso_activo(&self, minutos: i64) -> String {
@@ -44,15 +43,13 @@ fn recordatorios(e: &EditorTarea, tema: &Tema, cx: &mut Context<EditorTarea>) ->
     for minutos in RAPIDOS {
         let elegido = e.avisos.contains_key(&minutos);
         let id = SharedString::from(format!("aviso-{minutos}"));
-        let chip = chip::filtro(id, texto_aviso(minutos), Some(iconos::NOTIFICATIONS_NONE_ROUNDED), elegido, tema).on_click(cx.listener(
-            move |e, _, _, cx| {
-                e.tocar_avisos(cx, |e| {
-                    if e.avisos.remove(&minutos).is_none() {
-                        e.avisos.insert(minutos, false);
-                    }
-                })
-            },
-        ));
+        let chip = chip::filtro(id, texto_aviso(minutos), Some(iconos::NOTIFICATIONS_NONE_ROUNDED), elegido, tema).on_click(cx.listener(move |e, _, _, cx| {
+            e.tocar_avisos(cx, |e| {
+                if e.avisos.remove(&minutos).is_none() {
+                    e.avisos.insert(minutos, false);
+                }
+            })
+        }));
         chips.push(chip.into_any_element());
     }
     chips.push(
@@ -88,22 +85,18 @@ fn recordatorios(e: &EditorTarea, tema: &Tema, cx: &mut Context<EditorTarea>) ->
 
 /// Fila de un aviso activo con su interruptor «Importante».
 fn aviso_activo(e: &EditorTarea, minutos: i64, importante: bool, tema: &Tema, cx: &mut Context<EditorTarea>) -> Div {
-    let (icono, color) = if importante {
-        (iconos::NOTIFICATION_IMPORTANT_ROUNDED, argb(0xFFB0_5C22))
-    } else {
-        (iconos::NOTIFICATIONS_ACTIVE_OUTLINED, argb(0xFF70_835D))
-    };
-    let alternar = interruptor(SharedString::from(format!("importante-{minutos}")), importante, tema).on_click(cx.listener(
-        move |e, _, _, cx| {
-            e.tocar_avisos(cx, |e| {
-                e.avisos.insert(minutos, !importante);
-            })
-        },
-    ));
-    let quitar = boton_pequeno(SharedString::from(format!("quitar-aviso-{minutos}")), iconos::CLOSE_ROUNDED, tema)
-        .on_click(cx.listener(move |e, _, _, cx| e.tocar_avisos(cx, |e| {
+    let (icono, color) =
+        if importante { (iconos::NOTIFICATION_IMPORTANT_ROUNDED, argb(0xFFB0_5C22)) } else { (iconos::NOTIFICATIONS_ACTIVE_OUTLINED, argb(0xFF70_835D)) };
+    let alternar = interruptor(SharedString::from(format!("importante-{minutos}")), importante, tema).on_click(cx.listener(move |e, _, _, cx| {
+        e.tocar_avisos(cx, |e| {
+            e.avisos.insert(minutos, !importante);
+        })
+    }));
+    let quitar = boton_pequeno(SharedString::from(format!("quitar-aviso-{minutos}")), iconos::CLOSE_ROUNDED, tema).on_click(cx.listener(move |e, _, _, cx| {
+        e.tocar_avisos(cx, |e| {
             e.avisos.remove(&minutos);
-        })));
+        })
+    }));
     div().pb(px(8.0)).child(
         caja_suave(tema)
             .pl(px(12.0))

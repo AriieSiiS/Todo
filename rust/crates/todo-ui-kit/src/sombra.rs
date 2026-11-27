@@ -5,13 +5,7 @@ use gpui_kit::{point, px, BoxShadow};
 use crate::tema::{argb, hsla};
 
 fn capa(alfa: u32, y: f32, difuminado: f32, extension: f32) -> BoxShadow {
-    BoxShadow {
-        color: hsla(argb(alfa << 24)),
-        offset: point(px(0.0), px(y)),
-        blur_radius: px(difuminado),
-        spread_radius: px(extension),
-        inset: false,
-    }
+    BoxShadow { color: hsla(argb(alfa << 24)), offset: point(px(0.0), px(y)), blur_radius: px(difuminado), spread_radius: px(extension), inset: false }
 }
 
 /// Elevación 6 (aviso, fila que se arrastra).

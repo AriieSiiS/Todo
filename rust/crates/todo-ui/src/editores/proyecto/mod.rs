@@ -15,8 +15,7 @@ mod lateral;
 
 use chrono::{Duration, NaiveDate};
 use gpui_kit::{
-    anchored, deferred, div, point, prelude::*, px, AppContext, Context, Entity, EventEmitter, FocusHandle, KeyDownEvent,
-    MouseButton, ScrollHandle, Window,
+    anchored, deferred, div, point, prelude::*, px, AppContext, Context, Entity, EventEmitter, FocusHandle, KeyDownEvent, MouseButton, ScrollHandle, Window,
 };
 use todo_aplicacion::edicion_tarea::calendario_conectado;
 use todo_aplicacion::proyectos::{AjustesIniciales, DatosProyecto, TareaInicial};
@@ -89,8 +88,7 @@ impl EditorProyecto {
         let estilo = Estilo::campo(&tema);
         let (nombre, descripcion) = guardado.as_ref().map_or((String::new(), String::new()), |p| (p.nombre.clone(), p.descripcion.clone()));
         let nombre = cx.new(|cx| Campo::new(nombre, estilo, window, cx).pista("Cumpleaños de Ana"));
-        let descripcion =
-            cx.new(|cx| Campo::new(descripcion, estilo, window, cx).lineas(3, Some(5)).pista("Planifica el proyecto, sus detalles y tareas."));
+        let descripcion = cx.new(|cx| Campo::new(descripcion, estilo, window, cx).lineas(3, Some(5)).pista("Planifica el proyecto, sus detalles y tareas."));
         let notas = cx.new(|cx| Campo::new("", estilo, window, cx).lineas(3, Some(5)).pista("Ideas, contexto o detalles importantes."));
         for campo in [&nombre, &descripcion, &notas] {
             vigilar(campo, cx);
@@ -133,7 +131,11 @@ impl EditorProyecto {
     /// «Tu proyecto» mientras no tenga nombre.
     fn titulo(&self, cx: &Context<Self>) -> String {
         let nombre = self.nombre.read(cx).texto().trim();
-        if nombre.is_empty() { "Tu proyecto".to_owned() } else { nombre.to_owned() }
+        if nombre.is_empty() {
+            "Tu proyecto".to_owned()
+        } else {
+            nombre.to_owned()
+        }
     }
 
     fn calendario_conectado(&self, cx: &Context<Self>) -> bool {
@@ -282,8 +284,7 @@ impl Render for EditorProyecto {
         } else {
             formulario
         };
-        let contenido =
-            div().id("contenido-proyecto").flex_1().min_h_0().overflow_y_scroll().track_scroll(&self.desplazamiento).child(cuerpo);
+        let contenido = div().id("contenido-proyecto").flex_1().min_h_0().overflow_y_scroll().track_scroll(&self.desplazamiento).child(cuerpo);
         let cerrar = piezas::boton_cerrar("cerrar-proyecto", &tema).on_click(cx.listener(|e, _, _, cx| e.cerrar(cx)));
         let titulo = if nuevo { "Nuevo proyecto" } else { "Editar proyecto" };
         let cabecera = piezas::cabecera(titulo, "Crea un proyecto temporal y organiza sus tareas, fechas y detalles.", cerrar, &tema);
@@ -358,9 +359,7 @@ fn pie(nuevo: bool, tema: &Tema, cx: &mut Context<EditorProyecto>) -> impl IntoE
         .flex()
         .items_center()
         .child(
-            boton::contorno("cancelar-proyecto", tema)
-                .child(boton::etiqueta("Cancelar", tema.texto_fuerte))
-                .on_click(cx.listener(|e, _, _, cx| e.cerrar(cx))),
+            boton::contorno("cancelar-proyecto", tema).child(boton::etiqueta("Cancelar", tema.texto_fuerte)).on_click(cx.listener(|e, _, _, cx| e.cerrar(cx))),
         )
         .child(div().flex_1())
         .child(
@@ -369,8 +368,5 @@ fn pie(nuevo: bool, tema: &Tema, cx: &mut Context<EditorProyecto>) -> impl IntoE
                 .on_click(cx.listener(|e, _, _, cx| e.guardar(cx))),
         )
         .child(div().w(px(12.0)).flex_none())
-        .child(
-            boton::relleno_de_color("guardar-proyecto", principal, tema.acento, tinta_rellena(tema))
-                .on_click(cx.listener(|e, _, _, cx| e.guardar(cx))),
-        )
+        .child(boton::relleno_de_color("guardar-proyecto", principal, tema.acento, tinta_rellena(tema)).on_click(cx.listener(|e, _, _, cx| e.guardar(cx))))
 }

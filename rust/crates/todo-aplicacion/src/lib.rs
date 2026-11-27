@@ -5,6 +5,8 @@
 //! disco: quien lo llama entrega el estado nuevo al escritor único.
 
 pub mod busqueda;
+pub mod calendario;
+pub mod calendario_cambios;
 pub mod categorias;
 pub mod edicion_tarea;
 pub mod espacio;

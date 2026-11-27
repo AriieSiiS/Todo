@@ -8,8 +8,8 @@
 
 use chrono::{Duration, NaiveDateTime, NaiveTime, Timelike};
 use gpui_kit::{
-    anchored, deferred, div, point, prelude::*, px, BoxShadow, Context, Div, EventEmitter, MouseButton, MouseDownEvent, MouseMoveEvent,
-    Pixels, ScrollEvent, Window,
+    anchored, deferred, div, point, prelude::*, px, BoxShadow, Context, Div, EventEmitter, MouseButton, MouseDownEvent, MouseMoveEvent, Pixels, ScrollEvent,
+    Window,
 };
 
 use crate::icono::Icono;
@@ -97,7 +97,11 @@ impl SelectorHora {
     }
 
     fn texto_valor(&self) -> String {
-        if self.sin_hora { "Sin hora".to_owned() } else { format!("{:02}:{:02}", self.hora, self.minuto) }
+        if self.sin_hora {
+            "Sin hora".to_owned()
+        } else {
+            format!("{:02}:{:02}", self.hora, self.minuto)
+        }
     }
 }
 
@@ -125,8 +129,13 @@ impl Render for SelectorHora {
         let atajos = div()
             .flex()
             .gap(px(10.0))
-            .child(atajo("hora-ahora", Some(iconos::SCHEDULE_ROUNDED), "Ahora", false, &tema).on_click(cx.listener(move |s, _, _, cx| s.poner_momento(ahora, cx))))
-            .child(atajo("hora-mas-30", None, "+30 min", false, &tema).on_click(cx.listener(move |s, _, _, cx| s.poner_momento(ahora + Duration::minutes(30), cx))))
+            .child(
+                atajo("hora-ahora", Some(iconos::SCHEDULE_ROUNDED), "Ahora", false, &tema).on_click(cx.listener(move |s, _, _, cx| s.poner_momento(ahora, cx))),
+            )
+            .child(
+                atajo("hora-mas-30", None, "+30 min", false, &tema)
+                    .on_click(cx.listener(move |s, _, _, cx| s.poner_momento(ahora + Duration::minutes(30), cx))),
+            )
             .child(atajo("hora-sin-hora", None, "Sin hora", self.sin_hora, &tema).on_click(cx.listener(|s, _, _, cx| {
                 s.sin_hora = true;
                 cx.notify();
@@ -141,10 +150,7 @@ impl Render for SelectorHora {
                     .child(boton::etiqueta("Cancelar", tema.texto_fuerte))
                     .on_click(cx.listener(|_, _, _, cx| cx.emit(EventoHora::Cerrar))),
             )
-            .child(
-                boton::relleno_de_color("hora-aceptar", "Aceptar", tema.acento, tinta_rellena(&tema))
-                    .on_click(cx.listener(|s, _, _, cx| s.aceptar(cx))),
-            );
+            .child(boton::relleno_de_color("hora-aceptar", "Aceptar", tema.acento, tinta_rellena(&tema)).on_click(cx.listener(|s, _, _, cx| s.aceptar(cx))));
         let panel = div()
             .id("selector-hora")
             .relative()
@@ -156,7 +162,13 @@ impl Render for SelectorHora {
             .flex_col()
             .bg(tema.panel)
             .rounded(px(28.0))
-            .shadow(vec![BoxShadow { color: hsla(argb(0x2600_0000)), offset: point(px(0.0), px(16.0)), blur_radius: px(30.0), spread_radius: px(0.0), inset: false }])
+            .shadow(vec![BoxShadow {
+                color: hsla(argb(0x2600_0000)),
+                offset: point(px(0.0), px(16.0)),
+                blur_radius: px(30.0),
+                spread_radius: px(0.0),
+                inset: false,
+            }])
             .occlude()
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .child(crate::superficie::borde_de_color(tema.m3_divisor, 28.0))
@@ -192,7 +204,9 @@ impl Render for SelectorHora {
 
 impl SelectorHora {
     fn arrastrar(&mut self, ev: &MouseMoveEvent, cx: &mut Context<Self>) {
-        let Some((rueda, y, inicial)) = self.arrastre else { return };
+        let Some((rueda, y, inicial)) = self.arrastre else {
+            return;
+        };
         if ev.pressed_button != Some(MouseButton::Left) {
             self.arrastre = None;
             return;
@@ -205,7 +219,11 @@ impl SelectorHora {
 }
 
 fn tinta_rellena(tema: &Tema) -> gpui_kit::Rgba {
-    if tema.oscuro { tema.m3_sobre_primario } else { argb(0xFFFF_FFFF) }
+    if tema.oscuro {
+        tema.m3_sobre_primario
+    } else {
+        argb(0xFFFF_FFFF)
+    }
 }
 
 fn cabecera(tema: &Tema, cx: &mut Context<SelectorHora>) -> Div {
@@ -269,7 +287,16 @@ fn rueda(s: &SelectorHora, rueda: Rueda, titulo: &'static str, tema: &Tema, cx: 
             .items_center()
             .justify_center()
             .cursor_pointer()
-            .child(div().size(px(40.0)).rounded_full().flex().items_center().justify_center().hover(move |s| s.bg(con_alfa(color, 0.08))).child(Icono::new(icono, color).tam(30.0)))
+            .child(
+                div()
+                    .size(px(40.0))
+                    .rounded_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .hover(move |s| s.bg(con_alfa(color, 0.08)))
+                    .child(Icono::new(icono, color).tam(30.0)),
+            )
             .on_click(cx.listener(move |s, _, _, cx| s.mover(rueda, paso, cx)))
     };
     let caja = div()
@@ -293,7 +320,8 @@ fn rueda(s: &SelectorHora, rueda: Rueda, titulo: &'static str, tema: &Tema, cx: 
 
 /// `FilledButton.tonalIcon` de los atajos: 48 de alto, en píldora.
 fn atajo(id: &'static str, icono: Option<char>, texto: &'static str, elegido: bool, tema: &Tema) -> gpui_kit::Stateful<Div> {
-    let (fondo, tinta) = if elegido { (tema.m3_contenedor_primario, tema.m3_sobre_contenedor_primario) } else { (tema.m3_contenedor_maximo, tema.m3_sobre_menu) };
+    let (fondo, tinta) =
+        if elegido { (tema.m3_contenedor_primario, tema.m3_sobre_contenedor_primario) } else { (tema.m3_contenedor_maximo, tema.m3_sobre_menu) };
     let mut b = div()
         .id(id)
         .flex_1()

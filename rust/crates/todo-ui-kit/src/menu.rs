@@ -9,8 +9,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui_kit::{
-    anchored, canvas, deferred, div, point, prelude::*, px, Anchor, App, Bounds, BoxShadow, MouseButton, Pixels, Point, SharedString, Size,
-    TextRun, Window,
+    anchored, canvas, deferred, div, point, prelude::*, px, Anchor, App, Bounds, BoxShadow, MouseButton, Pixels, Point, SharedString, Size, TextRun, Window,
 };
 
 use crate::icono::Icono;
@@ -125,7 +124,11 @@ impl Menu {
 }
 
 fn alto_opcion(o: &Opcion) -> f32 {
-    if o.separador_antes { 64.0 } else { 48.0 }
+    if o.separador_antes {
+        64.0
+    } else {
+        48.0
+    }
 }
 
 /// Ancho del menú: el texto más largo más márgenes, en pasos de 56 (112–280).
@@ -136,7 +139,8 @@ fn ancho(opciones: &[Opcion], window: &Window) -> f32 {
     let mayor = opciones
         .iter()
         .map(|o| {
-            let corrida = TextRun { len: o.texto.len(), font: fuente.clone(), color: gpui_kit::black(), background_color: None, underline: None, strikethrough: None };
+            let corrida =
+                TextRun { len: o.texto.len(), font: fuente.clone(), color: gpui_kit::black(), background_color: None, underline: None, strikethrough: None };
             let linea = sistema.layout_line(o.texto.as_ref(), px(14.0), &[corrida], None);
             let marca = if o.marcada.is_some() { 36.0 } else { 0.0 };
             f32::from(linea.width) + 0.1 * o.texto.chars().count() as f32 + marca + 24.0
@@ -164,17 +168,7 @@ impl RenderOnce for Menu {
             });
         let cerrar = self.cerrar.clone();
         let filas = self.opciones.into_iter().enumerate().map(|(n, o)| fila(n, o, cerrar.clone(), &tema));
-        let panel = div()
-            .id("menu")
-            .w(px(ancho))
-            .py(px(8.0))
-            .flex()
-            .flex_col()
-            .bg(tema.m3_menu)
-            .rounded(px(4.0))
-            .occlude()
-            .shadow(sombra())
-            .children(filas);
+        let panel = div().id("menu").w(px(ancho)).py(px(8.0)).flex().flex_col().bg(tema.m3_menu).rounded(px(4.0)).occlude().shadow(sombra()).children(filas);
         let barrera = deferred(anchored().position(point(px(0.0), px(0.0))).child(barrera)).with_priority(self.capa + 1);
         let panel = anchored().anchor(esquina).position(posicion).snap_to_window_with_margin(px(8.0)).child(panel);
         div().absolute().child(barrera).child(deferred(panel).with_priority(self.capa + 2))

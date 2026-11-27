@@ -82,10 +82,7 @@ pub fn recortar<D>(glifos: &[Glifo<D>], inicio: usize, maximo: f32, ancho_puntos
 
 /// Ancho de la palabra más larga (tamaño mínimo de un texto que se parte).
 pub fn palabra_mas_larga<D>(glifos: &[Glifo<D>]) -> f32 {
-    glifos
-        .split(|g| g.espacio)
-        .map(suma)
-        .fold(0.0, f32::max)
+    glifos.split(|g| g.espacio).map(suma).fold(0.0, f32::max)
 }
 
 #[cfg(test)]

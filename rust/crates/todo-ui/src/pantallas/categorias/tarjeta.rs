@@ -66,15 +66,11 @@ pub fn tarjeta(espacio: &Espacio, c: &Categoria, elegida: bool, tema: &Tema, cx:
 /// Caja del icono: color de la categoría al 18 % y radio 12.
 pub fn icono(c: &Categoria, lado: f32) -> impl IntoElement {
     let color = argb(c.color);
-    div()
-        .size(px(lado))
-        .flex_none()
-        .rounded(px(12.0))
-        .bg(con_alfa(color, 0.18))
-        .flex()
-        .items_center()
-        .justify_center()
-        .child(Icono::guardado(c.icono, i::LABEL_ROUNDED, color))
+    div().size(px(lado)).flex_none().rounded(px(12.0)).bg(con_alfa(color, 0.18)).flex().items_center().justify_center().child(Icono::guardado(
+        c.icono,
+        i::LABEL_ROUNDED,
+        color,
+    ))
 }
 
 fn cifras_fila(cifras: Cifras, tema: &Tema) -> impl IntoElement {
@@ -89,9 +85,5 @@ fn cifras_fila(cifras: Cifras, tema: &Tema) -> impl IntoElement {
             .child(div().h(px(4.0)))
             .child(Texto::new(texto, tema.texto_suave).alto(1.15).una_linea())
     };
-    div()
-        .flex()
-        .child(cifra(cifras.activas, "Tareas activas"))
-        .child(cifra(cifras.rutinas, "Rutinas"))
-        .child(cifra(cifras.completadas, "Completadas"))
+    div().flex().child(cifra(cifras.activas, "Tareas activas")).child(cifra(cifras.rutinas, "Rutinas")).child(cifra(cifras.completadas, "Completadas"))
 }

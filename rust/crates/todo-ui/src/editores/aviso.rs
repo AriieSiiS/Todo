@@ -8,8 +8,8 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    anchored, deferred, div, point, prelude::*, px, App, Context, Div, Entity, EventEmitter, FocusHandle, Focusable, KeyDownEvent, MouseButton,
-    SharedString, Window,
+    anchored, deferred, div, point, prelude::*, px, App, Context, Div, Entity, EventEmitter, FocusHandle, Focusable, KeyDownEvent, MouseButton, SharedString,
+    Window,
 };
 use todo_ui_kit::campo::{Campo, Estilo, EventoCampo};
 use todo_ui_kit::casilla::casilla;
@@ -98,13 +98,7 @@ pub struct DialogoAviso {
 impl EventEmitter<EventoAviso> for DialogoAviso {}
 
 impl DialogoAviso {
-    pub fn new(
-        minutos: i64,
-        titulo: impl Into<SharedString>,
-        subtitulo: impl Into<SharedString>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Self {
+    pub fn new(minutos: i64, titulo: impl Into<SharedString>, subtitulo: impl Into<SharedString>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let tema = Tema::actual(cx);
         let (unidad, cantidad) = Unidad::repartir(minutos);
         let campo = cx.new(|cx| Campo::new(cantidad.to_string(), Estilo::campo(&tema), window, cx).lineas(1, Some(1)));
@@ -230,10 +224,7 @@ impl Render for DialogoAviso {
             .justify_center()
             .on_mouse_down(MouseButton::Left, cx.listener(|_, _, _, cx| cx.emit(EventoAviso::Cerrar)))
             .child(panel);
-        div()
-            .absolute()
-            .child(deferred(anchored().position(point(px(0.0), px(0.0))).child(barrera)).with_priority(PRIORIDAD))
-            .children(self.menu(cx))
+        div().absolute().child(deferred(anchored().position(point(px(0.0), px(0.0))).child(barrera)).with_priority(PRIORIDAD)).children(self.menu(cx))
     }
 }
 
@@ -254,10 +245,7 @@ fn cabecera(d: &DialogoAviso, tema: &Tema, cx: &mut Context<DialogoAviso>) -> Di
                 .child(hueco(8.0))
                 .child(Texto::cuerpo(d.subtitulo.clone(), argb(GRIS))),
         )
-        .child(
-            boton::de_icono("cerrar-aviso", iconos::CLOSE_ROUNDED, tema.m3_variante)
-                .on_click(cx.listener(|_, _, _, cx| cx.emit(EventoAviso::Cerrar))),
-        )
+        .child(boton::de_icono("cerrar-aviso", iconos::CLOSE_ROUNDED, tema.m3_variante).on_click(cx.listener(|_, _, _, cx| cx.emit(EventoAviso::Cerrar))))
 }
 
 /// `ChoiceChip` de los avisos rápidos, con 10 de separación.
@@ -265,8 +253,7 @@ fn rapidos(d: &DialogoAviso, tema: &Tema, cx: &mut Context<DialogoAviso>) -> Div
     let actual = d.minutos();
     let chips = RAPIDOS.iter().map(|&minutos| {
         let id = SharedString::from(format!("rapido-{minutos}"));
-        chip::filtro(id, texto_aviso(minutos), None, actual == minutos, tema)
-            .on_click(cx.listener(move |d, _, _, cx| d.elegir_rapido(minutos, cx)))
+        chip::filtro(id, texto_aviso(minutos), None, actual == minutos, tema).on_click(cx.listener(move |d, _, _, cx| d.elegir_rapido(minutos, cx)))
     });
     div().flex().flex_wrap().gap(px(10.0)).children(chips)
 }
@@ -275,12 +262,10 @@ fn rapidos(d: &DialogoAviso, tema: &Tema, cx: &mut Context<DialogoAviso>) -> Div
 fn cantidad(d: &DialogoAviso, tema: &Tema, window: &Window, cx: &mut Context<DialogoAviso>) -> Div {
     let palabra = |t: &'static str| Texto::cuerpo(t, tema.texto_fuerte).tam(16.0);
     let enfocado = d.campo.read(cx).enfocado(window);
-    let unidad = desplegable::campo("unidad-aviso", &Opcion::texto(d.unidad.texto()).fuerte(), None, &d.medida, tema).on_click(
-        cx.listener(|d, _, _, cx| {
-            d.menu_abierto = true;
-            cx.notify();
-        }),
-    );
+    let unidad = desplegable::campo("unidad-aviso", &Opcion::texto(d.unidad.texto()).fuerte(), None, &d.medida, tema).on_click(cx.listener(|d, _, _, cx| {
+        d.menu_abierto = true;
+        cx.notify();
+    }));
     div()
         .flex()
         .items_center()

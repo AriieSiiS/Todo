@@ -14,12 +14,7 @@ use todo_ui_kit::{boton, chip, iconos as i, Tema};
 use super::{MenuAbierto, PantallaProyectos};
 
 pub(super) fn tablero(p: &PantallaProyectos, ids: &[String], elegido: Option<&str>, tema: &Tema, cx: &Context<PantallaProyectos>) -> Div {
-    let cuenta = div()
-        .px(px(10.0))
-        .py(px(4.0))
-        .rounded(px(12.0))
-        .bg(tema.panel_alt)
-        .child(Texto::cuerpo(ids.len().to_string(), tema.texto_suave));
+    let cuenta = div().px(px(10.0)).py(px(4.0)).rounded(px(12.0)).bg(tema.panel_alt).child(Texto::cuerpo(ids.len().to_string(), tema.texto_suave));
     let cabecera = div()
         .pt(px(14.0))
         .pb(px(14.0))
@@ -30,28 +25,11 @@ pub(super) fn tablero(p: &PantallaProyectos, ids: &[String], elegido: Option<&st
         .child(div().w(px(10.0)))
         .child(cuenta);
     let lista = if ids.is_empty() {
-        div()
-            .flex_1()
-            .flex()
-            .items_center()
-            .justify_center()
-            .child(Texto::cuerpo("No hay proyectos para este filtro.", tema.texto_suave))
-            .into_any_element()
+        div().flex_1().flex().items_center().justify_center().child(Texto::cuerpo("No hay proyectos para este filtro.", tema.texto_suave)).into_any_element()
     } else {
         let espacio = &p.datos.read(cx).espacio;
-        let filas: Vec<_> =
-            ids.iter().filter_map(|id| espacio.proyecto(id)).map(|q| fila(espacio, q, elegido == Some(q.id.as_str()), tema, cx)).collect();
-        div()
-            .id("lista-proyectos")
-            .flex_1()
-            .min_h_0()
-            .overflow_y_scroll()
-            .p(px(10.0))
-            .flex()
-            .flex_col()
-            .gap(px(8.0))
-            .children(filas)
-            .into_any_element()
+        let filas: Vec<_> = ids.iter().filter_map(|id| espacio.proyecto(id)).map(|q| fila(espacio, q, elegido == Some(q.id.as_str()), tema, cx)).collect();
+        div().id("lista-proyectos").flex_1().min_h_0().overflow_y_scroll().p(px(10.0)).flex().flex_col().gap(px(8.0)).children(filas).into_any_element()
     };
     superficie(tema).size_full().flex().flex_col().child(cabecera).child(divisor(tema)).child(lista)
 }
@@ -78,10 +56,11 @@ fn fila(espacio: &Espacio, q: &Proyecto, elegida: bool, tema: &Tema, cx: &Contex
         .child(div().h(px(4.0)))
         // Como `Text('')` de Flutter, sin descripción ocupa igual su línea.
         .child(Texto::cuerpo(if q.descripcion.is_empty() { " ".to_owned() } else { q.descripcion.clone() }, tema.texto_suave).alto(1.3).una_linea());
-    let avance = columna(86.0, true)
-        .child(Texto::new(cifras.porcentaje(), tema.texto_fuerte).tam(16.0).peso(600))
-        .child(div().h(px(8.0)))
-        .child(barra(cifras.progreso(), 5.0, color));
+    let avance = columna(86.0, true).child(Texto::new(cifras.porcentaje(), tema.texto_fuerte).tam(16.0).peso(600)).child(div().h(px(8.0))).child(barra(
+        cifras.progreso(),
+        5.0,
+        color,
+    ));
     let tareas = columna(110.0, false)
         .child(Texto::new(format!("{} / {}", cifras.abiertas, cifras.total), tema.texto_fuerte).tam(16.0).peso(600))
         .child(div().h(px(4.0)))
@@ -102,11 +81,8 @@ fn fila(espacio: &Espacio, q: &Proyecto, elegida: bool, tema: &Tema, cx: &Contex
         .child(div().h(px(4.0)))
         .child(Texto::cuerpo(mes, tema.texto_suave));
     let categoria = q.categorias.first().and_then(|c| espacio.estado.categoria(c));
-    let etiqueta = div()
-        .w(px(132.0))
-        .flex_none()
-        .flex()
-        .children(categoria.map(|c| chip::etiqueta(&c.nombre, con_alfa(argb(c.color), 0.14), argb(c.color), None)));
+    let etiqueta =
+        div().w(px(132.0)).flex_none().flex().children(categoria.map(|c| chip::etiqueta(&c.nombre, con_alfa(argb(c.color), 0.14), argb(c.color), None)));
     let medida = Medida::default();
     let id = q.id.clone();
     let mas = div().relative().child(boton::de_icono(SharedString::from(format!("mas-{}", q.id)), i::MORE_HORIZ_ROUNDED, tema.m3_icono)).child(medida.capa());

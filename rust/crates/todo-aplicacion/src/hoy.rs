@@ -97,7 +97,9 @@ impl Espacio {
     pub fn alternar_tarea(&mut self, id: &str) {
         let ahora = self.ahora();
         let clave_hoy = clave_dia(self.dia_logico());
-        let Some(tarea) = self.estado.tarea(id) else { return };
+        let Some(tarea) = self.estado.tarea(id) else {
+            return;
+        };
         if tarea.recurrencia.es_recurrente() || self.padre_recurrente(tarea).is_some() {
             let completada = tarea.ocurrencias_completadas.contains_key(&clave_hoy);
             self.poner_ocurrencia(id, &clave_hoy, !completada, ahora);
@@ -121,7 +123,9 @@ impl Espacio {
     }
 
     pub(crate) fn poner_ocurrencia(&mut self, id: &str, clave: &str, completada: bool, ahora: NaiveDateTime) {
-        let Some(t) = self.estado.tareas.iter_mut().find(|t| t.id == id) else { return };
+        let Some(t) = self.estado.tareas.iter_mut().find(|t| t.id == id) else {
+            return;
+        };
         if completada {
             t.ocurrencias_completadas.insert(clave.to_owned(), Value::String(FechaHora::local(ahora).texto().to_owned()));
         } else {

@@ -1,5 +1,6 @@
 //! Una carpeta por sección. `Pantallas` guarda la vista de la sección actual.
 
+mod calendario;
 mod categorias;
 mod hoy;
 mod pendiente;
@@ -30,6 +31,7 @@ impl Pantallas {
             Seccion::Hoy => Some(cx.new(|cx| hoy::PantallaHoy::new(datos, cx)).into()),
             Seccion::Categorias => Some(cx.new(|cx| categorias::PantallaCategorias::new(datos, window, cx)).into()),
             Seccion::Proyectos => Some(cx.new(|cx| proyectos::PantallaProyectos::new(datos, cx)).into()),
+            Seccion::Calendario => Some(cx.new(|cx| calendario::PantallaCalendario::new(datos, cx)).into()),
             _ => None,
         };
         self.actual = vista.clone().map(|v| (seccion, v));

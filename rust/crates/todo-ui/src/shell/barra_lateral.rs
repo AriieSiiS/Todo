@@ -14,9 +14,8 @@ use crate::componentes::lista_ordenable::{self, ConLista, ListaOrdenable};
 use crate::datos::Datos;
 use crate::shell::interruptor::Interruptor;
 
-static LOGO: LazyLock<Arc<Image>> = LazyLock::new(|| {
-    Arc::new(Image::from_bytes(ImageFormat::Png, include_bytes!("../../../todo-ui-kit/assets/todo_logo.png").to_vec()))
-});
+static LOGO: LazyLock<Arc<Image>> =
+    LazyLock::new(|| Arc::new(Image::from_bytes(ImageFormat::Png, include_bytes!("../../../todo-ui-kit/assets/todo_logo.png").to_vec())));
 
 /// Icono y texto de cada sección (`_sidebarDestinationFor`).
 pub fn destino(seccion: Seccion) -> (char, &'static str) {
@@ -142,20 +141,10 @@ fn boton_ventana(id: &'static str, icono: char) -> Stateful<Div> {
         .child(Icono::new(icono, barra::ICONO).tam(20.0))
 }
 
-fn entrada(
-    datos: &Entity<Datos>,
-    indice: usize,
-    seccion: Seccion,
-    elegida: bool,
-    tema: &Tema,
-    cx: &Context<BarraLateral>,
-) -> AnyElement {
+fn entrada(datos: &Entity<Datos>, indice: usize, seccion: Seccion, elegida: bool, tema: &Tema, cx: &Context<BarraLateral>) -> AnyElement {
     let (icono, etiqueta) = destino(seccion);
-    let (color_icono, color_texto, color_asa) = if elegida {
-        (barra::BLANCO, barra::BLANCO, con_alfa(barra::BLANCO, 0.72))
-    } else {
-        (barra::ICONO, barra::ETIQUETA, con_alfa(barra::LEMA, 0.58))
-    };
+    let (color_icono, color_texto, color_asa) =
+        if elegida { (barra::BLANCO, barra::BLANCO, con_alfa(barra::BLANCO, 0.72)) } else { (barra::ICONO, barra::ETIQUETA, con_alfa(barra::LEMA, 0.58)) };
     let datos = datos.clone();
     let asa = div().pl(px(4.0)).child(Icono::new(i::DRAG_INDICATOR_ROUNDED, color_asa).tam(18.0));
     div()

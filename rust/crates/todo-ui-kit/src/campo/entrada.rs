@@ -16,10 +16,7 @@ impl Campo {
         let arriba = f32::from(limites.top()) + forma.alto_linea * fila as f32 - self.desplazamiento.1;
         let izquierda = f32::from(limites.left()) - self.desplazamiento.0;
         let fin = if rango.end <= linea.fin { linea.x_de(rango.end) } else { linea.ancho };
-        Some(Bounds::from_corners(
-            point(px(izquierda + linea.x_de(rango.start)), px(arriba)),
-            point(px(izquierda + fin), px(arriba + forma.alto_linea)),
-        ))
+        Some(Bounds::from_corners(point(px(izquierda + linea.x_de(rango.start)), px(arriba)), point(px(izquierda + fin), px(arriba + forma.alto_linea))))
     }
 }
 
@@ -69,10 +66,7 @@ impl EntityInputHandler for Campo {
         w: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let rango = rango
-            .map(|r| e::rango_desde_utf16(&self.texto, &r))
-            .or_else(|| self.marcado.clone())
-            .unwrap_or_else(|| self.seleccion.clone());
+        let rango = rango.map(|r| e::rango_desde_utf16(&self.texto, &r)).or_else(|| self.marcado.clone()).unwrap_or_else(|| self.seleccion.clone());
         self.texto.replace_range(rango.clone(), nuevo);
         self.marcado = (!nuevo.is_empty()).then(|| rango.start..rango.start + nuevo.len());
         let inicio16 = e::a_utf16(&self.texto, rango.start);

@@ -56,18 +56,24 @@ fn chip(id: impl Into<SharedString>, icono: Option<AnyElement>, texto: impl Into
 /// `FilterChip` del tema: borde `outlineVariant`; elegido, fondo
 /// `secondaryContainer` y la marca en lugar del icono.
 pub fn filtro(id: impl Into<SharedString>, texto: impl Into<SharedString>, icono: Option<char>, elegido: bool, tema: &Tema) -> Stateful<Div> {
-    let (fondo, borde, tinta) = if elegido {
-        (Some(tema.m3_tonal), None, tema.m3_sobre_tonal)
-    } else {
-        (None, Some(tema.m3_divisor), tema.m3_variante)
-    };
+    let (fondo, borde, tinta) = if elegido { (Some(tema.m3_tonal), None, tema.m3_sobre_tonal) } else { (None, Some(tema.m3_divisor), tema.m3_variante) };
     let icono = match (elegido, icono) {
         (true, None) => Some(Icono::new(iconos::CHECK_ROUNDED, tinta).tam(18.0).into_any_element()),
         // Con avatar, Flutter pinta la marca (3/4 del avatar) encima.
         (true, Some(c)) => Some(
             avatar(Icono::new(c, tinta).tam(16.0))
                 .relative()
-                .child(div().absolute().top_0().left_0().size_full().flex().items_center().justify_center().child(Icono::new(iconos::CHECK_ROUNDED, tinta).tam(14.0)))
+                .child(
+                    div()
+                        .absolute()
+                        .top_0()
+                        .left_0()
+                        .size_full()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .child(Icono::new(iconos::CHECK_ROUNDED, tinta).tam(14.0)),
+                )
                 .into_any_element(),
         ),
         (false, icono) => icono.map(|c| avatar(Icono::new(c, tema.m3_primario).tam(16.0)).into_any_element()),

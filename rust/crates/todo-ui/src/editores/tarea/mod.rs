@@ -15,8 +15,8 @@ use std::collections::BTreeMap;
 
 use chrono::{NaiveDate, NaiveTime, Timelike};
 use gpui_kit::{
-    anchored, deferred, div, point, prelude::*, px, App, AppContext, Context, Entity, EventEmitter, FocusHandle, KeyDownEvent,
-    MouseButton, ScrollHandle, Window,
+    anchored, deferred, div, point, prelude::*, px, App, AppContext, Context, Entity, EventEmitter, FocusHandle, KeyDownEvent, MouseButton, ScrollHandle,
+    Window,
 };
 use todo_aplicacion::edicion_tarea::{avisos_activos, DatosTarea};
 use todo_dominio::enumerados::{OrigenTarea, PrioridadTarea, TipoRecurrencia};
@@ -40,6 +40,8 @@ pub struct Apertura {
     pub padre: Option<String>,
     /// Día propuesto para una nueva (si no, el día lógico).
     pub dia: Option<NaiveDate>,
+    /// Hora propuesta para una nueva (si no, sin hora).
+    pub hora: Option<NaiveTime>,
 }
 
 pub use crate::editores::Cerrar;
@@ -100,7 +102,7 @@ impl EditorTarea {
             .as_ref()
             .and_then(|t| t.programada.as_ref())
             .map(|p| p.en_local())
-            .unwrap_or_else(|| apertura.dia.unwrap_or_else(|| espacio.dia_logico()).and_time(NaiveTime::MIN));
+            .unwrap_or_else(|| apertura.dia.unwrap_or_else(|| espacio.dia_logico()).and_time(apertura.hora.unwrap_or(NaiveTime::MIN)));
         let subtareas: Vec<String> = match &tarea {
             Some(t) if !espacio.subtareas(&t.id).is_empty() => espacio.subtareas(&t.id).iter().map(|s| s.titulo.clone()).collect(),
             Some(t) => t.lista.clone(),
@@ -167,7 +169,11 @@ impl EditorTarea {
 
     /// Mínimo del intervalo: 1 mes o 2 días.
     fn minimo_intervalo(&self) -> i64 {
-        if self.recurrencia == TipoRecurrencia::Mensual { 1 } else { 2 }
+        if self.recurrencia == TipoRecurrencia::Mensual {
+            1
+        } else {
+            2
+        }
     }
 
     fn error_de_intervalo(&self) -> &'static str {

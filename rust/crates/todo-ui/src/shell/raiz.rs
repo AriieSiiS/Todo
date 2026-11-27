@@ -1,7 +1,7 @@
 //! Vista raíz: fondo degradado, barra lateral y página actual
 //! (`AppShell` en `shell_chrome.dart`).
 
-use gpui_kit::{div, AppContext, linear_color_stop, linear_gradient, prelude::*, px, Context, Entity, FocusHandle, KeyDownEvent, Window};
+use gpui_kit::{div, linear_color_stop, linear_gradient, prelude::*, px, AppContext, Context, Entity, FocusHandle, KeyDownEvent, Window};
 use todo_ui_kit::superficie::borde_de_color;
 use todo_ui_kit::Tema;
 
@@ -44,11 +44,7 @@ impl Render for Raiz {
             .size_full()
             .flex()
             .flex_row()
-            .bg(linear_gradient(
-                135.0,
-                linear_color_stop(tema.fondo_inicio, 0.0),
-                linear_color_stop(tema.fondo_fin, 1.0),
-            ))
+            .bg(linear_gradient(135.0, linear_color_stop(tema.fondo_inicio, 0.0), linear_color_stop(tema.fondo_fin, 1.0)))
             .font_family(todo_ui_kit::fuentes::SANS)
             .child(self.barra.clone())
             .child(

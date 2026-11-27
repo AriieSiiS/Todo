@@ -29,10 +29,7 @@ impl RenderOnce for Interruptor {
             (16.0 * ESCALA, argb(0x0000_0000), con_alfa(argb(0xFF8E_9286), 1.0))
         };
         let hueco = (alto - pomo) / 2.0;
-        let pomo_div = div()
-            .size(px(pomo))
-            .rounded_full()
-            .bg(if self.activo { argb(0xFFFF_FFFF) } else { borde });
+        let pomo_div = div().size(px(pomo)).rounded_full().bg(if self.activo { argb(0xFFFF_FFFF) } else { borde });
         div().w(px(42.0)).h(px(36.0)).flex().items_center().justify_center().child(
             div()
                 .w(px(ancho))

@@ -16,7 +16,9 @@ use super::{tablero, tareas, PantallaProyectos};
 
 pub(super) fn vista(p: &PantallaProyectos, id: &str, tema: &Tema, cx: &Context<PantallaProyectos>) -> AnyElement {
     let espacio = &p.datos.read(cx).espacio;
-    let Some(q) = espacio.proyecto(id) else { return div().into_any_element() };
+    let Some(q) = espacio.proyecto(id) else {
+        return div().into_any_element();
+    };
     let tareas = espacio.tareas_de_proyecto(id);
     let cifras = espacio.cifras_de_proyecto(id);
     let abiertas: Vec<&Tarea> = tareas.iter().copied().filter(|t| t.estado == EstadoTarea::Activa).collect();
@@ -26,7 +28,7 @@ pub(super) fn vista(p: &PantallaProyectos, id: &str, tema: &Tema, cx: &Context<P
     let color = argb(q.color);
 
     let datos = [
-        limite.map_or("Sin fecha límite".to_owned(), |_| format!("Fecha límite: {}", dia_amable(cifras.limite.as_ref().unwrap(), hoy))),
+        cifras.limite.as_ref().map_or("Sin fecha límite".to_owned(), |f| format!("Fecha límite: {}", dia_amable(f, hoy))),
         format!("{} completado", cifras.porcentaje()),
         format!("{} abiertas de {} tareas", abiertas.len(), tareas.len()),
     ];
@@ -129,7 +131,11 @@ fn cabecera(espacio: &Espacio, q: &Proyecto, datos: &[String], tema: &Tema) -> D
         .flex_col()
         .child(Texto::titulo_pagina(q.nombre.clone(), tema.texto_fuerte))
         .child(div().h(px(8.0)))
-        .child(div().max_w(px(640.0)).child(Texto::new(if q.descripcion.is_empty() { " ".to_owned() } else { q.descripcion.clone() }, tema.texto_fuerte).tam(16.0).alto(1.35)))
+        .child(
+            div()
+                .max_w(px(640.0))
+                .child(Texto::new(if q.descripcion.is_empty() { " ".to_owned() } else { q.descripcion.clone() }, tema.texto_fuerte).tam(16.0).alto(1.35)),
+        )
         .child(div().h(px(18.0)))
         .child(etiquetas);
     div().flex().items_start().child(icono).child(div().w(px(18.0)).flex_none()).child(textos)
@@ -191,20 +197,8 @@ fn lista_lateral(espacio: &Espacio, titulo: &'static str, tareas: &[&Tarea], hec
             Some(c) => Icono::guardado(c.icono, i::TASK_ALT_ROUNDED, color),
             None => Icono::new(i::TASK_ALT_ROUNDED, color),
         };
-        let caja = div()
-            .size(px(34.0))
-            .flex_none()
-            .rounded(px(10.0))
-            .bg(con_alfa(color, 0.14))
-            .flex()
-            .items_center()
-            .justify_center()
-            .child(icono.tam(18.0));
-        let linea = if hechas {
-            actividad_completada(t, hoy)
-        } else {
-            t.programada.as_ref().map_or("Sin fecha".to_owned(), |f| dia_amable(f, hoy))
-        };
+        let caja = div().size(px(34.0)).flex_none().rounded(px(10.0)).bg(con_alfa(color, 0.14)).flex().items_center().justify_center().child(icono.tam(18.0));
+        let linea = if hechas { actividad_completada(t, hoy) } else { t.programada.as_ref().map_or("Sin fecha".to_owned(), |f| dia_amable(f, hoy)) };
         let textos = div()
             .flex_1()
             .min_w_0()
@@ -220,9 +214,6 @@ fn lista_lateral(espacio: &Espacio, titulo: &'static str, tareas: &[&Tarea], hec
             .child(caja)
             .child(div().w(px(10.0)))
             .child(textos)
-            .when_some(categoria, |d, c| {
-                d.child(div().w(px(8.0))).child(insignia(c.nombre.clone(), con_alfa(argb(c.color), 0.14), argb(c.color)))
-            })
+            .when_some(categoria, |d, c| d.child(div().w(px(8.0))).child(insignia(c.nombre.clone(), con_alfa(argb(c.color), 0.14), argb(c.color))))
     }))
 }
-

@@ -5,8 +5,8 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    canvas, div, prelude::*, px, relative, App, Bounds, DispatchPhase, ElementId, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, Pixels, Point, SharedString, Window,
+    canvas, div, prelude::*, px, relative, App, Bounds, DispatchPhase, ElementId, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point,
+    SharedString, Window,
 };
 
 use crate::sombra::elevacion_1;

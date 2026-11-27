@@ -73,8 +73,7 @@ pub struct AjustesIniciales {
     pub minutos_aviso: i64,
 }
 
-pub const ESTADOS: [EstadoProyecto; 4] =
-    [EstadoProyecto::Activo, EstadoProyecto::Pausado, EstadoProyecto::Completado, EstadoProyecto::Cancelado];
+pub const ESTADOS: [EstadoProyecto; 4] = [EstadoProyecto::Activo, EstadoProyecto::Pausado, EstadoProyecto::Completado, EstadoProyecto::Cancelado];
 
 /// `_projectStatusLabel`.
 pub fn etiqueta_estado(estado: EstadoProyecto) -> &'static str {
@@ -138,20 +137,14 @@ impl Espacio {
 
     /// `_projectTasks`: las tareas principales del proyecto, por fecha.
     pub fn tareas_de_proyecto(&self, id: &str) -> Vec<&Tarea> {
-        let mut lista: Vec<&Tarea> =
-            self.estado.tareas.iter().filter(|t| t.proyectos.iter().any(|p| p == id) && !t.es_subtarea()).collect();
+        let mut lista: Vec<&Tarea> = self.estado.tareas.iter().filter(|t| t.proyectos.iter().any(|p| p == id) && !t.es_subtarea()).collect();
         por_fecha(&mut lista);
         lista
     }
 
     pub fn cifras_de_proyecto(&self, id: &str) -> CifrasProyecto {
         let tareas = self.tareas_de_proyecto(id);
-        let limite = tareas
-            .iter()
-            .filter(|t| t.estado == EstadoTarea::Activa)
-            .filter_map(|t| t.programada.as_ref())
-            .min_by_key(|f| f.instante())
-            .cloned();
+        let limite = tareas.iter().filter(|t| t.estado == EstadoTarea::Activa).filter_map(|t| t.programada.as_ref()).min_by_key(|f| f.instante()).cloned();
         CifrasProyecto {
             total: tareas.len(),
             abiertas: tareas.iter().filter(|t| t.estado == EstadoTarea::Activa).count(),
@@ -187,8 +180,7 @@ impl Espacio {
 
     /// `_ReferenceProjectMilestonesPanel`: tareas activas con proyecto, por fecha.
     pub fn hitos(&self) -> Vec<&Tarea> {
-        let mut lista: Vec<&Tarea> =
-            self.estado.tareas.iter().filter(|t| !t.proyectos.is_empty() && t.estado == EstadoTarea::Activa).collect();
+        let mut lista: Vec<&Tarea> = self.estado.tareas.iter().filter(|t| !t.proyectos.is_empty() && t.estado == EstadoTarea::Activa).collect();
         por_fecha(&mut lista);
         lista
     }
@@ -210,7 +202,9 @@ impl Espacio {
     }
 
     pub fn actualizar_proyecto(&mut self, id: &str, datos: DatosProyecto) {
-        let Some(p) = self.estado.proyectos.iter_mut().find(|p| p.id == id) else { return };
+        let Some(p) = self.estado.proyectos.iter_mut().find(|p| p.id == id) else {
+            return;
+        };
         p.nombre = datos.nombre.trim().to_owned();
         p.descripcion = datos.descripcion.trim().to_owned();
         p.estado = datos.estado;
@@ -240,7 +234,9 @@ impl Espacio {
     }
 
     pub fn poner_estado_proyecto(&mut self, id: &str, estado: EstadoProyecto) {
-        let Some(p) = self.estado.proyectos.iter_mut().find(|p| p.id == id) else { return };
+        let Some(p) = self.estado.proyectos.iter_mut().find(|p| p.id == id) else {
+            return;
+        };
         p.estado = estado;
         self.marcar_cambio();
     }
@@ -249,7 +245,9 @@ impl Espacio {
     /// (también las subtareas), sin más lógica de completar.
     pub fn completar_proyecto(&mut self, id: &str) {
         let ahora = FechaHora::local(self.ahora());
-        let Some(p) = self.estado.proyectos.iter_mut().find(|p| p.id == id) else { return };
+        let Some(p) = self.estado.proyectos.iter_mut().find(|p| p.id == id) else {
+            return;
+        };
         p.estado = EstadoProyecto::Completado;
         for t in self.estado.tareas.iter_mut().filter(|t| t.proyectos.iter().any(|p| p == id) && t.estado == EstadoTarea::Activa) {
             t.estado = EstadoTarea::Completada;

@@ -50,12 +50,7 @@ pub fn minutos_aviso_por_defecto(estado: &todo_dominio::estado::Estado) -> i64 {
     if estado.version_esquema < 4 {
         return 30;
     }
-    estado
-        .extra
-        .get("notificationSettings")
-        .and_then(|a| a.get("defaultMinutesBeforeTask"))
-        .and_then(Value::as_i64)
-        .unwrap_or(30)
+    estado.extra.get("notificationSettings").and_then(|a| a.get("defaultMinutesBeforeTask")).and_then(Value::as_i64).unwrap_or(30)
 }
 
 pub fn avisos_activos(tarea: &Tarea) -> BTreeMap<i64, bool> {
@@ -166,7 +161,9 @@ impl Espacio {
     /// Cambia las subtareas por estos títulos, conservando las primeras
     /// (`replaceTaskSubtasks`).
     pub fn cambiar_subtareas(&mut self, padre: &str, titulos: &[String]) {
-        let Some(i_padre) = self.indice(padre) else { return };
+        let Some(i_padre) = self.indice(padre) else {
+            return;
+        };
         let titulos: Vec<&str> = titulos.iter().map(|t| t.trim()).filter(|t| !t.is_empty()).collect();
         let programada = self.estado.tareas[i_padre].programada.clone();
         let existentes: Vec<String> = self.subtareas(padre).iter().map(|t| t.id.clone()).collect();

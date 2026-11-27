@@ -169,7 +169,9 @@ impl PantallaHoy {
             return;
         }
         let espacio = &self.datos.read(cx).espacio;
-        let Some(tarea) = espacio.estado.tarea(id) else { return };
+        let Some(tarea) = espacio.estado.tarea(id) else {
+            return;
+        };
         if tarea.es_subtarea() || espacio.completada_en_dia(tarea, self.dia) {
             self.cambiar(cx, |e| e.alternar_tarea(id));
             return;
@@ -220,7 +222,9 @@ impl PantallaHoy {
 
     /// Crea el editor pedido y lo quita cuando avisa de que se cierra.
     fn crear_editor(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(apertura) = self.editor_pedido.take() else { return };
+        let Some(apertura) = self.editor_pedido.take() else {
+            return;
+        };
         let datos = self.datos.clone();
         let editor = cx.new(|cx| EditorTarea::new(datos, apertura, window, cx));
         cx.subscribe(&editor, |p, _, _: &Cerrar, cx| {
@@ -323,30 +327,17 @@ impl Render for PantallaHoy {
             .flex_col()
             .child(cabecera::cabecera(&vista, cx))
             .child(div().h(px(14.0)).flex_none())
-            .child(
-                div()
-                    .flex_1()
-                    .min_h_0()
-                    .flex()
-                    .child(tablero::columna(&vista, cx))
-                    .child(div().w(px(16.0)).flex_none())
-                    .child(lateral::columna(&vista, cx)),
-            )
+            .child(div().flex_1().min_h_0().flex().child(tablero::columna(&vista, cx)).child(div().w(px(16.0)).flex_none()).child(lateral::columna(&vista, cx)))
             .children(arrastre::capa(&vista, cx))
             .children(menus::abierto(&vista, cx))
             .children(dialogos::dialogo(&vista, cx))
-            .children(self.aviso.as_ref().map(|a| {
-                Aviso::new(a.texto.clone()).accion("Deshacer", accion(cx, |p, cx| p.deshacer(cx)))
-            }))
+            .children(self.aviso.as_ref().map(|a| Aviso::new(a.texto.clone()).accion("Deshacer", accion(cx, |p, cx| p.deshacer(cx)))))
             .children(editor)
     }
 }
 
 /// Acción de un componente (menú, diálogo, aviso) que actúa sobre la pantalla.
-fn accion(
-    cx: &Context<PantallaHoy>,
-    f: impl Fn(&mut PantallaHoy, &mut Context<PantallaHoy>) + 'static,
-) -> impl Fn(&mut Window, &mut gpui_kit::App) + 'static {
+fn accion(cx: &Context<PantallaHoy>, f: impl Fn(&mut PantallaHoy, &mut Context<PantallaHoy>) + 'static) -> impl Fn(&mut Window, &mut gpui_kit::App) + 'static {
     let pantalla = cx.weak_entity();
     move |_, cx| {
         let _ = pantalla.update(cx, |p, cx| f(p, cx));
