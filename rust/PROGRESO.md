@@ -29,7 +29,7 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
 - [x] Hoy: cabecera, filtros y orden, filas con subtareas, menú «…», borrar,
       Completadas, Semana activa y Nota rápida (lista).
 - [x] Editor de tareas (nueva y editar): todos los campos, selectores de fecha
-      y hora, y el diálogo «Personalizar» del recordatorio.
+      y hora (también escribiendo la fecha), y el diálogo «Personalizar».
       Diferencia buscada: al pulsar un aviso rápido en «Personalizar» el número
       del campo se actualiza (en Flutter se quedaba con el anterior).
 
@@ -37,6 +37,6 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
 
 - Hoy: arrastrar para ordenar, menú «…» de las notas, escribir nota rápida y
   el atajo de teclado de nueva tarea.
-- Editor: modo de escribir la fecha (lápiz) y Google Calendar (con Calendario).
+- Editor: Google Calendar (con Calendario).
 - Resto de pantallas: Proyectos, Categorías, Notas, Calendario, Ajustes, Ropa,
   Miniaturas, Hogar y Biblioteca.

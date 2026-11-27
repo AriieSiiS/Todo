@@ -162,6 +162,13 @@ impl Campo {
         cx.notify();
     }
 
+    /// Elige todo el texto (como al enfocar un campo con `autofocus`).
+    pub fn elegir_todo(&mut self, cx: &mut Context<Self>) {
+        self.seleccion = 0..self.texto.len();
+        self.invertida = false;
+        cx.notify();
+    }
+
     pub fn enfocado(&self, window: &Window) -> bool {
         self.foco.is_focused(window)
     }

@@ -1,29 +1,16 @@
-//! Selector de fecha de Material 3 en horizontal (`showDatePicker` en español).
-//!
-//! Medidas de la captura de Flutter: 496 × 346, cabecera de 152 a la
-//! izquierda con «Seleccionar fecha» y la fecha en 32 px, divisor, y a la
-//! derecha el mes (52 de alto), la cuadrícula de 7 columnas con filas de
-//! 34,67 (la de los días de la semana incluida) y los botones abajo.
-//! Pulsar el mes cambia a la lista de años.
+//! Modo calendario: barra del mes, cuadrícula de 7 columnas con filas de
+//! 34,67 (la de los días de la semana incluida) y lista de años al pulsar
+//! el mes.
 
 use chrono::{Datelike, Months, NaiveDate};
-use gpui_kit::{
-    anchored, deferred, div, point, prelude::*, px, BoxShadow, Context, Div, EventEmitter, MouseButton, SharedString, Window,
-};
+use gpui_kit::{div, prelude::*, px, Context, Div, SharedString};
 
+use super::{primero_de_mes, SelectorFecha};
 use crate::icono::Icono;
-use crate::tema::{argb, con_alfa, hsla};
+use crate::tema::con_alfa;
 use crate::texto::Texto;
-use crate::{boton, iconos, Tema};
+use crate::{boton, Tema};
 
-pub enum EventoFecha {
-    Elegida(NaiveDate),
-    Cerrar,
-}
-
-const ANCHO: f32 = 496.0;
-const ALTO: f32 = 346.0;
-const CABECERA: f32 = 152.0;
 const MES: f32 = 52.0;
 const FILA: f32 = 242.7 / 7.0;
 const CHEVRON_IZQ: char = '\u{e15e}';
@@ -31,33 +18,11 @@ const CHEVRON_DER: char = '\u{e15f}';
 const FLECHA_ABAJO: char = '\u{e098}';
 const FLECHA_ARRIBA: char = '\u{e09a}';
 
-const DIAS: [&str; 7] = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"];
-const MESES: [&str; 12] = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"];
 const MESES_LARGOS: [&str; 12] =
     ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const INICIALES: [&str; 7] = ["L", "M", "X", "J", "V", "S", "D"];
 
-pub struct SelectorFecha {
-    elegida: NaiveDate,
-    /// Primer día del mes que se ve.
-    mes: NaiveDate,
-    primera: NaiveDate,
-    ultima: NaiveDate,
-    hoy: NaiveDate,
-    anos: bool,
-}
-
-impl EventEmitter<EventoFecha> for SelectorFecha {}
-
-fn primero_de_mes(dia: NaiveDate) -> NaiveDate {
-    dia.with_day(1).unwrap_or(dia)
-}
-
 impl SelectorFecha {
-    pub fn new(inicial: NaiveDate, primera: NaiveDate, ultima: NaiveDate, hoy: NaiveDate) -> Self {
-        Self { elegida: inicial, mes: primero_de_mes(inicial), primera, ultima, hoy, anos: false }
-    }
-
     fn cambiar_mes(&mut self, adelante: bool, cx: &mut Context<Self>) {
         let nuevo = if adelante { self.mes.checked_add_months(Months::new(1)) } else { self.mes.checked_sub_months(Months::new(1)) };
         if let Some(mes) = nuevo.filter(|m| *m >= primero_de_mes(self.primera) && *m <= self.ultima) {
@@ -72,85 +37,11 @@ impl SelectorFecha {
         self.anos = false;
         cx.notify();
     }
-
-    fn titular(&self) -> String {
-        let d = self.elegida;
-        format!("{}, {} {}", DIAS[d.weekday().num_days_from_monday() as usize], d.day(), MESES[d.month0() as usize])
-    }
 }
 
-impl Render for SelectorFecha {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let tema = Tema::actual(cx);
-        let ventana = window.viewport_size();
-        let cuerpo = if self.anos { anos(self, &tema, cx) } else { dias(self, &tema, cx) };
-        let derecha = div()
-            .flex_1()
-            .flex()
-            .flex_col()
-            .child(barra_mes(self, &tema, cx))
-            .child(cuerpo)
-            .child(
-                div()
-                    .flex_1()
-                    .flex()
-                    .items_center()
-                    .justify_end()
-                    .pr(px(8.0))
-                    .gap(px(8.0))
-                    .child(boton::texto("fecha-cancelar", "Cancelar", &tema).on_click(cx.listener(|_, _, _, cx| cx.emit(EventoFecha::Cerrar))))
-                    .child(boton::texto("fecha-aceptar", "ACEPTAR", &tema).on_click(cx.listener(|s, _, _, cx| cx.emit(EventoFecha::Elegida(s.elegida))))),
-            );
-        let panel = div()
-            .id("selector-fecha")
-            .w(px(ANCHO))
-            .h(px(ALTO))
-            .flex()
-            .bg(tema.m3_dialogo)
-            .rounded(px(28.0))
-            .shadow(sombra())
-            .occlude()
-            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .child(cabecera(self, &tema))
-            .child(div().w(px(1.0)).h_full().bg(tema.m3_divisor))
-            .child(derecha);
-        let barrera = div()
-            .id("barrera-fecha")
-            .w(ventana.width)
-            .h(ventana.height)
-            .bg(con_alfa(argb(0xFF00_0000), 0.54))
-            .occlude()
-            .flex()
-            .flex_col()
-            .items_center()
-            .pt(px(((f32::from(ventana.height) - ALTO) / 2.0).round()))
-            .on_mouse_down(MouseButton::Left, cx.listener(|_, _, _, cx| cx.emit(EventoFecha::Cerrar)))
-            .child(panel);
-        deferred(anchored().position(point(px(0.0), px(0.0))).child(barrera)).with_priority(30)
-    }
-}
-
-/// Cabecera: «Seleccionar fecha» cortado, la fecha en dos líneas y el lápiz.
-fn cabecera(s: &SelectorFecha, tema: &Tema) -> Div {
-    let tinta = tema.m3_variante;
-    div()
-        .relative()
-        .w(px(CABECERA))
-        .h_full()
-        .flex_none()
-        .child(div().absolute().top(px(16.0)).left(px(16.0)).w(px(CABECERA - 32.0)).child(Texto::boton("Seleccionar fecha", tinta).una_linea()))
-        .child(div().absolute().top(px(50.0)).left(px(16.0)).w(px(CABECERA - 24.0)).child(Texto::new(s.titular(), tinta).tam(32.0).alto(1.25).espaciado(0.0).max_lineas(2)))
-        .child(
-            div()
-                .absolute()
-                .left(px(8.0))
-                .bottom(px(6.0))
-                .size(px(40.0))
-                .flex()
-                .items_center()
-                .justify_center()
-                .child(Icono::new(iconos::EDIT_OUTLINED, tinta)),
-        )
+pub(super) fn cuerpo(s: &SelectorFecha, tema: &Tema, cx: &mut Context<SelectorFecha>) -> Div {
+    let contenido = if s.anos { anos(s, tema, cx) } else { dias(s, tema, cx) };
+    div().flex().flex_col().child(barra_mes(s, tema, cx)).child(contenido)
 }
 
 fn barra_mes(s: &SelectorFecha, tema: &Tema, cx: &mut Context<SelectorFecha>) -> Div {
@@ -277,13 +168,4 @@ fn anos(s: &SelectorFecha, tema: &Tema, cx: &mut Context<SelectorFecha>) -> Div 
     });
     let lista = div().id("fecha-anos").size_full().overflow_y_scroll().px(px(8.0)).flex().flex_col().children(filas);
     div().h(px(FILA * 7.0)).flex_none().child(lista)
-}
-
-/// Elevación 6.
-fn sombra() -> Vec<BoxShadow> {
-    vec![
-        BoxShadow { color: hsla(argb(0x3300_0000)), offset: point(px(0.0), px(3.0)), blur_radius: px(5.0), spread_radius: px(-1.0), inset: false },
-        BoxShadow { color: hsla(argb(0x2400_0000)), offset: point(px(0.0), px(6.0)), blur_radius: px(10.0), spread_radius: px(0.0), inset: false },
-        BoxShadow { color: hsla(argb(0x1F00_0000)), offset: point(px(0.0), px(1.0)), blur_radius: px(18.0), spread_radius: px(0.0), inset: false },
-    ]
 }

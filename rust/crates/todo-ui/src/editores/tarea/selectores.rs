@@ -15,16 +15,17 @@ fn limites() -> (NaiveDate, NaiveDate) {
 }
 
 impl EditorTarea {
-    pub(super) fn abrir_fecha(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn abrir_fecha(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let (primera, ultima) = limites();
         let hoy = self.datos.read(cx).espacio.ahora().date();
         let inicial = self.fecha;
-        let selector = cx.new(|_| SelectorFecha::new(inicial, primera, ultima, hoy));
-        cx.subscribe(&selector, |e, _, evento: &EventoFecha, cx| {
+        let selector = cx.new(|cx| SelectorFecha::new(inicial, primera, ultima, hoy, cx));
+        cx.subscribe_in(&selector, window, |e, _, evento: &EventoFecha, window, cx| {
             if let EventoFecha::Elegida(dia) = evento {
                 e.fecha = *dia;
             }
             e.selector_fecha = None;
+            window.focus(&e.foco, cx);
             cx.notify();
         })
         .detach();
@@ -33,15 +34,16 @@ impl EditorTarea {
     }
 
     /// `_showTodoTimePicker`: sin hora, las ruedas empiezan en la actual.
-    pub(super) fn abrir_hora(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn abrir_hora(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let ahora = self.datos.read(cx).espacio.ahora();
         let inicial = (self.hora != NaiveTime::MIN).then_some(self.hora);
         let selector = cx.new(|_| SelectorHora::new(inicial, ahora));
-        cx.subscribe(&selector, |e, _, evento: &EventoHora, cx| {
+        cx.subscribe_in(&selector, window, |e, _, evento: &EventoHora, window, cx| {
             if let EventoHora::Elegida(hora) = evento {
                 e.elegir_hora(*hora);
             }
             e.selector_hora = None;
+            window.focus(&e.foco, cx);
             cx.notify();
         })
         .detach();

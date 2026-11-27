@@ -168,7 +168,7 @@ fn selector(
     etiqueta_: &'static str,
     icono: char,
     valor: String,
-    abrir: fn(&mut EditorTarea, &mut Context<EditorTarea>),
+    abrir: fn(&mut EditorTarea, &mut Window, &mut Context<EditorTarea>),
     tema: &Tema,
     cx: &mut Context<EditorTarea>,
 ) -> Div {
@@ -176,7 +176,7 @@ fn selector(
         .id(id)
         .cursor_pointer()
         .child(marco::campo(tema, false, Some(icono), Texto::cuerpo(valor, tema.texto_fuerte).una_linea(), None))
-        .on_click(cx.listener(move |e, _, _, cx| abrir(e, cx)));
+        .on_click(cx.listener(move |e, _, window, cx| abrir(e, window, cx)));
     seccion(etiqueta_, caja, tema)
 }
 
