@@ -35,7 +35,7 @@ impl Render for Raiz {
             cx.set_global(tema);
         }
         let seccion = self.datos.read(cx).espacio.seccion();
-        let pagina = self.pantallas.vista(seccion, &self.datos, cx);
+        let pagina = self.pantallas.vista(seccion, &self.datos, window, cx);
         div()
             .track_focus(&self.foco)
             .on_key_down(|ev: &KeyDownEvent, window, _| teclas_globales(ev, window))

@@ -1,8 +1,9 @@
 //! Maquetación del texto de un campo: líneas, posición de cada letra y
 //! paso de coordenadas a índices (para el ratón y el cursor).
 
-use gpui_kit::{font, px, FontId, FontWeight, GlyphId, Hsla, TextRun, Window};
+use gpui_kit::{px, FontId, FontWeight, GlyphId, Hsla, TextRun, Window};
 
+use crate::fuentes;
 use crate::texto::maquetar::{self, Glifo};
 
 use super::Estilo;
@@ -79,7 +80,7 @@ impl Forma {
 
 /// Mide `texto` con `estilo` y lo corta a `ancho` (sin ancho, sin cortes).
 pub fn medir(texto: &str, estilo: &Estilo, ancho: Option<f32>, window: &mut Window) -> Forma {
-    let mut fuente = font(estilo.familia);
+    let mut fuente = fuentes::fuente(estilo.familia);
     fuente.weight = FontWeight(f32::from(estilo.peso));
     let sistema = window.text_system().clone();
     let id = sistema.resolve_font(&fuente);

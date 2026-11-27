@@ -100,3 +100,20 @@ pub fn de_icono(id: impl Into<SharedString>, icono: char, color: Rgba) -> Statef
         .hover(move |s| s.bg(con_alfa(color, 0.08)))
         .child(Icono::new(icono, color))
 }
+
+/// Botón principal de la cabecera de una página (`_HeaderActionButton`):
+/// tonal verde oscuro, 48 de alto, 154 de ancho mínimo, texto de 15 en negrita.
+pub fn accion_cabecera(id: impl Into<SharedString>, icono: char, texto: impl Into<SharedString>) -> Stateful<Div> {
+    let fondo = crate::tema::argb(0xFF26_3625);
+    let tinta = crate::tema::argb(0xFFFF_FCF8);
+    base(id)
+        .h(px(48.0))
+        .min_w(px(154.0))
+        .px(px(18.0))
+        .bg(fondo)
+        .rounded_full()
+        .hover(move |s| s.bg(crate::tema::velo(fondo, tinta)))
+        .child(Icono::new(icono, tinta).tam(18.0))
+        .child(div().w(px(8.0)))
+        .child(Texto::new(texto, tinta).tam(15.0).peso(700).alto(20.0 / 15.0).espaciado(0.1).una_linea())
+}

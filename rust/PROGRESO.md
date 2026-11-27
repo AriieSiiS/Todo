@@ -36,6 +36,15 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
       las demás filas al apartarse ni el desplazamiento automático en listas
       largas) y pulsación larga para empezar a seleccionar.
 - [x] Pantalla completa con F11 y el botón de la barra lateral.
+- [x] Texto igual que Flutter: interletraje activado, suavizado en grises y
+      negrita simulada para los `TextStyle` sueltos (Flutter no carga el
+      archivo en negrita: engorda el regular y deja sus avances). Los estilos
+      del tema (`titleMedium`, botones…) usan los archivos de cada peso.
+      Bordes de 1,4 px como los pinta Flutter (`todo-ui-kit/src/borde.rs`).
+- [x] Categorías: rejilla ordenable por arrastre (componente común
+      `componentes/rejilla.rs`, también para Notas), búsqueda, detalle con
+      tareas, rutinas y proyectos, menú «…» (pausar/activar y borrar) y
+      diálogo de borrar.
 
 ## Pendiente
 
@@ -43,5 +52,6 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
 - Editor de notas («Escribir nota», el botón de abrir y «Editar nota» del
   menú): se hace con la pantalla Notas; mientras tanto «Editar nota» abre Notas.
 - Editor: Google Calendar (con Calendario).
-- Resto de pantallas: Proyectos, Categorías, Notas, Calendario, Ajustes, Ropa,
+- Categorías: editor de categoría («Nueva categoría» y «Editar»).
+- Resto de pantallas: Proyectos, Notas, Calendario, Ajustes, Ropa,
   Miniaturas, Hogar y Biblioteca.

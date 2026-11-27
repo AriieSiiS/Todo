@@ -4,12 +4,13 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use gpui_kit::{
-    fill, font, point, px, size, App, AvailableSpace, Bounds, Element, ElementId, FontId, GlobalElementId, GlyphId, Hsla,
+    fill, point, px, size, App, AvailableSpace, Bounds, Element, ElementId, FontId, FontWeight, GlobalElementId, GlyphId, Hsla,
     InspectorElementId, LayoutId, Pixels, Size, Style, TextRun, Window,
 };
 
 use super::maquetar::{self, Glifo, Linea};
 use super::{Alineacion, Texto};
+use crate::fuentes;
 
 #[derive(Clone, Copy, Debug)]
 struct Dato {
@@ -22,6 +23,8 @@ struct Dato {
 struct Forma {
     parrafos: Vec<Vec<Glifo<Dato>>>,
     puntos: Vec<Glifo<Dato>>,
+    /// Grosor extra de la negrita simulada (0 si no hay).
+    engorde: f32,
     ascenso: f32,
     alto_linea: f32,
     lineas: Vec<(usize, Linea)>,
@@ -39,8 +42,10 @@ impl ElementoTexto {
 }
 
 fn medir(t: &Texto, window: &mut Window) -> Forma {
-    let mut fuente = font(t.familia);
-    fuente.weight = t.peso;
+    let base = t.familia == fuentes::SANS_BASE;
+    let mut fuente = fuentes::fuente(if base { fuentes::SANS } else { t.familia });
+    fuente.weight = if base { FontWeight::NORMAL } else { t.peso };
+    let engorde = if base && t.peso.0 >= 600.0 { engorde(t.tam) } else { 0.0 };
     let sistema = window.text_system().clone();
     let id = sistema.resolve_font(&fuente);
     let tam = px(t.tam);
@@ -74,7 +79,14 @@ fn medir(t: &Texto, window: &mut Window) -> Forma {
     // La altura sobrante (o que falta) se reparte a partes iguales arriba y
     // abajo, como hace Flutter con estas fuentes.
     let ascenso = ascenso + (alto_linea - natural) / 2.0;
-    Forma { parrafos, puntos, ascenso, alto_linea, lineas: Vec::new() }
+    Forma { parrafos, puntos, engorde, ascenso, alto_linea, lineas: Vec::new() }
+}
+
+/// Grosor que añade Skia a la negrita simulada: 1/24 del tamaño a 9 px y
+/// 1/32 a 36 px, interpolado en medio.
+fn engorde(tam: f32) -> f32 {
+    let t = ((tam - 9.0) / 27.0).clamp(0.0, 1.0);
+    tam * (1.0 / 24.0 + t * (1.0 / 32.0 - 1.0 / 24.0))
 }
 
 fn maquetar(t: &Texto, forma: &Forma, ancho: Option<f32>) -> Vec<(usize, Linea)> {
@@ -152,9 +164,9 @@ impl Element for ElementoTexto {
                     Alineacion::Fin => libre,
                 };
             let glifos = &forma.parrafos[*n][linea.inicio..linea.fin];
-            let x = pintar(glifos, izquierda, base, &self.texto, window);
+            let x = pintar(glifos, izquierda, base, forma.engorde, &self.texto, window);
             if linea.puntos {
-                pintar(&forma.puntos, x, base, &self.texto, window);
+                pintar(&forma.puntos, x, base, forma.engorde, &self.texto, window);
             }
             if self.texto.tachado {
                 tachar(izquierda, base, linea.ancho, &self.texto, window);
@@ -171,15 +183,21 @@ fn minimo(t: &Texto, forma: &Forma) -> f32 {
     forma.parrafos.iter().map(|p| maquetar::palabra_mas_larga(p)).fold(0.0, f32::max)
 }
 
-fn pintar(glifos: &[Glifo<Dato>], mut x: f32, base: f32, t: &Texto, window: &mut Window) -> f32 {
+/// Pinta los glifos desde `x`; con `engorde` repite cada uno desplazado a
+/// ambos lados para engordar el trazo sin mover los avances.
+fn pintar(glifos: &[Glifo<Dato>], mut x: f32, base: f32, engorde: f32, t: &Texto, window: &mut Window) -> f32 {
     let color: Hsla = t.color.into();
+    let pasadas: &[(f32, f32)] =
+        if engorde > 0.0 { &[(-0.5, 0.0), (0.5, 0.0), (0.0, -0.5), (0.0, 0.5)] } else { &[(0.0, 0.0)] };
     for g in glifos {
-        let origen = point(px(x), px(base));
-        let _ = if g.dato.emoji {
-            window.paint_emoji(origen, g.dato.fuente, g.dato.id, px(t.tam))
-        } else {
-            window.paint_glyph(origen, g.dato.fuente, g.dato.id, px(t.tam), color)
-        };
+        for (dx, dy) in pasadas {
+            let origen = point(px(x + dx * engorde), px(base + dy * engorde));
+            let _ = if g.dato.emoji {
+                window.paint_emoji(origen, g.dato.fuente, g.dato.id, px(t.tam))
+            } else {
+                window.paint_glyph(origen, g.dato.fuente, g.dato.id, px(t.tam), color)
+            };
+        }
         x += g.avance;
     }
     x

@@ -83,3 +83,18 @@ pub fn de_color(id: impl Into<SharedString>, texto: impl Into<SharedString>, col
     let icono = elegido.then(|| Icono::new(iconos::CHECK_ROUNDED, tema.m3_sobre_tonal).tam(18.0));
     chip(id, icono, texto, Aspecto { fondo: Some(fondo), borde, tinta, peso: 400, radio: ALTO / 2.0 })
 }
+
+/// Etiqueta de color (`_ReferenceTagChip`): píldora con texto de 13 en
+/// seminegrita y, si hay, un icono de 14 delante.
+pub fn etiqueta(texto: &str, fondo: Rgba, tinta: Rgba, icono: Option<char>) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .px(px(12.0))
+        .py(px(6.0))
+        .rounded_full()
+        .bg(fondo)
+        .when_some(icono, |d, icono| d.child(Icono::new(icono, tinta).tam(14.0)).child(div().w(px(5.0))))
+        .child(Texto::new(SharedString::from(texto.to_owned()), tinta).tam(13.0).peso(600))
+}

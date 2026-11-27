@@ -20,11 +20,19 @@ pub struct Dialogo {
     contenido: AnyElement,
     acciones: Vec<AnyElement>,
     cerrar: Accion,
+    /// Opacidad del velo negro de detrás.
+    velo: f32,
 }
 
 impl Dialogo {
     pub fn new(titulo: impl Into<SharedString>, contenido: impl IntoElement, cerrar: impl Fn(&mut Window, &mut App) + 'static) -> Self {
-        Self { titulo: titulo.into(), contenido: contenido.into_any_element(), acciones: Vec::new(), cerrar: Rc::new(cerrar) }
+        Self { titulo: titulo.into(), contenido: contenido.into_any_element(), acciones: Vec::new(), cerrar: Rc::new(cerrar), velo: 0.5 }
+    }
+
+    /// `barrierColor` propio (p. ej. negro al 28 % al borrar una categoría).
+    pub fn velo(mut self, velo: f32) -> Self {
+        self.velo = velo;
+        self
     }
 
     pub fn accion(mut self, boton: impl IntoElement) -> Self {
@@ -58,7 +66,7 @@ impl RenderOnce for Dialogo {
             .id("barrera-dialogo")
             .w(ventana.width)
             .h(ventana.height)
-            .bg(con_alfa(argb(0xFF00_0000), 0.5))
+            .bg(con_alfa(argb(0xFF00_0000), self.velo))
             .occlude()
             .flex()
             .items_center()

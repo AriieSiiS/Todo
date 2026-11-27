@@ -83,6 +83,8 @@ pub struct Campo {
     invertida: bool,
     marcado: Option<Range<usize>>,
     pista: SharedString,
+    /// `labelText`: vacío y sin foco se ve dentro, en lugar de la pista.
+    etiqueta: SharedString,
     estilo: Estilo,
     min_lineas: usize,
     /// `None`: crece sin límite; `Some(1)`: una línea que no se corta.
@@ -108,7 +110,11 @@ impl Focusable for Campo {
 impl Campo {
     pub fn new(texto: impl Into<String>, estilo: Estilo, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let foco = cx.focus_handle();
-        cx.on_focus(&foco, window, |c, _, cx| c.reiniciar_parpadeo(cx)).detach();
+        cx.on_focus(&foco, window, |c, _, cx| {
+            c.reiniciar_parpadeo(cx);
+            cx.notify();
+        })
+        .detach();
         cx.on_blur(&foco, window, |c, _, cx| {
             c.parpadeo = None;
             c.seleccionando = false;
@@ -124,6 +130,7 @@ impl Campo {
             invertida: false,
             marcado: None,
             pista: SharedString::default(),
+            etiqueta: SharedString::default(),
             estilo,
             min_lineas: 1,
             max_lineas: Some(1),
@@ -141,6 +148,26 @@ impl Campo {
     pub fn pista(mut self, pista: impl Into<SharedString>) -> Self {
         self.pista = pista.into();
         self
+    }
+
+    /// Etiqueta de `InputDecoration`; quien dibuja el marco la sube al borde
+    /// con `etiqueta_arriba`.
+    pub fn etiqueta(mut self, etiqueta: impl Into<SharedString>) -> Self {
+        self.etiqueta = etiqueta.into();
+        self
+    }
+
+    /// La etiqueta va sobre el borde si hay texto o foco (como en Flutter).
+    pub fn etiqueta_arriba(&self, window: &Window) -> bool {
+        !self.texto.is_empty() || self.enfocado(window)
+    }
+
+    pub fn texto_etiqueta(&self) -> &SharedString {
+        &self.etiqueta
+    }
+
+    fn pista_visible(&self, window: &Window) -> &SharedString {
+        if self.etiqueta.is_empty() || self.etiqueta_arriba(window) { &self.pista } else { &self.etiqueta }
     }
 
     /// `minLines` y `maxLines` de Flutter.

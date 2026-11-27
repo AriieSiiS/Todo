@@ -43,7 +43,7 @@ impl Texto {
     pub fn new(contenido: impl Into<SharedString>, color: Rgba) -> Self {
         Self {
             contenido: contenido.into(),
-            familia: fuentes::SANS,
+            familia: fuentes::SANS_BASE,
             tam: 15.0,
             alto: Some(1.5),
             espaciado: 0.25,
@@ -132,12 +132,12 @@ impl Texto {
 
     /// `titleMedium`: 17 px, peso 700, altura 1,5, espaciado 0,15.
     pub fn titulo_medio(contenido: impl Into<SharedString>, color: Rgba) -> Self {
-        Self::new(contenido, color).tam(17.0).peso(700).espaciado(0.15)
+        Self::new(contenido, color).familia(fuentes::SANS).tam(17.0).peso(700).espaciado(0.15)
     }
 
     /// `headlineMedium`: 26 px, peso 700, altura 36/28.
     pub fn titular(contenido: impl Into<SharedString>, color: Rgba) -> Self {
-        Self::new(contenido, color).tam(26.0).peso(700).alto(36.0 / 28.0).espaciado(0.0)
+        Self::new(contenido, color).familia(fuentes::SANS).tam(26.0).peso(700).alto(36.0 / 28.0).espaciado(0.0)
     }
 
     /// `displaySmall`: Cormorant Garamond 48, altura 0,95.
@@ -147,7 +147,7 @@ impl Texto {
 
     /// `labelLarge` (texto de los botones): 14 px, peso 500, espaciado 0,1.
     pub fn boton(contenido: impl Into<SharedString>, color: Rgba) -> Self {
-        Self::new(contenido, color).tam(14.0).peso(500).alto(20.0 / 14.0).espaciado(0.1)
+        Self::new(contenido, color).familia(fuentes::SANS).tam(14.0).peso(500).alto(20.0 / 14.0).espaciado(0.1)
     }
 }
 

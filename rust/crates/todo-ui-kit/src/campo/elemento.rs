@@ -29,8 +29,9 @@ struct Datos {
 }
 
 impl Datos {
-    fn de(campo: &Campo) -> Self {
-        Self { texto: campo.texto.clone(), pista: campo.pista.to_string(), estilo: campo.estilo, min: campo.min_lineas, max: campo.max_lineas }
+    fn de(campo: &Campo, window: &Window) -> Self {
+        let pista = campo.pista_visible(window).to_string();
+        Self { texto: campo.texto.clone(), pista, estilo: campo.estilo, min: campo.min_lineas, max: campo.max_lineas }
     }
 
     fn medir(&self, ancho: f32, window: &mut Window) -> (Forma, Option<Forma>) {
@@ -65,7 +66,7 @@ impl Element for ElementoCampo {
     }
 
     fn request_layout(&mut self, _: Option<&GlobalElementId>, _: Option<&InspectorElementId>, window: &mut Window, cx: &mut App) -> (LayoutId, ()) {
-        let datos = Datos::de(self.campo.read(cx));
+        let datos = Datos::de(self.campo.read(cx), window);
         let mut estilo = Style::default();
         estilo.size.width = relative(1.0).into();
         let id = window.request_measured_layout(estilo, move |conocido, disponible, window, _| {
@@ -81,7 +82,7 @@ impl Element for ElementoCampo {
     }
 
     fn prepaint(&mut self, _: Option<&GlobalElementId>, _: Option<&InspectorElementId>, limites: Bounds<Pixels>, _: &mut (), window: &mut Window, cx: &mut App) -> Pintura {
-        let datos = Datos::de(self.campo.read(cx));
+        let datos = Datos::de(self.campo.read(cx), window);
         let ancho = f32::from(limites.size.width);
         let (forma, pista) = datos.medir(ancho, window);
         let alto = f32::from(limites.size.height);

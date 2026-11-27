@@ -10,6 +10,7 @@ use todo_dominio::enumerados::PrioridadTarea;
 use todo_dominio::tarea::Tarea;
 use todo_ui_kit::boton;
 use todo_ui_kit::casilla::casilla;
+use todo_ui_kit::chip::etiqueta;
 use todo_ui_kit::icono::Icono;
 use todo_ui_kit::iconos as i;
 use todo_ui_kit::menu::Ancla;
@@ -165,20 +166,6 @@ fn titulo_y_etiquetas(v: &Vista, t: &Tarea, hecha: bool) -> Div {
         caja = caja.child(etiqueta("Tarde", argb(0xFFFF_ECE6), argb(0xFFC0_4B37), Some(i::WARNING_AMBER_ROUNDED)));
     }
     caja
-}
-
-/// Etiqueta de color (`_ReferenceTagChip`).
-pub fn etiqueta(texto: &str, fondo: Rgba, tinta: Rgba, icono: Option<char>) -> Div {
-    div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .px(px(12.0))
-        .py(px(6.0))
-        .rounded_full()
-        .bg(fondo)
-        .when_some(icono, |d, icono| d.child(Icono::new(icono, tinta).tam(14.0)).child(div().w(px(5.0))))
-        .child(Texto::new(SharedString::from(texto.to_owned()), tinta).tam(13.0).peso(600))
 }
 
 /// Icono de estado (`_ReferenceTaskStateGlyph`).

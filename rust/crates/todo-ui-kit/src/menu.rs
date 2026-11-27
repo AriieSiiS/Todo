@@ -122,7 +122,7 @@ fn alto_opcion(o: &Opcion) -> f32 {
 
 /// Ancho del menú: el texto más largo más márgenes, en pasos de 56 (112–280).
 fn ancho(opciones: &[Opcion], window: &Window) -> f32 {
-    let mut fuente = gpui_kit::font(fuentes::SANS);
+    let mut fuente = fuentes::fuente(fuentes::SANS);
     fuente.weight = gpui_kit::FontWeight(500.0);
     let sistema = window.text_system();
     let mayor = opciones

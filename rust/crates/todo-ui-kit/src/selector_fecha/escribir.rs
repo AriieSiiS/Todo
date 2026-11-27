@@ -97,15 +97,7 @@ pub(super) fn formulario(s: &SelectorFecha, campo: &Entity<Campo>, tema: &Tema, 
     if s.error.is_some() {
         caja = caja.child(div().absolute().top_0().left_0().size_full().rounded(px(marco::RADIO)).border_1().border_color(tema.peligro));
     }
-    // El hueco del borde deja ver el relleno del campo bajo la etiqueta.
-    let hueco_borde = div().absolute().left_0().right_0().top(px(9.0)).h(px(1.5)).bg(tema.panel);
-    let etiqueta = div()
-        .absolute()
-        .top(px(-9.0))
-        .left(px(12.0))
-        .px(px(4.0))
-        .child(hueco_borde)
-        .child(Texto::new("Introduce una fecha", color_etiqueta).tam(12.0).alto(1.5).espaciado(0.4).una_linea());
+    let etiqueta = marco::etiqueta_flotante("Introduce una fecha", color_etiqueta, tema.panel, 12.0);
     let mut columna = div().flex().flex_col().child(div().relative().child(caja).child(etiqueta));
     if let Some(error) = s.error {
         columna = columna.child(div().pt(px(4.0)).px(px(16.0)).child(Texto::new(error, tema.peligro).tam(12.0).alto(1.33).espaciado(0.4)));

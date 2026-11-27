@@ -5,6 +5,7 @@
 //! para que la app en Rust se vea igual.
 
 pub mod aviso;
+pub mod borde;
 pub mod boton;
 pub mod campo;
 pub mod casilla;
@@ -17,6 +18,7 @@ pub mod iconos;
 pub mod interruptor;
 pub mod marco;
 pub mod menu;
+pub mod pagina;
 pub mod panel;
 pub mod segmentado;
 pub mod selector_fecha;
