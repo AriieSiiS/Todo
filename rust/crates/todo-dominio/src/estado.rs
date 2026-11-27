@@ -13,7 +13,7 @@ use crate::fecha::FechaHora;
 use crate::hogar::ObjetoHogar;
 use crate::miniaturas::CajaMiniaturas;
 use crate::organizacion::{Categoria, Nota, Proyecto};
-use crate::ropa::{Conjunto, Prenda};
+use crate::ropa::{Conjunto, DiaPlanificado, LoteImportacion, Maleta, Prenda};
 use crate::tarea::Tarea;
 use crate::Extra;
 
@@ -60,6 +60,12 @@ pub struct Estado {
     pub prendas: Vec<Prenda>,
     #[serde(rename = "wardrobeOutfits", default)]
     pub conjuntos: Vec<Conjunto>,
+    #[serde(rename = "wardrobePlanEntries", default)]
+    pub planificacion: Vec<DiaPlanificado>,
+    #[serde(rename = "wardrobePackingLists", default)]
+    pub maletas: Vec<Maleta>,
+    #[serde(rename = "wardrobeImportBatches", default)]
+    pub importaciones: Vec<LoteImportacion>,
     #[serde(rename = "householdItems", default)]
     pub hogar: Vec<ObjetoHogar>,
     #[serde(rename = "miniatureKits", default)]

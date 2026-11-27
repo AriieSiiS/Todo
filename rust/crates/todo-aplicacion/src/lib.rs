@@ -15,6 +15,9 @@ pub mod hoy;
 pub mod menu;
 pub mod notas;
 pub mod proyectos;
+pub mod ropa;
+pub mod ropa_cambios;
+pub mod ropa_taxonomia;
 pub mod tareas;
 
 pub use espacio::Espacio;
