@@ -1,0 +1,77 @@
+//! Botones con el aspecto de los de Flutter (relleno, contorno, texto e icono).
+//!
+//! En escritorio Flutter usa densidad compacta: los botones con texto miden
+//! 32 px de alto. Los de icono mantienen 40 px.
+
+use gpui_kit::{div, prelude::*, px, Div, ElementId, Rgba, SharedString, Stateful};
+
+use crate::icono::Icono;
+use crate::tema::con_alfa;
+use crate::texto::Texto;
+use crate::Tema;
+
+fn base(id: impl Into<SharedString>) -> Stateful<Div> {
+    div().id(ElementId::Name(id.into())).flex().flex_none().items_center().justify_center().cursor_pointer()
+}
+
+/// Etiqueta de botón (`labelLarge`: 14 px, peso 500).
+pub fn etiqueta(texto: impl Into<SharedString>, color: Rgba) -> Texto {
+    Texto::boton(texto, color).una_linea()
+}
+
+/// Botón con contorno (`OutlinedButton` del tema): borde fino, radio 16.
+pub fn contorno(id: impl Into<SharedString>, tema: &Tema) -> Stateful<Div> {
+    let tinta = tema.texto_fuerte;
+    base(id)
+        .h(px(32.0))
+        // Medido en la captura: el borde de Flutter no ocupa sitio.
+        .px(px(15.5))
+        .border_1()
+        .border_color(tema.borde_panel)
+        .rounded(px(16.0))
+        .hover(move |s| s.bg(con_alfa(tinta, 0.08)))
+}
+
+/// Botón relleno (`FilledButton` del tema): fondo musgo, radio 16.
+pub fn relleno(id: impl Into<SharedString>, tema: &Tema) -> Stateful<Div> {
+    base(id).h(px(32.0)).px(px(14.0)).bg(tema.acento).rounded(px(16.0))
+}
+
+/// Botón tonal con fondo propio (`FilledButton.tonal`).
+pub fn tonal(id: impl Into<SharedString>, fondo: Rgba) -> Stateful<Div> {
+    base(id).h(px(32.0)).px(px(14.0)).bg(fondo).rounded(px(16.0))
+}
+
+/// `TextButton.icon`: icono de 18 y texto en el color primario.
+pub fn texto_con_icono(id: impl Into<SharedString>, icono: char, texto: impl Into<SharedString>, tema: &Tema) -> Stateful<Div> {
+    let color = tema.m3_primario;
+    base(id)
+        .h(px(32.0))
+        .pl(px(12.0))
+        .pr(px(16.0))
+        .rounded_full()
+        .hover(move |s| s.bg(con_alfa(color, 0.08)))
+        .child(Icono::new(icono, color).tam(18.0))
+        .child(div().w(px(8.0)))
+        .child(etiqueta(texto, color))
+}
+
+/// `TextButton` solo con texto.
+pub fn texto(id: impl Into<SharedString>, texto: impl Into<SharedString>, tema: &Tema) -> Stateful<Div> {
+    let color = tema.m3_primario;
+    base(id)
+        .h(px(32.0))
+        .px(px(12.0))
+        .rounded_full()
+        .hover(move |s| s.bg(con_alfa(color, 0.08)))
+        .child(etiqueta(texto, color))
+}
+
+/// `IconButton`: 40 × 40 con icono de 24.
+pub fn de_icono(id: impl Into<SharedString>, icono: char, color: Rgba) -> Stateful<Div> {
+    base(id)
+        .size(px(40.0))
+        .rounded_full()
+        .hover(move |s| s.bg(con_alfa(color, 0.08)))
+        .child(Icono::new(icono, color))
+}

@@ -1,0 +1,13 @@
+//! Casos de uso de Todo.
+//!
+//! `Espacio` envuelve el `Estado` y ofrece consultas (lo que muestran las
+//! pantallas) y comandos (lo que cambia el usuario). Ningún comando escribe en
+//! disco: quien lo llama entrega el estado nuevo al escritor único.
+
+pub mod espacio;
+pub mod formato;
+pub mod hoy;
+pub mod menu;
+pub mod notas;
+
+pub use espacio::Espacio;

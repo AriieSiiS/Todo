@@ -1,0 +1,194 @@
+//! Elemento GPUI que dibuja un `Texto` como Flutter.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use gpui_kit::{
+    fill, font, point, px, size, App, AvailableSpace, Bounds, Element, ElementId, FontId, GlobalElementId, GlyphId, Hsla,
+    InspectorElementId, LayoutId, Pixels, Size, Style, TextRun, Window,
+};
+
+use super::maquetar::{self, Glifo, Linea};
+use super::{Alineacion, Texto};
+
+#[derive(Clone, Copy, Debug)]
+struct Dato {
+    fuente: FontId,
+    id: GlyphId,
+    emoji: bool,
+}
+
+/// Glifos medidos una vez y líneas del último ancho maquetado.
+struct Forma {
+    parrafos: Vec<Vec<Glifo<Dato>>>,
+    puntos: Vec<Glifo<Dato>>,
+    ascenso: f32,
+    alto_linea: f32,
+    lineas: Vec<(usize, Linea)>,
+}
+
+pub struct ElementoTexto {
+    texto: Texto,
+    forma: Rc<RefCell<Option<Forma>>>,
+}
+
+impl ElementoTexto {
+    pub fn new(texto: Texto) -> Self {
+        Self { texto, forma: Rc::new(RefCell::new(None)) }
+    }
+}
+
+fn medir(t: &Texto, window: &mut Window) -> Forma {
+    let mut fuente = font(t.familia);
+    fuente.weight = t.peso;
+    let sistema = window.text_system().clone();
+    let id = sistema.resolve_font(&fuente);
+    let tam = px(t.tam);
+    let ascenso = f32::from(sistema.ascent(id, tam));
+    let descenso = f32::from(sistema.descent(id, tam)).abs();
+    let natural = ascenso + descenso;
+    // Flutter deja cada línea en píxeles enteros (redondeo al par: 22,5 → 22).
+    let alto_linea = t.alto.map_or(natural, |a| a * t.tam).round_ties_even();
+    let color: Hsla = t.color.into();
+    let mut forma_glifos = |texto: &str| -> Vec<Glifo<Dato>> {
+        let corrida = TextRun { len: texto.len(), font: fuente.clone(), color, background_color: None, underline: None, strikethrough: None };
+        let linea = sistema.layout_line(texto, tam, &[corrida], None);
+        let mut glifos: Vec<(f32, usize, Dato)> = Vec::new();
+        for run in &linea.runs {
+            for g in &run.glyphs {
+                glifos.push((f32::from(g.position.x), g.index, Dato { fuente: run.font_id, id: g.id, emoji: g.is_emoji }));
+            }
+        }
+        let ancho = f32::from(linea.width);
+        (0..glifos.len())
+            .map(|i| {
+                let (x, indice, dato) = glifos[i];
+                let siguiente = glifos.get(i + 1).map_or(ancho, |g| g.0);
+                let espacio = texto[indice..].starts_with(' ');
+                Glifo { dato, avance: siguiente - x + t.espaciado, espacio }
+            })
+            .collect()
+    };
+    let parrafos = t.contenido.split('\n').map(&mut forma_glifos).collect();
+    let puntos = forma_glifos("…");
+    // La altura sobrante (o que falta) se reparte a partes iguales arriba y
+    // abajo, como hace Flutter con estas fuentes.
+    let ascenso = ascenso + (alto_linea - natural) / 2.0;
+    Forma { parrafos, puntos, ascenso, alto_linea, lineas: Vec::new() }
+}
+
+fn maquetar(t: &Texto, forma: &Forma, ancho: Option<f32>) -> Vec<(usize, Linea)> {
+    let ancho_puntos: f32 = forma.puntos.iter().map(|g| g.avance).sum();
+    let mut lineas = Vec::new();
+    for (n, parrafo) in forma.parrafos.iter().enumerate() {
+        let corte = if t.una_linea { None } else { ancho };
+        lineas.extend(maquetar::partir(parrafo, corte).into_iter().map(|l| (n, l)));
+    }
+    let (Some(max), Some(ancho)) = (t.lineas, ancho) else { return lineas };
+    let ultima = max.max(1) - 1;
+    let sobra = lineas.len() > max;
+    let Some(&(n, linea)) = lineas.get(ultima) else { return lineas };
+    if sobra || linea.ancho > ancho + 0.01 {
+        lineas.truncate(ultima);
+        lineas.push((n, maquetar::recortar(&forma.parrafos[n], linea.inicio, ancho, ancho_puntos)));
+    }
+    lineas
+}
+
+fn tamano(forma: &Forma, lineas: &[(usize, Linea)]) -> Size<Pixels> {
+    let ancho = lineas.iter().map(|(_, l)| l.ancho).fold(0.0, f32::max);
+    size(px(ancho.ceil()), px(forma.alto_linea * lineas.len() as f32))
+}
+
+impl Element for ElementoTexto {
+    type RequestLayoutState = ();
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static core::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(&mut self, _: Option<&GlobalElementId>, _: Option<&InspectorElementId>, window: &mut Window, _: &mut App) -> (LayoutId, ()) {
+        *self.forma.borrow_mut() = Some(medir(&self.texto, window));
+        let (forma, texto) = (self.forma.clone(), self.texto.clone());
+        let id = window.request_measured_layout(Style::default(), move |conocido, disponible, _, _| {
+            let guardada = forma.borrow();
+            let Some(f) = guardada.as_ref() else { return Size::default() };
+            let ancho = conocido.width.map(f32::from).or(match disponible.width {
+                AvailableSpace::Definite(a) => Some(f32::from(a)),
+                AvailableSpace::MinContent => Some(minimo(&texto, f)),
+                AvailableSpace::MaxContent => None,
+            });
+            let mut medida = tamano(f, &maquetar(&texto, f, ancho));
+            if let Some(a) = ancho {
+                medida.width = medida.width.min(px(a.ceil()));
+            }
+            medida
+        });
+        (id, ())
+    }
+
+    fn prepaint(&mut self, _: Option<&GlobalElementId>, _: Option<&InspectorElementId>, limites: Bounds<Pixels>, _: &mut (), _: &mut Window, _: &mut App) {
+        if let Some(forma) = self.forma.borrow_mut().as_mut() {
+            forma.lineas = maquetar(&self.texto, forma, Some(f32::from(limites.size.width)));
+        }
+    }
+
+    fn paint(&mut self, _: Option<&GlobalElementId>, _: Option<&InspectorElementId>, limites: Bounds<Pixels>, _: &mut (), _: &mut (), window: &mut Window, _: &mut App) {
+        let guardada = self.forma.borrow();
+        let Some(forma) = guardada.as_ref() else { return };
+        for (fila, (n, linea)) in forma.lineas.iter().enumerate() {
+            let arriba = f32::from(limites.origin.y) + forma.alto_linea * fila as f32;
+            let base = arriba + forma.ascenso;
+            let libre = f32::from(limites.size.width) - linea.ancho;
+            let izquierda = f32::from(limites.origin.x)
+                + match self.texto.alineacion {
+                    Alineacion::Inicio => 0.0,
+                    Alineacion::Centro => libre / 2.0,
+                    Alineacion::Fin => libre,
+                };
+            let glifos = &forma.parrafos[*n][linea.inicio..linea.fin];
+            let x = pintar(glifos, izquierda, base, &self.texto, window);
+            if linea.puntos {
+                pintar(&forma.puntos, x, base, &self.texto, window);
+            }
+            if self.texto.tachado {
+                tachar(izquierda, base, linea.ancho, &self.texto, window);
+            }
+        }
+    }
+}
+
+/// Ancho mínimo: 0 si es de una línea (se recorta), si no la palabra más larga.
+fn minimo(t: &Texto, forma: &Forma) -> f32 {
+    if t.una_linea {
+        return 0.0;
+    }
+    forma.parrafos.iter().map(|p| maquetar::palabra_mas_larga(p)).fold(0.0, f32::max)
+}
+
+fn pintar(glifos: &[Glifo<Dato>], mut x: f32, base: f32, t: &Texto, window: &mut Window) -> f32 {
+    let color: Hsla = t.color.into();
+    for g in glifos {
+        let origen = point(px(x), px(base));
+        let _ = if g.dato.emoji {
+            window.paint_emoji(origen, g.dato.fuente, g.dato.id, px(t.tam))
+        } else {
+            window.paint_glyph(origen, g.dato.fuente, g.dato.id, px(t.tam), color)
+        };
+        x += g.avance;
+    }
+    x
+}
+
+/// Raya del tachado: a media altura de las minúsculas.
+fn tachar(x: f32, base: f32, ancho: f32, t: &Texto, window: &mut Window) {
+    let grosor = (t.tam / 14.0).max(1.0);
+    let y = base - t.tam * 0.3;
+    let limites = Bounds { origin: point(px(x), px(y - grosor / 2.0)), size: size(px(ancho), px(grosor)) };
+    window.paint_quad(fill(limites, t.color));
+}

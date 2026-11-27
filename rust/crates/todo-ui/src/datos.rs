@@ -1,0 +1,49 @@
+//! Modelo compartido por todas las vistas: el `Espacio` y el escritor único.
+
+use futures::channel::mpsc::{unbounded, UnboundedReceiver};
+use futures::StreamExt;
+use gpui_kit::{App, AppContext, Context, Entity};
+use todo_almacen::escritor::{Escritor, ResultadoGuardado};
+use todo_aplicacion::Espacio;
+
+pub struct Datos {
+    pub espacio: Espacio,
+    escritor: Escritor,
+    /// Último resultado de guardado (para el aviso de error).
+    pub guardado: Option<ResultadoGuardado>,
+}
+
+impl Datos {
+    pub fn crear(espacio: Espacio, ruta: std::path::PathBuf, cx: &mut App) -> Entity<Self> {
+        let (envio, recepcion) = unbounded();
+        let escritor = Escritor::iniciar(ruta, move |resultado| {
+            let _ = envio.unbounded_send(resultado);
+        });
+        let datos = cx.new(|_| Self { espacio, escritor, guardado: None });
+        escuchar_guardados(&datos, recepcion, cx);
+        datos
+    }
+
+    /// Aplica un cambio, lo manda guardar y redibuja.
+    pub fn cambiar(&mut self, cx: &mut Context<Self>, cambio: impl FnOnce(&mut Espacio)) {
+        cambio(&mut self.espacio);
+        self.escritor.guardar(self.espacio.estado.clone());
+        cx.notify();
+    }
+}
+
+fn escuchar_guardados(datos: &Entity<Datos>, mut recepcion: UnboundedReceiver<ResultadoGuardado>, cx: &mut App) {
+    let datos = datos.downgrade();
+    cx.spawn(async move |cx| {
+        while let Some(resultado) = recepcion.next().await {
+            let seguir = datos.update(cx, |d, cx| {
+                d.guardado = Some(resultado);
+                cx.notify();
+            });
+            if seguir.is_err() {
+                break;
+            }
+        }
+    })
+    .detach();
+}

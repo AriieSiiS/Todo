@@ -1,0 +1,14 @@
+[package]
+name = "todo-aplicacion"
+description = "Casos de uso de Todo: consultas y comandos sobre el estado. Sin interfaz."
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+todo-dominio = { path = "../todo-dominio" }
+chrono.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

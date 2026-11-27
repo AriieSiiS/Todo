@@ -27,7 +27,7 @@ impl Agenda<'_> {
     }
 
     /// El día manual solo vale mientras no cambie el día según la regla.
-    fn dia_manual_activo(&self, momento: NaiveDateTime) -> Option<NaiveDate> {
+    pub fn dia_manual_activo(&self, momento: NaiveDateTime) -> Option<NaiveDate> {
         let (manual, desde) = (self.dia_manual?, self.dia_manual_desde?);
         let desde = desde.en_local();
         if momento < desde {

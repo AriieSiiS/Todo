@@ -12,7 +12,7 @@ use todo_dominio::Estado;
 
 /// Resultado visible de un guardado.
 #[derive(Clone, Debug, PartialEq)]
-pub enum EstadoGuardado {
+pub enum ResultadoGuardado {
     Guardado,
     Error(String),
 }
@@ -29,7 +29,7 @@ pub struct Escritor {
 
 impl Escritor {
     /// Arranca el hilo. `avisar` se llama tras cada guardado (desde ese hilo).
-    pub fn iniciar(ruta: PathBuf, avisar: impl Fn(EstadoGuardado) + Send + 'static) -> Self {
+    pub fn iniciar(ruta: PathBuf, avisar: impl Fn(ResultadoGuardado) + Send + 'static) -> Self {
         let (envio, recepcion) = channel();
         let hilo = std::thread::Builder::new()
             .name("escritor-todo".into())
@@ -54,7 +54,7 @@ impl Drop for Escritor {
     }
 }
 
-fn bucle(ruta: PathBuf, recepcion: Receiver<Orden>, avisar: impl Fn(EstadoGuardado)) {
+fn bucle(ruta: PathBuf, recepcion: Receiver<Orden>, avisar: impl Fn(ResultadoGuardado)) {
     while let Ok(orden) = recepcion.recv() {
         let Orden::Guardar(mut estado) = orden else { return };
         let mut terminar = false;
@@ -65,8 +65,8 @@ fn bucle(ruta: PathBuf, recepcion: Receiver<Orden>, avisar: impl Fn(EstadoGuarda
             }
         }
         let resultado = match crate::archivo::escribir(&ruta, &estado) {
-            Ok(()) => EstadoGuardado::Guardado,
-            Err(error) => EstadoGuardado::Error(error.to_string()),
+            Ok(()) => ResultadoGuardado::Guardado,
+            Err(error) => ResultadoGuardado::Error(error.to_string()),
         };
         avisar(resultado);
         if terminar {
@@ -95,6 +95,6 @@ mod pruebas {
             }
         }
         assert!(crate::archivo::leer(&ruta).unwrap().modo_oscuro);
-        assert!(avisos.lock().unwrap().iter().all(|a| *a == EstadoGuardado::Guardado));
+        assert!(avisos.lock().unwrap().iter().all(|a| *a == ResultadoGuardado::Guardado));
     }
 }

@@ -1,12 +1,22 @@
 [package]
 name = "todo-app"
+description = "Ejecutable de Todo en Rust: arranque y ventana."
 edition.workspace = true
 version.workspace = true
 publish.workspace = true
 
 [[bin]]
-name = "todo"
+name = "todo-rust"
 path = "src/main.rs"
 
 [dependencies]
-gpui-kit = "0.11"
+chrono.workspace = true
+todo-dominio = { path = "../todo-dominio" }
+todo-aplicacion = { path = "../todo-aplicacion" }
+todo-almacen = { path = "../todo-almacen" }
+todo-ui-kit = { path = "../todo-ui-kit" }
+todo-ui = { path = "../todo-ui" }
+gpui-kit = { version = "0.11", default-features = false }
+
+[lints]
+workspace = true

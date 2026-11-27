@@ -1,0 +1,158 @@
+//! Textos con la tipografía de Flutter.
+//!
+//! GPUI no tiene espaciado entre letras ni reparte la altura de línea como
+//! Flutter, así que `Texto` usa su propio elemento (`elemento.rs`): mide los
+//! glifos con GPUI, suma el espaciado, corta en líneas (`maquetar.rs`) y
+//! coloca la línea base igual que Flutter.
+//!
+//! Por defecto un `Texto` hereda `bodyMedium` (15 px, altura 1,5 y 0,25 de
+//! espaciado), como cualquier `Text` de Flutter con un `TextStyle` suelto.
+
+mod elemento;
+mod maquetar;
+
+use gpui_kit::{prelude::*, App, FontWeight, Rgba, SharedString, Window};
+
+use crate::fuentes;
+use elemento::ElementoTexto;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Alineacion {
+    Inicio,
+    Centro,
+    Fin,
+}
+
+#[derive(IntoElement, Clone)]
+pub struct Texto {
+    contenido: SharedString,
+    familia: &'static str,
+    tam: f32,
+    /// Multiplicador de altura (`height`); `None` es la altura natural de la fuente.
+    alto: Option<f32>,
+    espaciado: f32,
+    peso: FontWeight,
+    color: Rgba,
+    una_linea: bool,
+    lineas: Option<usize>,
+    tachado: bool,
+    alineacion: Alineacion,
+}
+
+impl Texto {
+    pub fn new(contenido: impl Into<SharedString>, color: Rgba) -> Self {
+        Self {
+            contenido: contenido.into(),
+            familia: fuentes::SANS,
+            tam: 15.0,
+            alto: Some(1.5),
+            espaciado: 0.25,
+            peso: FontWeight::NORMAL,
+            color,
+            una_linea: false,
+            lineas: None,
+            tachado: false,
+            alineacion: Alineacion::Inicio,
+        }
+    }
+
+    pub fn tam(mut self, tam: f32) -> Self {
+        self.tam = tam;
+        self
+    }
+
+    /// Multiplicador de altura de línea (`height` en Flutter).
+    pub fn alto(mut self, alto: f32) -> Self {
+        self.alto = Some(alto);
+        self
+    }
+
+    /// Altura natural de la fuente (estilos sin `height`).
+    pub fn alto_natural(mut self) -> Self {
+        self.alto = None;
+        self
+    }
+
+    /// Espaciado entre letras en píxeles (`letterSpacing`).
+    pub fn espaciado(mut self, espaciado: f32) -> Self {
+        self.espaciado = espaciado;
+        self
+    }
+
+    pub fn peso(mut self, peso: u16) -> Self {
+        self.peso = FontWeight(f32::from(peso));
+        self
+    }
+
+    pub fn familia(mut self, familia: &'static str) -> Self {
+        self.familia = familia;
+        self
+    }
+
+    /// Una sola línea cortada con puntos suspensivos.
+    pub fn una_linea(mut self) -> Self {
+        self.una_linea = true;
+        self.lineas = Some(1);
+        self
+    }
+
+    pub fn max_lineas(mut self, lineas: usize) -> Self {
+        self.lineas = Some(lineas);
+        self
+    }
+
+    /// Texto tachado (`TextDecoration.lineThrough`).
+    pub fn tachado(mut self, tachado: bool) -> Self {
+        self.tachado = tachado;
+        self
+    }
+
+    pub fn centrado(mut self) -> Self {
+        self.alineacion = Alineacion::Centro;
+        self
+    }
+
+    pub fn a_la_derecha(mut self) -> Self {
+        self.alineacion = Alineacion::Fin;
+        self
+    }
+
+    // Estilos del tema (`buildTodoTheme` mezclado con la geometría de
+    // Material 2021, que pone el espaciado y la altura que falten).
+
+    /// `bodyMedium`: 15 px, altura 1,5.
+    pub fn cuerpo(contenido: impl Into<SharedString>, color: Rgba) -> Self {
+        Self::new(contenido, color)
+    }
+
+    /// `bodySmall`: 13 px, altura 1,45, espaciado 0,4.
+    pub fn pequeno(contenido: impl Into<SharedString>, color: Rgba) -> Self {
+        Self::new(contenido, color).tam(13.0).alto(1.45).espaciado(0.4)
+    }
+
+    /// `titleMedium`: 17 px, peso 700, altura 1,5, espaciado 0,15.
+    pub fn titulo_medio(contenido: impl Into<SharedString>, color: Rgba) -> Self {
+        Self::new(contenido, color).tam(17.0).peso(700).espaciado(0.15)
+    }
+
+    /// `headlineMedium`: 26 px, peso 700, altura 36/28.
+    pub fn titular(contenido: impl Into<SharedString>, color: Rgba) -> Self {
+        Self::new(contenido, color).tam(26.0).peso(700).alto(36.0 / 28.0).espaciado(0.0)
+    }
+
+    /// `displaySmall`: Cormorant Garamond 48, altura 0,95.
+    pub fn titulo_pagina(contenido: impl Into<SharedString>, color: Rgba) -> Self {
+        Self::new(contenido, color).familia(fuentes::SERIF_TITULAR).tam(48.0).peso(700).alto(0.95).espaciado(0.0)
+    }
+
+    /// `labelLarge` (texto de los botones): 14 px, peso 500, espaciado 0,1.
+    pub fn boton(contenido: impl Into<SharedString>, color: Rgba) -> Self {
+        Self::new(contenido, color).tam(14.0).peso(500).alto(20.0 / 14.0).espaciado(0.1)
+    }
+}
+
+impl RenderOnce for Texto {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        ElementoTexto::new(self)
+    }
+}
