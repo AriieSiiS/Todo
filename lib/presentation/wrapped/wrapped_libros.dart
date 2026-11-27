@@ -5,6 +5,7 @@ part of 'wrapped_diapositivas.dart';
 const diapositivasDeLibros = <String, String>{
   'inicio': 'Portada',
   'terminados': 'Libros terminados',
+  'adivina': '¿A que no lo adivinas?',
   'paginas': 'Páginas',
   'kindle': 'Tiempo en el Kindle',
   'calendario': 'Calendario y racha',
@@ -21,6 +22,7 @@ const diapositivasDeLibros = <String, String>{
   'propositos': 'Propósitos',
   'cita': 'Cita del año',
   'libro-del-ano': 'Libro del año',
+  'comparativa': 'Frente al año anterior',
   'perfil': 'Perfil lector',
   'lo-que-viene': 'Lo que viene',
   'resumen': 'Resumen final',
@@ -36,6 +38,7 @@ List<DiapositivaWrapped> diapositivasLibros(ResumenLibros r) {
   d
     ..comunes('inicio')
     ..comunes('terminados');
+  d.comunes('adivina');
   if (r.paginasPorLibro.length >= 2) {
     d.anadir('paginas', d.paleta(), (c, t) => _Paginas(r: r, t: t));
   }
@@ -72,6 +75,7 @@ List<DiapositivaWrapped> diapositivasLibros(ResumenLibros r) {
   }
   d
     ..comunes('destacado', 'libro-del-ano')
+    ..comunes('comparativa')
     ..comunes('perfil')
     ..comunes('lo-que-viene')
     ..comunes('resumen');

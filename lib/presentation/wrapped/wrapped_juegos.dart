@@ -9,6 +9,7 @@ const diapositivasDeJuegos = <String, String>{
   'dia-record': 'Tu día de vicio',
   'reloj': 'Cuándo juegas',
   'raro': 'Tu logro más raro',
+  'adivina': '¿A que no lo adivinas?',
   'top-logros': 'Los que más logros te dieron',
   'cien': 'Al 100 %',
   'horas': 'Horas en Steam',
@@ -21,6 +22,7 @@ const diapositivasDeJuegos = <String, String>{
   'notas': 'Tus notas',
   'propositos': 'Propósitos',
   'destacado': 'Juego del año',
+  'comparativa': 'Frente al año anterior',
   'perfil': 'Perfil',
   'lo-que-viene': 'Lo que viene',
   'resumen': 'Resumen final',
@@ -53,6 +55,7 @@ List<DiapositivaWrapped> _diapositivasJuegos(ResumenJuegos r) {
         (r.logroMasRaro!.porcentajeGlobal ?? 100) < 25) {
       d.anadir('raro', Paleta.orquidea, (c, t) => _LogroRaro(r: r, t: t));
     }
+    d.comunes('adivina');
     if (r.porLogros.length >= 3) {
       d.anadir('top-logros', d.paleta(r.porLogros.first.juego),
           (c, t) => _TopLogros(r: r, t: t),
@@ -77,6 +80,7 @@ List<DiapositivaWrapped> _diapositivasJuegos(ResumenJuegos r) {
     ..comunes('notas')
     ..comunes('propositos')
     ..comunes('destacado')
+    ..comunes('comparativa')
     ..comunes('perfil')
     ..comunes('lo-que-viene')
     ..comunes('resumen');

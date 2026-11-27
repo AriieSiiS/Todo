@@ -111,6 +111,11 @@ para Aurora) y se pasan a mp3 con ffmpeg.
 
 ## Diapositivas
 
+Todos los Wrapped tienen además `adivina` (una pregunta con tres portadas: se
+toca una y se revela; en el vídeo se revela sola) y `comparativa` (frente al año
+anterior). La comparativa queda preparada y solo sale cuando el año anterior
+tiene al menos tres obras terminadas.
+
 - **Libros:** `inicio`, `terminados`, `paginas`, `kindle`, `calendario`,
   `dia-record`, `reloj`, `meses`, `top`, `autor`, `sagas`, `generos`, `epocas`,
   `curiosidades`, `notas`, `propositos`, `cita`, `libro-del-ano`, `perfil`,

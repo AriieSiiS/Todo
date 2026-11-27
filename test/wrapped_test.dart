@@ -288,9 +288,13 @@ void main() {
   testWidgets('todas las diapositivas se dibujan sin desbordes',
       (tester) async {
     TipografiaWrapped.usarFuentesLocales = true;
-    final r = ResumenLibros.calcular(biblioteca: _biblioteca(), year: 2026);
+    // Con un «año anterior» igual, sale también la comparativa.
+    final r = ResumenLibros.calcular(biblioteca: _biblioteca(), year: 2026)
+      ..anterior =
+          ResumenLibros.calcular(biblioteca: _biblioteca(), year: 2026);
     final slides = diapositivasLibros(r);
     expect(slides.length, greaterThan(10));
+    expect(slides.map((d) => d.id), containsAll(['adivina', 'comparativa']));
     tester.view.physicalSize = const Size(anchoLienzo, altoLienzo);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -520,7 +524,8 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final resumenes = <ResumenObras>[
-        ResumenPantalla.calcular(biblioteca: obras, year: 2026),
+        ResumenPantalla.calcular(biblioteca: obras, year: 2026)
+          ..anterior = ResumenPantalla.calcular(biblioteca: obras, year: 2026),
         ResumenJuegos.calcular(biblioteca: obras, year: 2026, logros: logros),
         ResumenGeneral.calcular(
             biblioteca: obras,
@@ -548,5 +553,36 @@ void main() {
         }
       }
     });
+  });
+
+  testWidgets('al tocar una portada se revela la respuesta', (tester) async {
+    TipografiaWrapped.usarFuentesLocales = true;
+    tester.view.physicalSize = const Size(anchoLienzo, altoLienzo);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final r = ResumenLibros.calcular(biblioteca: [
+      for (var i = 0; i < 3; i++)
+        _libro('x$i',
+            titulo: 'Libro $i',
+            paginas: '${300 + i * 100} páginas',
+            terminado: DateTime(2026, 3, 1 + i))
+    ], year: 2026);
+    final adivina = diapositivasLibros(r).firstWhere((d) => d.id == 'adivina');
+    await tester.pumpWidget(MaterialApp(
+      home: Material(
+        child: SizedBox(
+          width: anchoLienzo,
+          height: altoLienzo,
+          child: Builder(builder: (c) => adivina.construir(c, .4)),
+        ),
+      ),
+    ));
+    expect(find.text('Toca una portada'), findsOneWidget);
+    await tester.tap(find.byType(GestureDetector).first);
+    await tester.pump();
+    expect(find.text('«Libro 2»'), findsOneWidget);
+    expect(find.text('500 páginas'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

@@ -139,36 +139,37 @@ Future<WrappedPreparado> prepararWrapped(
   final steam = tipo == WrappedTipo.juegos || tipo == WrappedTipo.general
       ? await DatosSteam.cargar()
       : null;
-  final ResumenObras resumen = switch (tipo) {
-    WrappedTipo.libros => ResumenLibros.calcular(
-        biblioteca: biblioteca,
-        propositos: propositos,
-        colecciones: colecciones,
-        year: year,
-        ajustes: ajustesTipo),
-    WrappedTipo.pantalla => ResumenPantalla.calcular(
-        biblioteca: biblioteca,
-        propositos: propositos,
-        colecciones: colecciones,
-        year: year,
-        ajustes: ajustesTipo),
-    WrappedTipo.juegos => ResumenJuegos.calcular(
-        biblioteca: biblioteca,
-        propositos: propositos,
-        colecciones: colecciones,
-        year: year,
-        logros: steam!.logros,
-        minutosSteam: steam.minutos,
-        ajustes: ajustesTipo),
-    WrappedTipo.general => ResumenGeneral.calcular(
-        biblioteca: biblioteca,
-        propositos: propositos,
-        colecciones: colecciones,
-        year: year,
-        logros: steam!.logros,
-        minutosSteam: steam.minutos,
-        todos: ajustes),
-  };
+  ResumenObras calcularPara(int year) => switch (tipo) {
+        WrappedTipo.libros => ResumenLibros.calcular(
+            biblioteca: biblioteca,
+            propositos: propositos,
+            colecciones: colecciones,
+            year: year,
+            ajustes: ajustesTipo),
+        WrappedTipo.pantalla => ResumenPantalla.calcular(
+            biblioteca: biblioteca,
+            propositos: propositos,
+            colecciones: colecciones,
+            year: year,
+            ajustes: ajustesTipo),
+        WrappedTipo.juegos => ResumenJuegos.calcular(
+            biblioteca: biblioteca,
+            propositos: propositos,
+            colecciones: colecciones,
+            year: year,
+            logros: steam!.logros,
+            minutosSteam: steam.minutos,
+            ajustes: ajustesTipo),
+        WrappedTipo.general => ResumenGeneral.calcular(
+            biblioteca: biblioteca,
+            propositos: propositos,
+            colecciones: colecciones,
+            year: year,
+            logros: steam!.logros,
+            minutosSteam: steam.minutos,
+            todos: ajustes),
+      };
+  final resumen = calcularPara(year)..anterior = calcularPara(year - 1);
   await ColoresPortada.precargar(portadasDe(resumen));
   return WrappedPreparado(resumen, diapositivasDe(resumen), ajustesTipo,
       firmaBaseWrapped(tipo, year, biblioteca, propositos, ajustesTipo, steam));

@@ -97,6 +97,9 @@ abstract class ResumenObras {
   final List<LibraryItem> enCurso = [];
   int pendientes = 0;
 
+  /// Mismo resumen del año anterior, para comparar (si se ha calculado).
+  ResumenObras? anterior;
+
   /// Obras con nota de las terminadas en el año.
   List<LibraryItem> get valorados =>
       terminados.where((l) => l.rating != null).toList();

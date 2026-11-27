@@ -13,6 +13,7 @@ part 'wrapped_libros.dart';
 part 'wrapped_pantalla.dart';
 part 'wrapped_juegos.dart';
 part 'wrapped_general.dart';
+part 'wrapped_extras.dart';
 
 /// Diapositivas de cualquier Wrapped a partir de su resumen ya calculado.
 List<DiapositivaWrapped> diapositivasDe(ResumenObras r) => switch (r) {
@@ -692,6 +693,19 @@ class _Lista {
             (r.terminados.length >= 2 || r.destacado!.rating != null)) {
           anadir('destacado', paleta(r.destacado),
               (c, t) => _LibroDelAno(r: r, t: t),
+              duracion: 1.15);
+        }
+      case 'adivina':
+        final p = _preguntaDe(r);
+        if (p != null) {
+          anadir(
+              'adivina', Paleta.orquidea, (c, t) => _Adivina(r: r, t: t, p: p),
+              duracion: 1.3);
+        }
+      case 'comparativa':
+        if (_hayComparativa(r)) {
+          anadir(
+              'comparativa', Paleta.oceano, (c, t) => _Comparativa(r: r, t: t),
               duracion: 1.15);
         }
       case 'perfil':

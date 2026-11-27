@@ -4,6 +4,7 @@ part of 'wrapped_diapositivas.dart';
 const diapositivasDeGeneral = <String, String>{
   'inicio': 'Portada',
   'terminados': 'Obras terminadas',
+  'adivina': '¿A que no lo adivinas?',
   'reparto': 'Libros, pantalla y mando',
   'horas': 'Horas de historias',
   'mejores': 'Lo mejor de cada tipo',
@@ -18,6 +19,7 @@ const diapositivasDeGeneral = <String, String>{
   'notas': 'Tus notas',
   'propositos': 'Propósitos',
   'destacado': 'Lo mejor del año',
+  'comparativa': 'Frente al año anterior',
   'perfil': 'Perfil',
   'lo-que-viene': 'Lo que viene',
   'resumen': 'Resumen final',
@@ -32,6 +34,7 @@ List<DiapositivaWrapped> _diapositivasGeneral(ResumenGeneral r) {
   d
     ..comunes('inicio')
     ..comunes('terminados');
+  d.comunes('adivina');
   if (r.terminados.isNotEmpty) {
     d.anadir('reparto', Paleta.aurora, (c, t) => _Reparto(r: r, t: t),
         duracion: 1.1);
@@ -60,6 +63,7 @@ List<DiapositivaWrapped> _diapositivasGeneral(ResumenGeneral r) {
     ..comunes('notas')
     ..comunes('propositos')
     ..comunes('destacado')
+    ..comunes('comparativa')
     ..comunes('perfil')
     ..comunes('lo-que-viene')
     ..comunes('resumen');

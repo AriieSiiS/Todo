@@ -5,6 +5,7 @@ const diapositivasDePantalla = <String, String>{
   'inicio': 'Portada',
   'terminados': 'Títulos vistos',
   'pantalla': 'Horas frente a la pantalla',
+  'adivina': '¿A que no lo adivinas?',
   'extremos': 'La más larga y la más corta',
   'maraton': 'Tu maratón',
   'semana': 'Tu día de sofá',
@@ -19,6 +20,7 @@ const diapositivasDePantalla = <String, String>{
   'notas': 'Tus notas',
   'propositos': 'Propósitos',
   'destacado': 'Lo mejor del año',
+  'comparativa': 'Frente al año anterior',
   'perfil': 'Perfil',
   'lo-que-viene': 'Lo que viene',
   'resumen': 'Resumen final',
@@ -36,6 +38,7 @@ List<DiapositivaWrapped> _diapositivasPantalla(ResumenPantalla r) {
   if (r.minutosTotales > 0) {
     d.anadir('pantalla', Paleta.noche, (c, t) => _HorasPantalla(r: r, t: t));
   }
+  d.comunes('adivina');
   if (r.masLarga != null && r.masCorta != null && r.masLarga != r.masCorta) {
     d.anadir('extremos', d.paleta(r.masLarga),
         (c, t) => _ExtremosPantalla(r: r, t: t));
@@ -66,6 +69,7 @@ List<DiapositivaWrapped> _diapositivasPantalla(ResumenPantalla r) {
     ..comunes('notas')
     ..comunes('propositos')
     ..comunes('destacado')
+    ..comunes('comparativa')
     ..comunes('perfil')
     ..comunes('lo-que-viene')
     ..comunes('resumen');
