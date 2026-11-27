@@ -96,6 +96,8 @@ fn pulsar_fila(p: &mut PantallaHoy, id: &str, con_hijas: bool, cx: &mut Context<
         p.alternar_eleccion(id, cx);
     } else if con_hijas {
         p.cambiar(cx, |e| e.alternar_plegado(id));
+    } else {
+        p.editar(id, cx);
     }
 }
 
@@ -215,7 +217,7 @@ fn subtarea(v: &Vista, t: &Tarea, cx: &Context<PantallaHoy>) -> AnyElement {
         .pr(px(18.0))
         .py(px(10.0))
         .hover(|s| s.bg(v.tema.velo_raton()))
-        .on_click(cx.listener(move |p, _, _, cx| if p.seleccionando { p.alternar_eleccion(&id_fila, cx) }))
+        .on_click(cx.listener(move |p, _, _, cx| pulsar_fila(p, &id_fila, false, cx)))
         .on_mouse_down(MouseButton::Right, menu_derecho(&t.id, cx))
         .child(codo)
         .child(casilla(format!("casilla-{}", t.id), valor, None, &v.tema).on_click(cx.listener(move |p, _, _, cx| {

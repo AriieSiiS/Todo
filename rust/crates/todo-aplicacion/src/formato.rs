@@ -4,6 +4,9 @@ use chrono::{Datelike, NaiveDate, NaiveDateTime, Timelike};
 
 const DIAS_CORTOS: [&str; 7] = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 const DIAS_LARGOS: [&str; 7] = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+const MESES_LARGOS: [&str; 12] = [
+    "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+];
 const MESES_CORTOS: [&str; 12] = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
 fn indice_dia(dia: NaiveDate) -> usize {
@@ -35,6 +38,16 @@ pub fn fecha_corta(dia: NaiveDate) -> String {
     format!("{} {} {}", dia_corto(dia), dia.day(), MESES_CORTOS[dia.month0() as usize])
 }
 
+/// «enero».
+pub fn mes_largo(dia: NaiveDate) -> &'static str {
+    MESES_LARGOS[dia.month0() as usize]
+}
+
+/// «Viernes, 27 de noviembre» (`_dateLabel` del editor).
+pub fn fecha_larga(dia: NaiveDate) -> String {
+    format!("{}, {} de {}", dia_largo(dia), dia.day(), mes_largo(dia))
+}
+
 /// «09:05» (`_timeLabel`).
 pub fn hora(momento: NaiveDateTime) -> String {
     format!("{:02}:{:02}", momento.hour(), momento.minute())
@@ -56,6 +69,7 @@ mod pruebas {
         assert_eq!(fecha_corta(dia), "Jue 3 dic");
         assert_eq!(fecha_numerica(dia), "3/12/2026");
         assert_eq!(dia_largo(dia), "Jueves");
+        assert_eq!(fecha_larga(dia), "Jueves, 3 de diciembre");
         let momento = dia.and_hms_opt(9, 5, 0).unwrap();
         assert_eq!(hora(momento), "09:05");
         assert!(tiene_hora(momento));

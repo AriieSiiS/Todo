@@ -76,6 +76,13 @@ pub struct Tema {
     pub m3_inverso: Rgba,
     pub m3_sobre_inverso: Rgba,
     pub m3_primario_inverso: Rgba,
+    /// `primaryContainer` y `onPrimaryContainer` (opción elegida de la prioridad).
+    pub m3_contenedor_primario: Rgba,
+    pub m3_sobre_contenedor_primario: Rgba,
+    /// `surfaceContainerHighest` (fondo de interruptores y segmentos).
+    pub m3_contenedor_maximo: Rgba,
+    /// `outline` (borde y bolita del interruptor apagado).
+    pub m3_contorno: Rgba,
 }
 
 impl Tema {
@@ -116,6 +123,10 @@ impl Tema {
             m3_inverso: argb(0xFFE2_E3D9),
             m3_sobre_inverso: argb(0xFF2F_312A),
             m3_primario_inverso: argb(0xFF48_672E),
+            m3_contenedor_primario: argb(0xFF32_4E18),
+            m3_sobre_contenedor_primario: argb(0xFFCA_EEA6),
+            m3_contenedor_maximo: argb(0xFF33_362E),
+            m3_contorno: argb(0xFF8E_9286),
         }
     }
 
@@ -151,6 +162,10 @@ impl Tema {
             m3_inverso: argb(0xFF2F_312A),
             m3_sobre_inverso: argb(0xFFF1_F1E7),
             m3_primario_inverso: argb(0xFFAE_D18C),
+            m3_contenedor_primario: argb(0xFFC9_EEA7),
+            m3_sobre_contenedor_primario: argb(0xFF31_4E19),
+            m3_contenedor_maximo: argb(0xFFE2_E3D9),
+            m3_contorno: argb(0xFF74_796D),
         }
     }
 

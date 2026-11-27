@@ -1,0 +1,85 @@
+//! Chips de Material 3 (`FilterChip` y `ActionChip`).
+//!
+//! Medidas de la captura de Flutter: 34 px de alto con el borde, 8 px de
+//! relleno, 8 a cada lado de la etiqueta y 18 para el icono. El borde de
+//! Flutter no ocupa sitio, así que aquí va como capa encima.
+
+use gpui_kit::{div, prelude::*, px, Div, ElementId, Rgba, SharedString, Stateful};
+
+use crate::icono::Icono;
+use crate::superficie::borde_de_color;
+use crate::tema::con_alfa;
+use crate::texto::Texto;
+use crate::{iconos, Tema};
+
+pub const ALTO: f32 = 34.0;
+/// Separación entre chips de un `Wrap` (`spacing` y `runSpacing`).
+pub const SEPARACION: f32 = 8.0;
+const GRUPO: &str = "chip";
+
+/// Colores de un chip.
+struct Aspecto {
+    fondo: Option<Rgba>,
+    borde: Option<Rgba>,
+    tinta: Rgba,
+    peso: u16,
+    radio: f32,
+}
+
+fn chip(id: impl Into<SharedString>, icono: Option<Icono>, texto: impl Into<SharedString>, a: Aspecto) -> Stateful<Div> {
+    let tinta = a.tinta;
+    let mut raiz = div()
+        .id(ElementId::Name(id.into()))
+        .relative()
+        .flex()
+        .flex_none()
+        .items_center()
+        .h(px(ALTO))
+        .px(px(9.0))
+        .rounded(px(a.radio))
+        .cursor_pointer()
+        .group(GRUPO);
+    if let Some(fondo) = a.fondo {
+        raiz = raiz.bg(fondo);
+    }
+    let velo = div().absolute().top_0().left_0().size_full().rounded(px(a.radio));
+    raiz = raiz.child(velo.group_hover(GRUPO, move |s| s.bg(con_alfa(tinta, 0.08))));
+    if let Some(borde) = a.borde {
+        raiz = raiz.child(borde_de_color(borde, a.radio));
+    }
+    if let Some(icono) = icono {
+        raiz = raiz.child(div().size(px(18.0)).flex().items_center().justify_center().child(icono));
+    }
+    raiz.child(div().px(px(8.0)).child(Texto::boton(texto, a.tinta).peso(a.peso).una_linea()))
+}
+
+/// `FilterChip` del tema: borde `outlineVariant`; elegido, fondo
+/// `secondaryContainer` y la marca en lugar del icono.
+pub fn filtro(id: impl Into<SharedString>, texto: impl Into<SharedString>, icono: Option<char>, elegido: bool, tema: &Tema) -> Stateful<Div> {
+    let (fondo, borde, tinta) = if elegido {
+        (Some(tema.m3_tonal), None, tema.m3_sobre_tonal)
+    } else {
+        (None, Some(tema.m3_divisor), tema.m3_variante)
+    };
+    let icono = if elegido {
+        Some(Icono::new(iconos::CHECK_ROUNDED, tinta).tam(18.0))
+    } else {
+        icono.map(|c| Icono::new(c, tema.m3_primario).tam(16.0))
+    };
+    chip(id, icono, texto, Aspecto { fondo, borde, tinta, peso: 500, radio: 8.0 })
+}
+
+/// `ActionChip` con icono (p. ej. «Personalizar»).
+pub fn accion(id: impl Into<SharedString>, texto: impl Into<SharedString>, icono: char, tema: &Tema) -> Stateful<Div> {
+    let icono = Icono::new(icono, tema.m3_primario).tam(16.0);
+    chip(id, Some(icono), texto, Aspecto { fondo: None, borde: Some(tema.m3_divisor), tinta: tema.m3_variante, peso: 500, radio: 8.0 })
+}
+
+/// Chip de categoría del editor: redondo, teñido con su color.
+pub fn de_color(id: impl Into<SharedString>, texto: impl Into<SharedString>, color: Rgba, elegido: bool, tema: &Tema) -> Stateful<Div> {
+    let fondo = con_alfa(color, if elegido { 0.16 } else { 0.08 });
+    let borde = elegido.then(|| con_alfa(color, 0.35));
+    let tinta = if elegido { color } else { tema.m3_sobre_menu };
+    let icono = elegido.then(|| Icono::new(iconos::CHECK_ROUNDED, tema.m3_sobre_tonal).tam(18.0));
+    chip(id, icono, texto, Aspecto { fondo: Some(fondo), borde, tinta, peso: 400, radio: ALTO / 2.0 })
+}

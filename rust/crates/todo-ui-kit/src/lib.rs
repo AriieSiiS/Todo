@@ -6,13 +6,19 @@
 
 pub mod aviso;
 pub mod boton;
+pub mod campo;
 pub mod casilla;
+pub mod chip;
+pub mod desplegable;
 pub mod dialogo;
 pub mod fuentes;
 pub mod icono;
 pub mod iconos;
+pub mod interruptor;
+pub mod marco;
 pub mod menu;
 pub mod panel;
+pub mod segmentado;
 pub mod superficie;
 pub mod tema;
 pub mod texto;

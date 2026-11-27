@@ -71,6 +71,10 @@ impl Medida {
     pub fn ancla(&self) -> Ancla {
         Ancla::Boton(self.0.get())
     }
+
+    pub fn limites(&self) -> Bounds<Pixels> {
+        self.0.get()
+    }
 }
 
 #[derive(IntoElement)]

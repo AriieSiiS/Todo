@@ -15,6 +15,7 @@ fn main() {
     let preparado = arranque::preparar();
     gpui_kit::application().run(move |cx: &mut App| {
         gpui_kit::init(cx);
+        todo_ui_kit::campo::registrar_teclas(cx);
         if let Err(error) = todo_ui_kit::fuentes::cargar(cx) {
             eprintln!("No se pudieron cargar las fuentes: {error}");
         }

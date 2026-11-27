@@ -34,11 +34,11 @@ pub fn nuevo_id(prefijo: &str) -> String {
 }
 
 impl Espacio {
-    fn indice(&self, id: &str) -> Option<usize> {
+    pub(crate) fn indice(&self, id: &str) -> Option<usize> {
         self.estado.tareas.iter().position(|t| t.id == id)
     }
 
-    fn siguiente_orden(&self, padre: Option<&str>) -> f64 {
+    pub(crate) fn siguiente_orden(&self, padre: Option<&str>) -> f64 {
         let grupo = self.estado.tareas.iter().filter(|t| t.tarea_padre.as_deref() == padre);
         grupo.map(|t| t.orden_manual).reduce(f64::max).map_or(0.0, |m| m + 1.0)
     }

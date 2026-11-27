@@ -55,7 +55,7 @@ fn controles(v: &Vista, cx: &Context<PantallaHoy>) -> impl IntoElement {
         .flex()
         .flex_wrap()
         .gap(px(10.0))
-        .child(pastilla("nueva-tarea", i::ADD_ROUNDED, "Nueva tarea", true, &v.tema))
+        .child(pastilla("nueva-tarea", i::ADD_ROUNDED, "Nueva tarea", true, &v.tema).on_click(cx.listener(|p, _, _, cx| p.nueva_tarea(cx))))
         .child(
             circulo("dia-anterior", i::SKIP_PREVIOUS_ROUNDED, manual, &v.tema)
                 .on_click(cx.listener(|p, _, _, cx| p.mover_dia(false, cx))),

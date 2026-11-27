@@ -29,6 +29,7 @@ use todo_ui_kit::menu::Ancla;
 use todo_ui_kit::Tema;
 
 use crate::datos::Datos;
+use crate::editores::tarea::{Apertura, Cerrar, EditorTarea};
 
 pub struct PantallaHoy {
     datos: Entity<Datos>,
@@ -46,6 +47,9 @@ pub struct PantallaHoy {
     aviso: Option<Deshacer>,
     /// Cuenta los avisos para que el temporizador de uno viejo no quite el nuevo.
     avisos: u64,
+    editor: Option<Entity<EditorTarea>>,
+    /// Editor pedido desde un sitio sin ventana (menús); se crea al dibujar.
+    editor_pedido: Option<Apertura>,
 }
 
 /// Aviso «Tarea borrada.» con lo necesario para deshacer.
@@ -83,6 +87,8 @@ impl PantallaHoy {
             dialogo: None,
             aviso: None,
             avisos: 0,
+            editor: None,
+            editor_pedido: None,
         }
     }
 
@@ -183,8 +189,32 @@ impl PantallaHoy {
         cx.notify();
     }
 
-    /// Abre el editor de la tarea (todavía no está hecho en Rust).
-    fn editar(&mut self, _id: &str, _cx: &mut Context<Self>) {}
+    fn pedir_editor(&mut self, apertura: Apertura, cx: &mut Context<Self>) {
+        self.editor_pedido = Some(apertura);
+        cx.notify();
+    }
+
+    /// «Nueva tarea» (con el día lógico, como en Flutter).
+    fn nueva_tarea(&mut self, cx: &mut Context<Self>) {
+        self.pedir_editor(Apertura::default(), cx);
+    }
+
+    fn editar(&mut self, id: &str, cx: &mut Context<Self>) {
+        self.pedir_editor(Apertura { tarea: Some(id.to_owned()), ..Apertura::default() }, cx);
+    }
+
+    /// Crea el editor pedido y lo quita cuando avisa de que se cierra.
+    fn crear_editor(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(apertura) = self.editor_pedido.take() else { return };
+        let datos = self.datos.clone();
+        let editor = cx.new(|cx| EditorTarea::new(datos, apertura, window, cx));
+        cx.subscribe(&editor, |p, _, _: &Cerrar, cx| {
+            p.editor = None;
+            cx.notify();
+        })
+        .detach();
+        self.editor = Some(editor);
+    }
 
     /// Crea «Nueva subtarea» y la abre en el editor.
     fn crear_subtarea(&mut self, padre: &str, cx: &mut Context<Self>) {
@@ -263,7 +293,9 @@ impl<'a> Vista<'a> {
 }
 
 impl Render for PantallaHoy {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.crear_editor(window, cx);
+        let editor = self.editor.clone();
         let datos = self.datos.read(cx);
         let espacio = &datos.espacio;
         let vista = Vista { espacio, pantalla: self, tema: Tema::actual(cx), hoy: espacio.dia_logico() };
@@ -290,6 +322,7 @@ impl Render for PantallaHoy {
             .children(self.aviso.as_ref().map(|a| {
                 Aviso::new(a.texto.clone()).accion("Deshacer", accion(cx, |p, cx| p.deshacer(cx)))
             }))
+            .children(editor)
     }
 }
 

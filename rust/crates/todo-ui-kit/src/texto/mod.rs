@@ -9,7 +9,7 @@
 //! espaciado), como cualquier `Text` de Flutter con un `TextStyle` suelto.
 
 mod elemento;
-mod maquetar;
+pub(crate) mod maquetar;
 
 use gpui_kit::{prelude::*, App, FontWeight, Rgba, SharedString, Window};
 
