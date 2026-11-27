@@ -2,17 +2,21 @@
 //!
 //! - `cabecera`: título, fecha y botones de arriba.
 //! - `tablero`: tarjeta de tareas del día y tarjeta de completadas.
+//! - `arrastre`: ordenar las tareas arrastrándolas por el asa.
+//! - `pulsacion`: pulsación larga para empezar a seleccionar.
 //! - `fila`: fila de tarea, de subtarea y de completada.
 //! - `lateral`: semana activa y resumen.
 //! - `nota_rapida`: panel de notas de la bandeja.
 //! - `menus`, `dialogos` y `seleccion`: menús, confirmaciones y acciones en grupo.
 
+mod arrastre;
 mod cabecera;
 mod dialogos;
 mod fila;
 mod lateral;
 mod menus;
 mod nota_rapida;
+mod pulsacion;
 mod seleccion;
 mod tablero;
 
@@ -50,6 +54,12 @@ pub struct PantallaHoy {
     editor: Option<Entity<EditorTarea>>,
     /// Editor pedido desde un sitio sin ventana (menús); se crea al dibujar.
     editor_pedido: Option<Apertura>,
+    arrastre: Option<arrastre::Arrastre>,
+    medidas: arrastre::Medidas,
+    pulsacion: Option<pulsacion::Pulsacion>,
+    /// Cuenta las pulsaciones para que el temporizador de una vieja no cuente.
+    pulsaciones: u64,
+    tras_pulsacion_larga: bool,
 }
 
 /// Aviso «Tarea borrada.» con lo necesario para deshacer.
@@ -89,6 +99,11 @@ impl PantallaHoy {
             avisos: 0,
             editor: None,
             editor_pedido: None,
+            arrastre: None,
+            medidas: arrastre::Medidas::default(),
+            pulsacion: None,
+            pulsaciones: 0,
+            tras_pulsacion_larga: false,
         }
     }
 
@@ -317,6 +332,7 @@ impl Render for PantallaHoy {
                     .child(div().w(px(16.0)).flex_none())
                     .child(lateral::columna(&vista, cx)),
             )
+            .children(arrastre::capa(&vista, cx))
             .children(menus::abierto(&vista, cx))
             .children(dialogos::dialogo(&vista, cx))
             .children(self.aviso.as_ref().map(|a| {

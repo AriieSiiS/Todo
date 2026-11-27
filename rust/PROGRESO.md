@@ -32,10 +32,14 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
       y hora (también escribiendo la fecha), y el diálogo «Personalizar».
       Diferencia buscada: al pulsar un aviso rápido en «Personalizar» el número
       del campo se actualiza (en Flutter se quedaba con el anterior).
+- [x] Hoy: arrastrar tareas por el asa para ordenarlas (sin la animación de
+      las demás filas al apartarse ni el desplazamiento automático en listas
+      largas) y pulsación larga para empezar a seleccionar.
+- [x] Pantalla completa con F11 y el botón de la barra lateral.
 
 ## Pendiente
 
-- Hoy: arrastrar para ordenar. Ctrl+Mayús+N (nota rápida) con el editor de notas.
+- Hoy: Ctrl+Mayús+N (nota rápida) con el editor de notas.
 - Editor de notas («Escribir nota», el botón de abrir y «Editar nota» del
   menú): se hace con la pantalla Notas; mientras tanto «Editar nota» abre Notas.
 - Editor: Google Calendar (con Calendario).

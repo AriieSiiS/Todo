@@ -7,10 +7,9 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{anchored, deferred, div, point, prelude::*, px, App, BoxShadow, SharedString, Window};
+use gpui_kit::{anchored, deferred, div, point, prelude::*, px, App, SharedString, Window};
 
 use crate::boton;
-use crate::tema::{argb, hsla};
 use crate::texto::Texto;
 use crate::Tema;
 
@@ -49,7 +48,7 @@ impl RenderOnce for Aviso {
             .flex()
             .items_center()
             .bg(tema.m3_inverso)
-            .shadow(sombra())
+            .shadow(crate::sombra::elevacion_6())
             .occlude()
             .child(div().flex_1().py(px(14.0)).child(Texto::cuerpo(self.texto, tema.m3_sobre_inverso)))
             .children(accion);
@@ -58,11 +57,3 @@ impl RenderOnce for Aviso {
     }
 }
 
-/// Elevación 6.
-fn sombra() -> Vec<BoxShadow> {
-    vec![
-        BoxShadow { color: hsla(argb(0x3300_0000)), offset: point(px(0.0), px(3.0)), blur_radius: px(5.0), spread_radius: px(-1.0), inset: false },
-        BoxShadow { color: hsla(argb(0x2400_0000)), offset: point(px(0.0), px(6.0)), blur_radius: px(10.0), spread_radius: px(0.0), inset: false },
-        BoxShadow { color: hsla(argb(0x1F00_0000)), offset: point(px(0.0), px(1.0)), blur_radius: px(18.0), spread_radius: px(0.0), inset: false },
-    ]
-}

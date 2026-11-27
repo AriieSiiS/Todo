@@ -8,13 +8,13 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    anchored, deferred, div, point, prelude::*, px, AnyElement, App, Bounds, BoxShadow, MouseButton, Pixels, Rgba, SharedString,
+    anchored, deferred, div, point, prelude::*, px, AnyElement, App, Bounds, MouseButton, Pixels, Rgba, SharedString,
     Window,
 };
 
 use crate::icono::Icono;
 use crate::menu::Medida;
-use crate::tema::{argb, con_alfa, hsla};
+use crate::tema::{argb, con_alfa};
 use crate::texto::Texto;
 use crate::{marco, Tema};
 
@@ -159,7 +159,7 @@ impl RenderOnce for Menu {
             .bg(tema.panel)
             .rounded(px(4.0))
             .occlude()
-            .shadow(sombra())
+            .shadow(crate::sombra::elevacion_8())
             .children(filas);
         let barrera = deferred(anchored().position(point(px(0.0), px(0.0))).child(barrera)).with_priority(self.prioridad);
         let panel = anchored().position(point(self.campo.left() - px(16.0), y)).snap_to_window_with_margin(px(8.0)).child(panel);
@@ -167,11 +167,3 @@ impl RenderOnce for Menu {
     }
 }
 
-/// Elevación 8 de Material.
-fn sombra() -> Vec<BoxShadow> {
-    vec![
-        BoxShadow { color: hsla(argb(0x3300_0000)), offset: point(px(0.0), px(5.0)), blur_radius: px(5.0), spread_radius: px(-3.0), inset: false },
-        BoxShadow { color: hsla(argb(0x2400_0000)), offset: point(px(0.0), px(8.0)), blur_radius: px(10.0), spread_radius: px(1.0), inset: false },
-        BoxShadow { color: hsla(argb(0x1F00_0000)), offset: point(px(0.0), px(3.0)), blur_radius: px(14.0), spread_radius: px(2.0), inset: false },
-    ]
-}

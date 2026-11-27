@@ -8,7 +8,7 @@ use todo_ui_kit::superficie::{divisor, superficie};
 use todo_ui_kit::tema::{argb, velo};
 use todo_ui_kit::texto::Texto;
 
-use super::{fila, PantallaHoy, Vista};
+use super::{arrastre, fila, PantallaHoy, Vista};
 
 pub fn columna(v: &Vista, cx: &Context<PantallaHoy>) -> impl IntoElement {
     div()
@@ -28,11 +28,23 @@ fn tablero(v: &Vista, cx: &Context<PantallaHoy>) -> impl IntoElement {
     if tareas.is_empty() {
         lista = lista.items_center().justify_center().child(Texto::cuerpo(vacio(v), v.tema.texto_suave));
     }
+    v.pantalla.medidas.vaciar();
+    let arrastre = v.pantalla.arrastre.as_ref();
+    let hueco = arrastre.and_then(|a| a.hueco());
+    let espacio = |alto: f32| div().h(px(alto)).flex_none();
+    let mut puestas = 0;
     for (indice, tarea) in tareas.into_iter().enumerate() {
-        lista = lista.child(fila::tarea(v, tarea, cx));
-        if indice + 1 != total {
-            lista = lista.child(divisor(&v.tema));
+        if arrastre.is_some_and(|a| a.arrastrando(&tarea.id)) {
+            continue;
         }
+        if let Some((_, alto)) = hueco.filter(|(sitio, _)| *sitio == puestas) {
+            lista = lista.child(espacio(alto));
+        }
+        lista = lista.child(arrastre::bloque(v, tarea, indice + 1 != total, cx));
+        puestas += 1;
+    }
+    if let Some((_, alto)) = hueco.filter(|(sitio, _)| *sitio == puestas) {
+        lista = lista.child(espacio(alto));
     }
     superficie(&v.tema)
         .flex_1()

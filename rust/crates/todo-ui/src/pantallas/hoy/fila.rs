@@ -17,6 +17,7 @@ use todo_ui_kit::tema::{argb, con_alfa};
 use todo_ui_kit::texto::Texto;
 
 use super::menus::{self, MenuHoy};
+use super::pulsacion;
 use super::{PantallaHoy, Vista};
 
 const MUSGO: u32 = 0xFF70_835D;
@@ -49,7 +50,7 @@ fn fila_principal(v: &Vista, t: &Tarea, con_hijas: bool, cx: &Context<PantallaHo
     let hecha = marcada || v.espacio.completada_en_dia(t, v.pantalla.dia);
     let seleccionando = v.pantalla.seleccionando;
     let id = t.id.clone();
-    div()
+    let fila = div()
         .id(SharedString::from(format!("fila-{}", t.id)))
         .flex()
         .items_center()
@@ -59,9 +60,10 @@ fn fila_principal(v: &Vista, t: &Tarea, con_hijas: bool, cx: &Context<PantallaHo
         .cursor_pointer()
         .hover(|s| s.bg(v.tema.velo_raton()))
         .on_click(cx.listener(move |p, _, _, cx| pulsar_fila(p, &id, con_hijas, cx)))
-        .on_mouse_down(MouseButton::Right, menu_derecho(&t.id, cx))
+        .on_mouse_down(MouseButton::Right, menu_derecho(&t.id, cx));
+    pulsacion::larga(fila, &t.id, cx)
         .when(!seleccionando, |d| {
-            d.child(Icono::new(i::DRAG_INDICATOR_ROUNDED, con_alfa(v.tema.texto_suave, 0.7))).child(div().w(px(6.0)))
+            d.child(asa(v, t, cx)).child(div().w(px(6.0)))
         })
         .child(marca(v, t, hecha, marcada, cx))
         .child(div().w(px(8.0)))
@@ -79,6 +81,15 @@ fn fila_principal(v: &Vista, t: &Tarea, con_hijas: bool, cx: &Context<PantallaHo
         .when(!seleccionando, |d| d.child(boton_menu(v, t, cx)))
 }
 
+/// Asa para arrastrar la fila (`ReorderableDragStartListener`). No corta el
+/// clic: si el ratón no se mueve, la pulsación abre la tarea como en Flutter.
+fn asa(v: &Vista, t: &Tarea, cx: &Context<PantallaHoy>) -> impl IntoElement {
+    let id = t.id.clone();
+    div()
+        .child(Icono::new(i::DRAG_INDICATOR_ROUNDED, con_alfa(v.tema.texto_suave, 0.7)))
+        .on_mouse_down(MouseButton::Left, cx.listener(move |p, e: &MouseDownEvent, _, cx| p.pulsar_asa(&id, e.position, cx)))
+}
+
 /// Botón «…» con el menú de la tarea.
 fn boton_menu(v: &Vista, t: &Tarea, cx: &Context<PantallaHoy>) -> impl IntoElement {
     let boton = boton::de_icono(format!("menu-{}", t.id), i::MORE_HORIZ_ROUNDED, v.tema.m3_icono);
@@ -92,6 +103,9 @@ fn menu_derecho(id: &str, cx: &Context<PantallaHoy>) -> Box<dyn Fn(&MouseDownEve
 }
 
 fn pulsar_fila(p: &mut PantallaHoy, id: &str, con_hijas: bool, cx: &mut Context<PantallaHoy>) {
+    if p.clic_tras_pulsacion_larga() {
+        return;
+    }
     if p.seleccionando {
         p.alternar_eleccion(id, cx);
     } else if con_hijas {
@@ -121,6 +135,9 @@ fn marca(v: &Vista, t: &Tarea, hecha: bool, marcada: bool, cx: &Context<Pantalla
     casilla(format!("casilla-{}", t.id), valor, Some(argb(MUSGO)), &v.tema)
         .on_click(cx.listener(move |p, _, _, cx| {
             cx.stop_propagation();
+            if p.clic_tras_pulsacion_larga() {
+                return;
+            }
             if p.seleccionando { p.alternar_eleccion(&id, cx) } else { p.completar(&id, cx) }
         }))
         .into_any_element()
@@ -207,7 +224,7 @@ fn subtarea(v: &Vista, t: &Tarea, cx: &Context<PantallaHoy>) -> AnyElement {
     let color = if hecha { argb(MUSGO) } else { con_alfa(v.tema.texto_fuerte, 0.88) };
     let (id_fila, id_casilla) = (t.id.clone(), t.id.clone());
     let codo = div().w(px(18.0)).h(px(32.0)).mr(px(10.0)).flex_none().border_l_1().border_b_1().border_color(v.tema.borde_panel);
-    div()
+    let fila = div()
         .id(SharedString::from(format!("subfila-{}", t.id)))
         .flex()
         .items_center()
@@ -218,10 +235,14 @@ fn subtarea(v: &Vista, t: &Tarea, cx: &Context<PantallaHoy>) -> AnyElement {
         .py(px(10.0))
         .hover(|s| s.bg(v.tema.velo_raton()))
         .on_click(cx.listener(move |p, _, _, cx| pulsar_fila(p, &id_fila, false, cx)))
-        .on_mouse_down(MouseButton::Right, menu_derecho(&t.id, cx))
+        .on_mouse_down(MouseButton::Right, menu_derecho(&t.id, cx));
+    pulsacion::larga(fila, &t.id, cx)
         .child(codo)
         .child(casilla(format!("casilla-{}", t.id), valor, None, &v.tema).on_click(cx.listener(move |p, _, _, cx| {
             cx.stop_propagation();
+            if p.clic_tras_pulsacion_larga() {
+                return;
+            }
             if p.seleccionando { p.alternar_eleccion(&id_casilla, cx) } else { p.completar(&id_casilla, cx) }
         })))
         .child(div().w(px(8.0)))
@@ -234,17 +255,24 @@ fn subtarea(v: &Vista, t: &Tarea, cx: &Context<PantallaHoy>) -> AnyElement {
 
 pub fn completada(v: &Vista, c: &Completada, cx: &Context<PantallaHoy>) -> AnyElement {
     let t = c.tarea;
-    let id = c.id.clone();
-    let reabrir_id = c.id.clone();
-    let mut fila = div()
+    let seleccionando = v.pantalla.seleccionando;
+    let (id_fila, reabrir_id) = (c.id.clone(), c.id.clone());
+    let fila = div()
+        .id(SharedString::from(format!("hecha-{}", c.id)))
         .flex()
         .items_center()
         .pt(px(12.0))
         .pb(px(12.0))
         .px(px(18.0))
-        .child(boton::de_icono(format!("reabrir-icono-{}", c.id), i::CHECK_CIRCLE_OUTLINE_ROUNDED, argb(MUSGO)).on_click(
-            cx.listener(move |p, _, _, cx| p.cambiar(cx, |e| e.reabrir(&id))),
-        ))
+        .cursor_pointer()
+        .hover(|s| s.bg(v.tema.velo_raton()))
+        .on_click(cx.listener(move |p, _, _, cx| {
+            if !p.clic_tras_pulsacion_larga() && p.seleccionando {
+                p.alternar_eleccion(&id_fila, cx);
+            }
+        }));
+    let mut fila = pulsacion::larga(fila, &c.id, cx)
+        .child(marca_completada(v, c, cx))
         .child(div().w(px(10.0)))
         .child(div().flex_1().min_w_0().child(Texto::cuerpo(SharedString::from(t.titulo.clone()), v.tema.texto_suave).tachado(true)));
     if let Some(categoria) = t.categorias.first().and_then(|c| v.espacio.estado.categoria(c)) {
@@ -253,9 +281,33 @@ pub fn completada(v: &Vista, c: &Completada, cx: &Context<PantallaHoy>) -> AnyEl
     }
     fila.child(hora(v, t, 62.0, 400))
         .child(div().w(px(8.0)))
-        .child(
-            boton::texto(format!("reabrir-{}", c.id), "Reabrir", &v.tema)
-                .on_click(cx.listener(move |p, _, _, cx| p.cambiar(cx, |e| e.reabrir(&reabrir_id)))),
-        )
+        .when(!seleccionando, |d| {
+            d.child(
+                boton::texto(format!("reabrir-{}", c.id), "Reabrir", &v.tema)
+                    .on_click(cx.listener(move |p, _, _, cx| p.cambiar(cx, |e| e.reabrir(&reabrir_id)))),
+            )
+        })
+        .into_any_element()
+}
+
+/// Botón «Reabrir tarea», o la casilla mientras se selecciona.
+fn marca_completada(v: &Vista, c: &Completada, cx: &Context<PantallaHoy>) -> AnyElement {
+    let id = c.id.clone();
+    if v.pantalla.seleccionando {
+        let elegida = v.pantalla.elegidas.contains(&c.id);
+        return casilla(format!("casilla-hecha-{}", c.id), elegida, None, &v.tema)
+            .on_click(cx.listener(move |p, _, _, cx| {
+                cx.stop_propagation();
+                if !p.clic_tras_pulsacion_larga() {
+                    p.alternar_eleccion(&id, cx);
+                }
+            }))
+            .into_any_element();
+    }
+    boton::de_icono(format!("reabrir-icono-{}", c.id), i::CHECK_CIRCLE_OUTLINE_ROUNDED, argb(MUSGO))
+        .on_click(cx.listener(move |p, _, _, cx| {
+            cx.stop_propagation();
+            p.cambiar(cx, |e| e.reabrir(&id));
+        }))
         .into_any_element()
 }
