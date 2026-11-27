@@ -313,6 +313,7 @@ impl Render for EditorTarea {
             .track_focus(&self.foco)
             .on_key_down(cx.listener(|e, ev: &KeyDownEvent, _, cx| {
                 if ev.keystroke.key == "escape" {
+                    cx.stop_propagation();
                     if e.selector_fecha.is_some() || e.selector_hora.is_some() {
                         e.selector_fecha = None;
                         e.selector_hora = None;

@@ -137,6 +137,7 @@ impl Render for SelectorFecha {
             .track_focus(&self.foco)
             .on_key_down(cx.listener(|_, ev: &KeyDownEvent, _, cx| {
                 if ev.keystroke.key == "escape" {
+                    cx.stop_propagation();
                     cx.emit(EventoFecha::Cerrar);
                 }
             }))

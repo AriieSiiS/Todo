@@ -35,7 +35,7 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
 
 ## Pendiente
 
-- Hoy: arrastrar para ordenar y el atajo de teclado de nueva tarea.
+- Hoy: arrastrar para ordenar. Ctrl+Mayús+N (nota rápida) con el editor de notas.
 - Editor de notas («Escribir nota», el botón de abrir y «Editar nota» del
   menú): se hace con la pantalla Notas; mientras tanto «Editar nota» abre Notas.
 - Editor: Google Calendar (con Calendario).

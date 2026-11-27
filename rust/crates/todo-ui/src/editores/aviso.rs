@@ -212,6 +212,7 @@ impl Render for DialogoAviso {
             .track_focus(&self.foco)
             .on_key_down(cx.listener(|d, ev: &KeyDownEvent, _, cx| {
                 if ev.keystroke.key == "escape" {
+                    cx.stop_propagation();
                     if d.menu_abierto {
                         d.menu_abierto = false;
                         cx.notify();

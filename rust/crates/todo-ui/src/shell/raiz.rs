@@ -1,7 +1,7 @@
 //! Vista raíz: fondo degradado, barra lateral y página actual
 //! (`AppShell` en `shell_chrome.dart`).
 
-use gpui_kit::{div, linear_color_stop, linear_gradient, prelude::*, px, Context, Entity, Window};
+use gpui_kit::{div, linear_color_stop, linear_gradient, prelude::*, px, Context, Entity, FocusHandle, KeyDownEvent, Window};
 use todo_ui_kit::superficie::borde_de_color;
 use todo_ui_kit::Tema;
 
@@ -12,17 +12,24 @@ use crate::shell::barra_lateral::BarraLateral;
 pub struct Raiz {
     datos: Entity<Datos>,
     pantallas: Pantallas,
+    /// Foco de reserva: si nada lo tiene, lo tiene la raíz y las teclas
+    /// globales (F11, Esc) siguen llegando.
+    foco: FocusHandle,
 }
 
 impl Raiz {
     pub fn new(datos: Entity<Datos>, cx: &mut Context<Self>) -> Self {
         cx.observe(&datos, |_, _, cx| cx.notify()).detach();
-        Self { datos, pantallas: Pantallas::default() }
+        Self { datos, pantallas: Pantallas::default(), foco: cx.focus_handle() }
     }
 }
 
 impl Render for Raiz {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if window.focused(cx).is_none() {
+            let foco = self.foco.clone();
+            window.defer(cx, move |window, cx| window.focus(&foco, cx));
+        }
         let tema = Tema::segun(self.datos.read(cx).espacio.estado.modo_oscuro);
         if cx.try_global::<Tema>() != Some(&tema) {
             cx.set_global(tema);
@@ -30,6 +37,8 @@ impl Render for Raiz {
         let seccion = self.datos.read(cx).espacio.seccion();
         let pagina = self.pantallas.vista(seccion, &self.datos, cx);
         div()
+            .track_focus(&self.foco)
+            .on_key_down(|ev: &KeyDownEvent, window, _| teclas_globales(ev, window))
             .size_full()
             .flex()
             .flex_row()
@@ -52,5 +61,15 @@ impl Render for Raiz {
                         .child(pagina),
                 ),
             )
+    }
+}
+
+/// Atajos de `AppShell`: F11 cambia a pantalla completa y Esc la deja.
+/// Los diálogos que usan Esc paran el evento antes de que llegue aquí.
+fn teclas_globales(ev: &KeyDownEvent, window: &mut Window) {
+    match ev.keystroke.key.as_str() {
+        "f11" => window.toggle_fullscreen(),
+        "escape" if window.is_fullscreen() => window.toggle_fullscreen(),
+        _ => {}
     }
 }

@@ -2,7 +2,7 @@
 
 use std::sync::{Arc, LazyLock};
 
-use gpui_kit::{div, img, prelude::*, px, App, Entity, Image, ImageFormat, Window};
+use gpui_kit::{div, img, prelude::*, px, App, Div, Entity, Image, ImageFormat, Stateful, Window};
 use todo_dominio::enumerados::Seccion;
 use todo_ui_kit::icono::Icono;
 use todo_ui_kit::iconos as i;
@@ -52,7 +52,7 @@ impl BarraLateral {
 }
 
 impl RenderOnce for BarraLateral {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let tema = Tema::actual(cx);
         let espacio = &self.datos.read(cx).espacio;
         let (menu, actual, oscuro) = (espacio.menu(), espacio.seccion(), espacio.estado.modo_oscuro);
@@ -67,7 +67,7 @@ impl RenderOnce for BarraLateral {
                 .px(px(12.0))
                 .flex()
                 .flex_col()
-                .child(cabecera())
+                .child(cabecera(window.is_fullscreen()))
                 .child(div().flex_1().flex().flex_col().children(entradas))
                 .child(div().h(px(10.0)))
                 .child(modo_oscuro(&self.datos, oscuro, &tema)),
@@ -75,7 +75,7 @@ impl RenderOnce for BarraLateral {
     }
 }
 
-fn cabecera() -> impl IntoElement {
+fn cabecera(completa: bool) -> impl IntoElement {
     let logo = div()
         .size(px(50.0))
         .flex_none()
@@ -90,8 +90,12 @@ fn cabecera() -> impl IntoElement {
         .child(logo)
         .child(div().w(px(12.0)))
         .child(div().flex_1().child(Texto::new("Todo", barra::TITULO).tam(20.0).peso(700).espaciado(0.0)))
-        .child(boton_ventana(i::FULLSCREEN_ROUNDED))
-        .child(boton_ventana(i::PICTURE_IN_PICTURE_ALT_ROUNDED));
+        .child(
+            boton_ventana("pantalla-completa", if completa { i::FULLSCREEN_EXIT_ROUNDED } else { i::FULLSCREEN_ROUNDED })
+                .on_click(|_, window, _| window.toggle_fullscreen()),
+        )
+        // El modo mini queda fuera de la migración por ahora.
+        .child(boton_ventana("modo-mini", i::PICTURE_IN_PICTURE_ALT_ROUNDED));
     div()
         .pt(px(10.0))
         .pb(px(14.0))
@@ -103,8 +107,19 @@ fn cabecera() -> impl IntoElement {
         .child(Texto::cuerpo("Un lugar, todo en orden.", barra::LEMA).tam(14.0).peso(500).espaciado(0.0))
 }
 
-fn boton_ventana(icono: char) -> impl IntoElement {
-    div().size(px(30.0)).flex().items_center().justify_center().child(Icono::new(icono, barra::ICONO).tam(20.0))
+/// `_SidebarWindowButton`: `IconButton` de 30 con icono de 20.
+fn boton_ventana(id: &'static str, icono: char) -> Stateful<Div> {
+    div()
+        .id(id)
+        .size(px(30.0))
+        .flex_none()
+        .rounded_full()
+        .flex()
+        .items_center()
+        .justify_center()
+        .cursor_pointer()
+        .hover(|s| s.bg(con_alfa(barra::ICONO, 0.08)))
+        .child(Icono::new(icono, barra::ICONO).tam(20.0))
 }
 
 fn entrada(datos: &Entity<Datos>, seccion: Seccion, elegida: bool, tema: &Tema) -> impl IntoElement {
