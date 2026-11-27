@@ -9,5 +9,6 @@ pub mod formato;
 pub mod hoy;
 pub mod menu;
 pub mod notas;
+pub mod tareas;
 
 pub use espacio::Espacio;

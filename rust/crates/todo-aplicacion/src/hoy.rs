@@ -48,7 +48,7 @@ impl Espacio {
         lista
     }
 
-    fn padre_recurrente(&self, tarea: &Tarea) -> Option<&Tarea> {
+    pub(crate) fn padre_recurrente(&self, tarea: &Tarea) -> Option<&Tarea> {
         let padre = self.estado.tarea(tarea.tarea_padre.as_deref()?)?;
         padre.recurrencia.es_recurrente().then_some(padre)
     }
@@ -113,14 +113,14 @@ impl Espacio {
         self.marcar_cambio();
     }
 
-    fn poner_completada(&mut self, id: &str, momento: Option<FechaHora>) {
+    pub(crate) fn poner_completada(&mut self, id: &str, momento: Option<FechaHora>) {
         if let Some(t) = self.estado.tareas.iter_mut().find(|t| t.id == id) {
             t.estado = if momento.is_some() { EstadoTarea::Completada } else { EstadoTarea::Activa };
             t.completada_en = momento;
         }
     }
 
-    fn poner_ocurrencia(&mut self, id: &str, clave: &str, completada: bool, ahora: NaiveDateTime) {
+    pub(crate) fn poner_ocurrencia(&mut self, id: &str, clave: &str, completada: bool, ahora: NaiveDateTime) {
         let Some(t) = self.estado.tareas.iter_mut().find(|t| t.id == id) else { return };
         if completada {
             t.ocurrencias_completadas.insert(clave.to_owned(), Value::String(FechaHora::local(ahora).texto().to_owned()));

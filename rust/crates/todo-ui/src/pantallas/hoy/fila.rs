@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use gpui_kit::{div, prelude::*, px, Animation, AnimationExt, AnyElement, Context, Div, Rgba, SharedString};
+use gpui_kit::{div, prelude::*, px, Animation, AnimationExt, AnyElement, Context, Div, MouseButton, MouseDownEvent, Rgba, SharedString};
 use todo_aplicacion::hoy::{tarde, Completada};
 use todo_aplicacion::formato;
 use todo_dominio::enumerados::PrioridadTarea;
@@ -12,9 +12,11 @@ use todo_ui_kit::boton;
 use todo_ui_kit::casilla::casilla;
 use todo_ui_kit::icono::Icono;
 use todo_ui_kit::iconos as i;
+use todo_ui_kit::menu::Ancla;
 use todo_ui_kit::tema::{argb, con_alfa};
 use todo_ui_kit::texto::Texto;
 
+use super::menus::{self, MenuHoy};
 use super::{PantallaHoy, Vista};
 
 const MUSGO: u32 = 0xFF70_835D;
@@ -55,8 +57,9 @@ fn fila_principal(v: &Vista, t: &Tarea, con_hijas: bool, cx: &Context<PantallaHo
         .pb(px(12.0))
         .px(px(18.0))
         .cursor_pointer()
-        .hover(|s| s.bg(velo_raton(v)))
+        .hover(|s| s.bg(v.tema.velo_raton()))
         .on_click(cx.listener(move |p, _, _, cx| pulsar_fila(p, &id, con_hijas, cx)))
+        .on_mouse_down(MouseButton::Right, menu_derecho(&t.id, cx))
         .when(!seleccionando, |d| {
             d.child(Icono::new(i::DRAG_INDICATOR_ROUNDED, con_alfa(v.tema.texto_suave, 0.7))).child(div().w(px(6.0)))
         })
@@ -73,7 +76,19 @@ fn fila_principal(v: &Vista, t: &Tarea, con_hijas: bool, cx: &Context<PantallaHo
         .child(div().w(px(10.0)))
         .child(Icono::new(i::FLAG_ROUNDED, color_prioridad(t.prioridad)).tam(18.0))
         .child(div().w(px(8.0)))
-        .when(!seleccionando, |d| d.child(boton::de_icono(format!("menu-{}", t.id), i::MORE_HORIZ_ROUNDED, v.tema.m3_icono)))
+        .when(!seleccionando, |d| d.child(boton_menu(v, t, cx)))
+}
+
+/// Botón «…» con el menú de la tarea.
+fn boton_menu(v: &Vista, t: &Tarea, cx: &Context<PantallaHoy>) -> impl IntoElement {
+    let boton = boton::de_icono(format!("menu-{}", t.id), i::MORE_HORIZ_ROUNDED, v.tema.m3_icono);
+    menus::boton(boton, MenuHoy::Tarea(t.id.clone()), cx)
+}
+
+/// Botón derecho sobre una fila: el menú de la tarea en el ratón.
+fn menu_derecho(id: &str, cx: &Context<PantallaHoy>) -> Box<dyn Fn(&MouseDownEvent, &mut gpui_kit::Window, &mut gpui_kit::App)> {
+    let id = id.to_owned();
+    Box::new(cx.listener(move |p, e: &MouseDownEvent, _, cx| p.abrir_menu(MenuHoy::Tarea(id.clone()), Ancla::Raton(e.position), cx)))
 }
 
 fn pulsar_fila(p: &mut PantallaHoy, id: &str, con_hijas: bool, cx: &mut Context<PantallaHoy>) {
@@ -184,11 +199,6 @@ fn color_prioridad(prioridad: PrioridadTarea) -> Rgba {
     })
 }
 
-/// Velo de `InkWell` al pasar el ratón (`hoverColor` del tema).
-fn velo_raton(v: &Vista) -> Rgba {
-    if v.tema.oscuro { con_alfa(argb(0xFFFF_FFFF), 0.04) } else { con_alfa(argb(0xFF00_0000), 0.04) }
-}
-
 fn subtarea(v: &Vista, t: &Tarea, cx: &Context<PantallaHoy>) -> AnyElement {
     let hecha = v.espacio.completada_en_dia(t, v.pantalla.dia);
     let valor = if v.pantalla.seleccionando { v.pantalla.elegidas.contains(&t.id) } else { hecha };
@@ -204,8 +214,9 @@ fn subtarea(v: &Vista, t: &Tarea, cx: &Context<PantallaHoy>) -> AnyElement {
         .pl(px(58.0))
         .pr(px(18.0))
         .py(px(10.0))
-        .hover(|s| s.bg(velo_raton(v)))
+        .hover(|s| s.bg(v.tema.velo_raton()))
         .on_click(cx.listener(move |p, _, _, cx| if p.seleccionando { p.alternar_eleccion(&id_fila, cx) }))
+        .on_mouse_down(MouseButton::Right, menu_derecho(&t.id, cx))
         .child(codo)
         .child(casilla(format!("casilla-{}", t.id), valor, None, &v.tema).on_click(cx.listener(move |p, _, _, cx| {
             cx.stop_propagation();
@@ -215,7 +226,7 @@ fn subtarea(v: &Vista, t: &Tarea, cx: &Context<PantallaHoy>) -> AnyElement {
         .child(div().flex_1().min_w_0().child(Texto::cuerpo(SharedString::from(t.titulo.clone()), color).tachado(hecha)))
         .child(hora(v, t, 66.0, 400))
         .child(div().w(px(12.0)))
-        .when(!v.pantalla.seleccionando, |d| d.child(boton::de_icono(format!("menu-{}", t.id), i::MORE_HORIZ_ROUNDED, v.tema.m3_icono)))
+        .when(!v.pantalla.seleccionando, |d| d.child(boton_menu(v, t, cx)))
         .into_any_element()
 }
 

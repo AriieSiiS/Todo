@@ -106,8 +106,23 @@ impl Tarea {
         self.tarea_padre.is_some()
     }
 
+    /// Algún aviso activo (`reminderRules.any((r) => r.enabled)`).
     pub fn tiene_avisos(&self) -> bool {
-        !self.avisos.is_empty()
+        self.avisos.iter().any(|a| a.get("enabled").and_then(Value::as_bool).unwrap_or(false))
+    }
+
+    /// Tarea nueva con los valores por defecto de Dart (`createTask`).
+    pub fn nueva(id: String, titulo: &str, orden_manual: f64) -> Self {
+        let json = serde_json::json!({
+            "id": id, "title": titulo.trim(), "description": null, "categoryIds": [], "projectIds": [],
+            "scheduledAt": null, "timeBlockMinutes": null, "priority": "medium", "status": "active",
+            "routinePaused": false, "recurrence": {"type": "none", "interval": 1, "weekdays": [], "activeMonths": []},
+            "subtaskIds": [], "checklist": [], "materials": [], "origin": "manual", "manualOrder": orden_manual,
+            "parentTaskId": null, "collapsed": false, "calendarLink": null, "reminderRules": [], "reminderRule": null,
+            "completedAt": null, "recurrenceCompletions": {}, "skippedRecurrenceOccurrences": [],
+            "sourcePlantId": null, "sourcePlantCareRoutineId": null
+        });
+        serde_json::from_value(json).unwrap_or_else(|_| unreachable!("la plantilla de tarea es válida"))
     }
 
     pub fn ocurrencia_resuelta(&self, clave: &str) -> bool {

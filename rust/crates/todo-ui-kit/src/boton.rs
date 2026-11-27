@@ -37,6 +37,27 @@ pub fn relleno(id: impl Into<SharedString>, tema: &Tema) -> Stateful<Div> {
     base(id).h(px(32.0)).px(px(14.0)).bg(tema.acento).rounded(px(16.0))
 }
 
+/// `FilledButton` con color propio (p. ej. el rojo de «Borrar»): 18 a los lados.
+pub fn relleno_de_color(id: impl Into<SharedString>, texto: impl Into<SharedString>, fondo: Rgba, tinta: Rgba) -> Stateful<Div> {
+    base(id).h(px(32.0)).px(px(18.0)).bg(fondo).rounded(px(16.0)).child(etiqueta(texto, tinta))
+}
+
+/// `FilledButton.icon` (y `.tonalIcon`, que el tema pinta igual):
+/// fondo musgo, 18 a los lados, icono de 18 y 8 de separación.
+pub fn relleno_con_icono(id: impl Into<SharedString>, icono: char, texto: impl Into<SharedString>, tema: &Tema) -> Stateful<Div> {
+    let tinta = if tema.oscuro { tema.m3_sobre_primario } else { crate::tema::argb(0xFFFF_FFFF) };
+    let fondo = tema.acento;
+    base(id)
+        .h(px(32.0))
+        .px(px(18.0))
+        .bg(fondo)
+        .rounded(px(16.0))
+        .hover(move |s| s.bg(crate::tema::velo(fondo, tinta)))
+        .child(Icono::new(icono, tinta).tam(18.0))
+        .child(div().w(px(8.0)))
+        .child(etiqueta(texto, tinta))
+}
+
 /// Botón tonal con fondo propio (`FilledButton.tonal`).
 pub fn tonal(id: impl Into<SharedString>, fondo: Rgba) -> Stateful<Div> {
     base(id).h(px(32.0)).px(px(14.0)).bg(fondo).rounded(px(16.0))
@@ -58,7 +79,11 @@ pub fn texto_con_icono(id: impl Into<SharedString>, icono: char, texto: impl Int
 
 /// `TextButton` solo con texto.
 pub fn texto(id: impl Into<SharedString>, texto: impl Into<SharedString>, tema: &Tema) -> Stateful<Div> {
-    let color = tema.m3_primario;
+    texto_de_color(id, texto, tema.m3_primario)
+}
+
+/// `TextButton` con un color propio (p. ej. la acción de un aviso).
+pub fn texto_de_color(id: impl Into<SharedString>, texto: impl Into<SharedString>, color: Rgba) -> Stateful<Div> {
     base(id)
         .h(px(32.0))
         .px(px(12.0))

@@ -1,6 +1,6 @@
 //! Tablero de tareas del día y tarjeta de completadas (`_ReferenceTodayBoard`).
 
-use gpui_kit::{div, prelude::*, px, AnyElement, Context};
+use gpui_kit::{div, prelude::*, px, Context};
 use todo_ui_kit::boton;
 use todo_ui_kit::icono::Icono;
 use todo_ui_kit::iconos as i;
@@ -41,7 +41,7 @@ fn tablero(v: &Vista, cx: &Context<PantallaHoy>) -> impl IntoElement {
         .flex_col()
         .child(cabecera(v, total, cx))
         .child(divisor(&v.tema))
-        .children(v.pantalla.seleccionando.then(|| barra_seleccion(v)))
+        .children(v.pantalla.seleccionando.then(|| super::seleccion::barra(v, cx)))
         .child(lista)
 }
 
@@ -99,24 +99,6 @@ fn filtro_activo(v: &Vista) -> impl IntoElement {
         .child(Icono::new(i::TUNE_ROUNDED, v.tema.texto_suave).tam(16.0))
         .child(div().w(px(6.0)))
         .child(Texto::new("Filtro activo", v.tema.texto_suave).tam(13.0).peso(600))
-}
-
-fn barra_seleccion(v: &Vista) -> AnyElement {
-    let elegidas = v.pantalla.elegidas.len();
-    div()
-        .w_full()
-        .px(px(18.0))
-        .py(px(14.0))
-        .bg(v.tema.panel_alt)
-        .border_b_1()
-        .border_color(v.tema.borde_panel)
-        .flex()
-        .flex_wrap()
-        .items_center()
-        .gap(px(10.0))
-        .child(Texto::titulo_medio(format!("{elegidas} seleccionadas"), v.tema.texto_fuerte))
-        .child(boton::contorno("seleccionar-visibles", &v.tema).child(boton::etiqueta("Seleccionar visibles", v.tema.texto_fuerte)))
-        .into_any_element()
 }
 
 fn completadas(v: &Vista, cx: &Context<PantallaHoy>) -> impl IntoElement {

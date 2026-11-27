@@ -8,6 +8,8 @@ use todo_ui_kit::tema::{argb, con_alfa, velo};
 use todo_ui_kit::texto::Texto;
 use todo_ui_kit::Tema;
 
+use super::dialogos::DialogoHoy;
+use super::menus::{self, MenuHoy};
 use super::{PantallaHoy, Vista};
 
 pub fn cabecera(v: &Vista, cx: &Context<PantallaHoy>) -> impl IntoElement {
@@ -26,6 +28,7 @@ pub fn cabecera(v: &Vista, cx: &Context<PantallaHoy>) -> impl IntoElement {
             .justify_center()
             .rounded_full()
             .cursor_pointer()
+            .on_click(cx.listener(|p, _, _, cx| p.abrir_dialogo(DialogoHoy::Rutinas, cx)))
             .child(Icono::new(i::PAUSE_CIRCLE_OUTLINE_ROUNDED, v.tema.texto_suave).tam(18.0));
         fecha = fecha.child(div().w(px(8.0))).child(boton);
     }
@@ -58,8 +61,8 @@ fn controles(v: &Vista, cx: &Context<PantallaHoy>) -> impl IntoElement {
                 .on_click(cx.listener(|p, _, _, cx| p.mover_dia(false, cx))),
         )
         .child(circulo("dia-siguiente", siguiente, manual, &v.tema).on_click(cx.listener(|p, _, _, cx| p.mover_dia(true, cx))))
-        .child(pastilla("filtrar", i::FILTER_ALT_OUTLINED, "Filtrar", false, &v.tema))
-        .child(pastilla("ordenar", i::SWAP_VERT_ROUNDED, "Ordenar", false, &v.tema))
+        .child(menus::boton(pastilla("filtrar", i::FILTER_ALT_OUTLINED, "Filtrar", false, &v.tema), MenuHoy::Filtrar, cx))
+        .child(menus::boton(pastilla("ordenar", i::SWAP_VERT_ROUNDED, "Ordenar", false, &v.tema), MenuHoy::Ordenar, cx))
 }
 
 /// Botón con forma de píldora (`_TodayHeaderButton`): 48 de alto, 154 mínimo.

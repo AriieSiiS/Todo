@@ -5,11 +5,15 @@
 //! - `fila`: fila de tarea, de subtarea y de completada.
 //! - `lateral`: semana activa y resumen.
 //! - `nota_rapida`: panel de notas de la bandeja.
+//! - `menus`, `dialogos` y `seleccion`: menús, confirmaciones y acciones en grupo.
 
 mod cabecera;
+mod dialogos;
 mod fila;
 mod lateral;
+mod menus;
 mod nota_rapida;
+mod seleccion;
 mod tablero;
 
 use std::collections::BTreeSet;
@@ -17,8 +21,11 @@ use std::time::Duration;
 
 use chrono::NaiveDate;
 use gpui_kit::{div, prelude::*, px, Context, Entity, Window};
+use todo_aplicacion::tareas::Borrado;
 use todo_aplicacion::Espacio;
 use todo_dominio::tarea::Tarea;
+use todo_ui_kit::aviso::Aviso;
+use todo_ui_kit::menu::Ancla;
 use todo_ui_kit::Tema;
 
 use crate::datos::Datos;
@@ -34,7 +41,21 @@ pub struct PantallaHoy {
     /// Tareas que se están completando: se ven marcadas un momento antes de irse.
     fantasmas: Vec<Tarea>,
     desvaneciendo: BTreeSet<String>,
+    menu: Option<(menus::MenuHoy, Ancla)>,
+    dialogo: Option<dialogos::DialogoHoy>,
+    aviso: Option<Deshacer>,
+    /// Cuenta los avisos para que el temporizador de uno viejo no quite el nuevo.
+    avisos: u64,
 }
+
+/// Aviso «Tarea borrada.» con lo necesario para deshacer.
+struct Deshacer {
+    texto: String,
+    borrado: Borrado,
+}
+
+/// Lo que dura un aviso en Flutter.
+const DURACION_AVISO: Duration = Duration::from_secs(4);
 
 /// Lo que necesitan las partes de la pantalla para dibujarse.
 pub(super) struct Vista<'a> {
@@ -58,6 +79,10 @@ impl PantallaHoy {
             elegidas: BTreeSet::new(),
             fantasmas: Vec::new(),
             desvaneciendo: BTreeSet::new(),
+            menu: None,
+            dialogo: None,
+            aviso: None,
+            avisos: 0,
         }
     }
 
@@ -97,9 +122,14 @@ impl PantallaHoy {
         }
     }
 
+    /// `_toggleTaskSelection`: entra en modo selección y sale al quedar vacía.
     fn alternar_eleccion(&mut self, id: &str, cx: &mut Context<Self>) {
+        self.seleccionando = true;
         if !self.elegidas.remove(id) {
             self.elegidas.insert(id.to_owned());
+        }
+        if self.elegidas.is_empty() {
+            self.seleccionando = false;
         }
         cx.notify();
     }
@@ -141,6 +171,67 @@ impl PantallaHoy {
             });
         })
         .detach();
+    }
+
+    fn abrir_menu(&mut self, menu: menus::MenuHoy, ancla: Ancla, cx: &mut Context<Self>) {
+        self.menu = Some((menu, ancla));
+        cx.notify();
+    }
+
+    fn abrir_dialogo(&mut self, dialogo: dialogos::DialogoHoy, cx: &mut Context<Self>) {
+        self.dialogo = Some(dialogo);
+        cx.notify();
+    }
+
+    /// Abre el editor de la tarea (todavía no está hecho en Rust).
+    fn editar(&mut self, _id: &str, _cx: &mut Context<Self>) {}
+
+    /// Crea «Nueva subtarea» y la abre en el editor.
+    fn crear_subtarea(&mut self, padre: &str, cx: &mut Context<Self>) {
+        let mut nueva = String::new();
+        self.cambiar(cx, |e| nueva = e.crear_subtarea(padre, "Nueva subtarea"));
+        self.editar(&nueva, cx);
+    }
+
+    fn pedir_borrar(&mut self, id: &str, cx: &mut Context<Self>) {
+        self.abrir_dialogo(dialogos::DialogoHoy::Borrar { ids: vec![id.to_owned()], seleccion: false }, cx);
+    }
+
+    /// Borra tras confirmar y ofrece deshacer (`_confirmAndDeleteTasks`).
+    /// Si venía de la selección, además la cierra (`_deleteSelectedTasks`).
+    fn borrar(&mut self, ids: Vec<String>, seleccion: bool, cx: &mut Context<Self>) {
+        let mut borrado = Borrado::default();
+        self.cambiar(cx, |e| borrado = e.borrar_tareas(&ids));
+        if borrado.vacio() {
+            cx.notify();
+            return;
+        }
+        if seleccion {
+            self.seleccionando = false;
+            self.elegidas.clear();
+            self.ver_completadas = false;
+        }
+        let texto = if ids.len() == 1 { "Tarea borrada.".to_owned() } else { format!("{} tareas borradas.", ids.len()) };
+        self.aviso = Some(Deshacer { texto, borrado });
+        self.avisos += 1;
+        let numero = self.avisos;
+        cx.notify();
+        cx.spawn(async move |pantalla, cx| {
+            cx.background_executor().timer(DURACION_AVISO).await;
+            let _ = pantalla.update(cx, |p, cx| {
+                if p.avisos == numero {
+                    p.aviso = None;
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    fn deshacer(&mut self, cx: &mut Context<Self>) {
+        if let Some(aviso) = self.aviso.take() {
+            self.cambiar(cx, |e| e.restaurar(aviso.borrado));
+        }
     }
 
     fn marcada(&self, id: &str) -> bool {
@@ -194,5 +285,21 @@ impl Render for PantallaHoy {
                     .child(div().w(px(16.0)).flex_none())
                     .child(lateral::columna(&vista, cx)),
             )
+            .children(menus::abierto(&vista, cx))
+            .children(dialogos::dialogo(&vista, cx))
+            .children(self.aviso.as_ref().map(|a| {
+                Aviso::new(a.texto.clone()).accion("Deshacer", accion(cx, |p, cx| p.deshacer(cx)))
+            }))
+    }
+}
+
+/// Acción de un componente (menú, diálogo, aviso) que actúa sobre la pantalla.
+fn accion(
+    cx: &Context<PantallaHoy>,
+    f: impl Fn(&mut PantallaHoy, &mut Context<PantallaHoy>) + 'static,
+) -> impl Fn(&mut Window, &mut gpui_kit::App) + 'static {
+    let pantalla = cx.weak_entity();
+    move |_, cx| {
+        let _ = pantalla.update(cx, |p, cx| f(p, cx));
     }
 }

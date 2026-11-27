@@ -65,11 +65,25 @@ pub struct Tema {
     /// Botones tonales (`secondaryContainer` y `onSecondaryContainer`).
     pub m3_tonal: Rgba,
     pub m3_sobre_tonal: Rgba,
-    /// Fondo de menús emergentes (`surfaceContainer`).
+    /// Fondo de menús emergentes (`surfaceContainer`) y su texto (`onSurface`).
     pub m3_menu: Rgba,
+    pub m3_sobre_menu: Rgba,
+    /// Fondo de diálogos (`surfaceContainerHigh`).
+    pub m3_dialogo: Rgba,
+    /// Texto de botones rellenos (`onPrimary`).
+    pub m3_sobre_primario: Rgba,
+    /// `inverseSurface`, `onInverseSurface` e `inversePrimary` (avisos).
+    pub m3_inverso: Rgba,
+    pub m3_sobre_inverso: Rgba,
+    pub m3_primario_inverso: Rgba,
 }
 
 impl Tema {
+    /// `hoverColor` de `ThemeData`: blanco o negro al 4 %.
+    pub fn velo_raton(&self) -> Rgba {
+        con_alfa(if self.oscuro { argb(0xFFFF_FFFF) } else { argb(0xFF00_0000) }, 0.04)
+    }
+
     pub fn oscuro() -> Self {
         Self {
             oscuro: true,
@@ -95,7 +109,13 @@ impl Tema {
             m3_icono: argb(0xFFFF_FFFF),
             m3_tonal: argb(0xFF3F_4A34),
             m3_sobre_tonal: argb(0xFFDA_E7C9),
-            m3_menu: argb(0xFF1F_201C),
+            m3_menu: argb(0xFF1E_211A),
+            m3_sobre_menu: argb(0xFFE2_E3D9),
+            m3_dialogo: argb(0xFF28_2B24),
+            m3_sobre_primario: argb(0xFF1C_3703),
+            m3_inverso: argb(0xFFE2_E3D9),
+            m3_sobre_inverso: argb(0xFF2F_312A),
+            m3_primario_inverso: argb(0xFF48_672E),
         }
     }
 
@@ -124,7 +144,13 @@ impl Tema {
             m3_icono: argb(0xDD00_0000),
             m3_tonal: argb(0xFFDA_E7C9),
             m3_sobre_tonal: argb(0xFF14_1E0C),
-            m3_menu: argb(0xFFEF_EEE7),
+            m3_menu: argb(0xFFED_EFE4),
+            m3_sobre_menu: argb(0xFF1A_1D16),
+            m3_dialogo: argb(0xFFE7_E9DE),
+            m3_sobre_primario: argb(0xFFFF_FFFF),
+            m3_inverso: argb(0xFF2F_312A),
+            m3_sobre_inverso: argb(0xFFF1_F1E7),
+            m3_primario_inverso: argb(0xFFAE_D18C),
         }
     }
 
