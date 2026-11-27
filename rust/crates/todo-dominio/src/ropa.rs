@@ -50,7 +50,7 @@ impl Clima {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Prenda {
     pub id: String,
     #[serde(rename = "name", default)]
@@ -100,11 +100,15 @@ impl Prenda {
 
     /// Ruta relativa de la imagen pequeña (o la grande si no hay).
     pub fn ruta_miniatura(&self) -> &str {
-        if self.miniatura.is_empty() { &self.imagen } else { &self.miniatura }
+        if self.miniatura.is_empty() {
+            &self.imagen
+        } else {
+            &self.miniatura
+        }
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Conjunto {
     pub id: String,
     #[serde(rename = "name", default)]

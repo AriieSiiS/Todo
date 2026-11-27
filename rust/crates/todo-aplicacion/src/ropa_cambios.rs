@@ -41,6 +41,11 @@ fn limpiar_etiquetas(etiquetas: &[String]) -> Vec<String> {
 }
 
 /// «a, b, c» → etiquetas (`_splitTags`).
+/// Id para una prenda nueva.
+pub fn nuevo_id_prenda() -> String {
+    nuevo_id("wardrobe-item")
+}
+
 pub fn separar_etiquetas(texto: &str) -> Vec<String> {
     texto.split(',').map(str::trim).filter(|e| !e.is_empty()).map(str::to_owned).collect()
 }
@@ -75,12 +80,13 @@ impl Espacio {
         self.con_prenda(id, |p| p.lavado = estado);
     }
 
-    /// Crea o actualiza una prenda; devuelve su id. Las rutas de imagen que
+    /// Crea o actualiza una prenda (una nueva puede traer ya su id, el de
+    /// `nuevo_id_prenda`, para nombrar su imagen); devuelve su id. Las rutas de imagen que
     /// deja de usar quedan en el segundo valor para borrarlas.
     pub fn guardar_prenda(&mut self, existente: Option<&str>, d: &DatosPrenda) -> (String, Vec<String>) {
         let ahora = self.ahora_iso();
         let previa = existente.and_then(|id| self.prenda(id)).cloned();
-        let id = previa.as_ref().map_or_else(|| nuevo_id("wardrobe-item"), |p| p.id.clone());
+        let id = previa.as_ref().map(|p| p.id.clone()).or_else(|| existente.map(str::to_owned)).unwrap_or_else(nuevo_id_prenda);
         let mut extra = previa.as_ref().map(|p| p.extra.clone()).unwrap_or_default();
         extra.entry("createdAt").or_insert_with(|| ahora.clone());
         extra.insert("updatedAt".into(), ahora);

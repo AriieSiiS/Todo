@@ -5,6 +5,7 @@ mod categorias;
 mod hoy;
 mod pendiente;
 mod proyectos;
+mod ropa;
 
 use gpui_kit::{AnyElement, AnyView, AppContext, Context, Entity, IntoElement, Window};
 use todo_dominio::enumerados::Seccion;
@@ -32,6 +33,7 @@ impl Pantallas {
             Seccion::Categorias => Some(cx.new(|cx| categorias::PantallaCategorias::new(datos, window, cx)).into()),
             Seccion::Proyectos => Some(cx.new(|cx| proyectos::PantallaProyectos::new(datos, cx)).into()),
             Seccion::Calendario => Some(cx.new(|cx| calendario::PantallaCalendario::new(datos, cx)).into()),
+            Seccion::Ropa => Some(cx.new(|cx| ropa::PantallaRopa::new(datos, window, cx)).into()),
             _ => None,
         };
         self.actual = vista.clone().map(|v| (seccion, v));

@@ -140,6 +140,16 @@ impl Texto {
         Self::new(contenido, color).familia(fuentes::SANS).tam(26.0).peso(700).alto(36.0 / 28.0).espaciado(0.0)
     }
 
+    /// `headlineSmall` de Material: 24 px, peso 400, altura 32/24.
+    pub fn titular_pequeno(contenido: impl Into<SharedString>, color: Rgba) -> Self {
+        Self::new(contenido, color).familia(fuentes::SANS).tam(24.0).peso(400).alto(32.0 / 24.0).espaciado(0.0)
+    }
+
+    /// `titleLarge` de Material: 22 px, peso 400, altura 28/22.
+    pub fn titulo_grande(contenido: impl Into<SharedString>, color: Rgba) -> Self {
+        Self::new(contenido, color).familia(fuentes::SANS).tam(22.0).peso(400).alto(28.0 / 22.0).espaciado(0.0)
+    }
+
     /// `displaySmall`: Cormorant Garamond 48, altura 0,95.
     pub fn titulo_pagina(contenido: impl Into<SharedString>, color: Rgba) -> Self {
         Self::new(contenido, color).familia(fuentes::SERIF_TITULAR).tam(48.0).peso(700).alto(0.95).espaciado(0.0)

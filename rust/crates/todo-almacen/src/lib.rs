@@ -5,11 +5,13 @@
 //! - `candado`: candado de escritor compatible con `todo_state.json.lock`.
 //! - `escritor`: hilo único que serializa todos los guardados.
 //! - `comparar`: comparación de JSON para la prueba de ida y vuelta.
+//! - `ropa_imagenes`: imágenes de las prendas y de los conjuntos.
 
 pub mod archivo;
 pub mod candado;
 pub mod comparar;
 pub mod escritor;
+pub mod ropa_imagenes;
 pub mod rutas;
 
 use std::path::PathBuf;

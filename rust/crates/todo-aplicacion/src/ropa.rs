@@ -43,6 +43,15 @@ impl FiltroArmario {
     }
 }
 
+/// Filtros del selector de «Nuevo conjunto» (`_WardrobeOutfitSelector`).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct FiltroSelector {
+    pub consulta: String,
+    pub categoria: Option<String>,
+    pub solo_elegidas: bool,
+    pub favoritas: bool,
+}
+
 /// Lugar de una prenda en el dibujo de un conjunto (`_OutfitVisualRole`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Rol {
@@ -140,7 +149,11 @@ impl Espacio {
         let oculta = |id: &str| ocultas.is_some_and(|l| l.iter().any(|v| v.as_str() == Some(id)));
         let todas = ["wardrobe", "outfits", "planner", "laundry", "packing", "stats"];
         let visibles: Vec<&'static str> = todas.into_iter().filter(|id| !oculta(id)).collect();
-        if visibles.is_empty() { vec!["wardrobe"] } else { visibles }
+        if visibles.is_empty() {
+            vec!["wardrobe"]
+        } else {
+            visibles
+        }
     }
 
     /// Prendas que muestra el Armario con sus filtros.
@@ -153,6 +166,35 @@ impl Espacio {
             .collect();
         ordenar(&mut lista);
         lista
+    }
+
+    /// Prendas del selector de «Nuevo conjunto», en el orden del armario.
+    pub fn prendas_selector(&self, f: &FiltroSelector, elegidas: &[String]) -> Vec<&Prenda> {
+        let consulta = normalizar(f.consulta.trim());
+        let mut lista: Vec<&Prenda> = self
+            .prendas_activas()
+            .filter(|p| f.categoria.as_ref().is_none_or(|c| *c == p.categoria))
+            .filter(|p| !f.solo_elegidas || elegidas.contains(&p.id))
+            .filter(|p| !f.favoritas || p.favorita)
+            .filter(|p| coincide(p, &consulta))
+            .collect();
+        ordenar(&mut lista);
+        lista
+    }
+
+    /// «Editar conjunto»: prendas que se pueden añadir (sin ordenar, como en Flutter).
+    pub fn prendas_para_anadir(&self, consulta: &str, categoria: Option<&str>, elegidas: &[String]) -> Vec<&Prenda> {
+        let consulta = normalizar(consulta.trim());
+        self.prendas_activas()
+            .filter(|p| !elegidas.contains(&p.id))
+            .filter(|p| categoria.is_none_or(|c| c == p.categoria))
+            .filter(|p| coincide(p, &consulta))
+            .collect()
+    }
+
+    /// Categorías del editor de un conjunto: las de las prendas activas o elegidas.
+    pub fn categorias_editor_conjunto(&self, elegidas: &[String]) -> Vec<String> {
+        categorias_de(self.estado.prendas.iter().filter(|p| !p.archivada || elegidas.contains(&p.id)))
     }
 
     /// Prendas de un conjunto que siguen existiendo.

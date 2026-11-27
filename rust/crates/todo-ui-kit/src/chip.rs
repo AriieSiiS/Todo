@@ -4,7 +4,7 @@
 //! relleno, 8 a cada lado de la etiqueta y 18 para el icono. El borde de
 //! Flutter no ocupa sitio, así que aquí va como capa encima.
 
-use gpui_kit::{div, prelude::*, px, AnyElement, Div, ElementId, Rgba, SharedString, Stateful};
+use gpui_kit::{div, prelude::*, px, AnyElement, App, ClickEvent, Div, ElementId, Rgba, SharedString, Stateful, Window};
 
 use crate::icono::Icono;
 use crate::superficie::borde_de_color;
@@ -114,4 +114,33 @@ pub fn etiqueta(texto: &str, fondo: Rgba, tinta: Rgba, icono: Option<char>) -> D
         .bg(fondo)
         .when_some(icono, |d, icono| d.child(Icono::new(icono, tinta).tam(14.0)).child(div().w(px(5.0))))
         .child(Texto::new(SharedString::from(texto.to_owned()), tinta).tam(13.0).peso(600))
+}
+
+/// `Chip` sin acción (p. ej. las etiquetas de una prenda): borde fino y radio 8.
+pub fn simple(id: impl Into<SharedString>, texto: impl Into<SharedString>, tema: &Tema) -> Stateful<Div> {
+    chip(id, None, texto, Aspecto { fondo: None, borde: Some(tema.m3_divisor), tinta: tema.m3_variante, peso: 500, radio: 8.0 }).cursor_default()
+}
+
+/// `InputChip` con la cruz de quitar (`Icons.clear`, el mismo dibujo que `close`).
+pub fn borrable(
+    id: impl Into<SharedString>,
+    texto: impl Into<SharedString>,
+    tema: &Tema,
+    al_borrar: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    let id: SharedString = id.into();
+    let cruz = div()
+        .id(ElementId::Name(format!("{id}-quitar").into()))
+        .size(px(18.0))
+        .mr(px(8.0))
+        .flex()
+        .items_center()
+        .justify_center()
+        .cursor_pointer()
+        .child(Icono::new(iconos::CLOSE, tema.m3_variante).tam(18.0))
+        .on_click(al_borrar);
+    chip(id, None, texto, Aspecto { fondo: None, borde: Some(tema.m3_divisor), tinta: tema.m3_variante, peso: 400, radio: 8.0 })
+        .cursor_default()
+        .pr(px(0.0))
+        .child(cruz)
 }

@@ -24,6 +24,7 @@ pub mod menu;
 pub mod pagina;
 pub mod panel;
 pub mod pastilla;
+pub mod pestanas;
 pub mod segmentado;
 pub mod selector_fecha;
 pub mod selector_hora;

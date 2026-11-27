@@ -107,3 +107,43 @@ impl RenderOnce for Dialogo {
 pub fn texto(contenido: impl Into<SharedString>, tema: &Tema) -> Texto {
     Texto::cuerpo(contenido, tema.texto_fuerte)
 }
+
+/// `Dialog` de Material sin título ni botones: el que lo usa pone el panel
+/// entero. Radio 28, fondo del diálogo, centrado con márgenes de 40 y 24.
+/// Pulsar fuera lo cierra.
+pub fn libre(
+    id: impl Into<SharedString>,
+    (ancho, alto): (f32, f32),
+    contenido: impl IntoElement,
+    cerrar: Accion,
+    prioridad: usize,
+    window: &Window,
+    cx: &App,
+) -> AnyElement {
+    let tema = Tema::actual(cx);
+    let ventana = window.viewport_size();
+    let ancho = ancho.min(f32::from(ventana.width) - 80.0).max(0.0);
+    let alto = alto.min(f32::from(ventana.height) - 48.0).max(0.0);
+    let panel = div()
+        .id(id.into())
+        .w(px(ancho))
+        .h(px(alto))
+        .bg(tema.m3_dialogo)
+        .rounded(px(28.0))
+        .overflow_hidden()
+        .occlude()
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .child(contenido);
+    let barrera = div()
+        .id("barrera-dialogo-libre")
+        .w(ventana.width)
+        .h(ventana.height)
+        .bg(con_alfa(argb(0xFF00_0000), VELO))
+        .occlude()
+        .flex()
+        .items_center()
+        .justify_center()
+        .on_mouse_down(MouseButton::Left, move |_, w, cx| cerrar(w, cx))
+        .child(panel);
+    deferred(anchored().position(point(px(0.0), px(0.0))).child(barrera)).with_priority(prioridad).into_any_element()
+}
