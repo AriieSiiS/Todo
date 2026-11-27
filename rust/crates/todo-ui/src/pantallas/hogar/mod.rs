@@ -4,6 +4,7 @@
 //! - `ficha`: la ficha de un artículo, con su menú «Archivar».
 //! - `editor`: «Añadir compra» y «Editar artículo».
 //! - `qr`: la pestaña de códigos QR, el QR con flores y su ampliación.
+//! - `gemelo`: la pestaña del gemelo 3D (un WebView con el visor web).
 //! - `imagen`: dónde están las imágenes y cómo se pintan.
 //!
 //! Los archivos de Flutter se leen de `Documents\Todo\household` sin
@@ -12,6 +13,7 @@
 
 mod editor;
 mod ficha;
+mod gemelo;
 mod imagen;
 mod inventario;
 mod qr;
@@ -29,6 +31,7 @@ use todo_ui_kit::{boton, iconos as i, pagina, pestanas, Tema};
 use crate::datos::Datos;
 use crate::editores::Cerrar;
 use editor::EditorObjeto;
+use gemelo::Gemelo;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Pestana {
@@ -80,6 +83,8 @@ pub struct PantallaHogar {
     qr: Option<String>,
     editor: Option<Entity<EditorObjeto>>,
     aviso: Option<(String, u32)>,
+    /// Solo existe mientras se ve su pestaña (al salir se cierra el visor).
+    gemelo: Option<Entity<Gemelo>>,
 }
 
 impl PantallaHogar {
@@ -107,6 +112,7 @@ impl PantallaHogar {
             qr: None,
             editor: None,
             aviso: None,
+            gemelo: None,
         }
     }
 
@@ -180,10 +186,19 @@ impl Render for PantallaHogar {
         if !pestanas.contains(&self.pestana) {
             self.pestana = pestanas.first().copied().unwrap_or(Pestana::Inventario);
         }
+        if self.pestana != Pestana::Gemelo {
+            self.gemelo = None;
+        }
         let cuerpo = match self.pestana {
             Pestana::Inventario => inventario::vista(self, &tema, window, cx),
             Pestana::Qr => qr::vista(self, &tema, window, cx),
-            Pestana::Compras | Pestana::Gemelo => pendiente(self.pestana, &tema).into_any_element(),
+            Pestana::Gemelo => {
+                let gemelo = self.gemelo.get_or_insert_with(|| cx.new(Gemelo::new)).clone();
+                let encima = self.editor.is_some() || self.ficha.is_some() || self.qr.is_some();
+                gemelo.update(cx, |g, _| g.ocultar(encima));
+                gemelo.into_any_element()
+            }
+            Pestana::Compras => pendiente(self.pestana, &tema).into_any_element(),
         };
         div()
             .size_full()

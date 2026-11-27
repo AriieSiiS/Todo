@@ -9,7 +9,7 @@
 //! Las imágenes de Flutter se leen de `Documents\Todo\miniatures` sin
 //! tocarlas; las nuevas se guardan en `Documents\Todo-rust\miniatures`.
 
-mod comun;
+pub(super) mod comun;
 mod dialogos;
 mod editor;
 mod ficha;
