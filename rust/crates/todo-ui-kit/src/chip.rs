@@ -92,6 +92,43 @@ pub fn accion(id: impl Into<SharedString>, texto: impl Into<SharedString>, icono
     chip(id, Some(icono), texto, Aspecto { fondo: None, borde: Some(tema.m3_divisor), tinta: tema.m3_variante, peso: 500, radio: 8.0 })
 }
 
+/// `FilterChip` de una categoría (`avatar: Icon(category.icon, size: 17)`):
+/// elegido, fondo del color al 22 % y la marca en su color.
+pub fn filtro_de_color(id: impl Into<SharedString>, texto: impl Into<SharedString>, (icono, color): (char, Rgba), elegido: bool, tema: &Tema) -> Stateful<Div> {
+    let tinta = if elegido { tema.m3_sobre_tonal } else { tema.m3_variante };
+    let simbolo = avatar(Icono::new(icono, if elegido { tinta } else { tema.m3_primario }).tam(17.0)).relative();
+    let simbolo = simbolo.when(elegido, |d| {
+        d.child(div().absolute().top_0().left_0().size_full().flex().items_center().justify_center().child(Icono::new(iconos::CHECK_ROUNDED, color).tam(14.0)))
+    });
+    let (fondo, borde) = if elegido { (Some(con_alfa(color, 0.22)), None) } else { (None, Some(tema.m3_divisor)) };
+    chip(id, Some(simbolo.into_any_element()), texto, Aspecto { fondo, borde, tinta, peso: 500, radio: 8.0 })
+}
+
+/// `InputChip` de una categoría con su icono y la cruz: fondo del color al
+/// 16 % y borde al 38 %.
+pub fn entrada_de_color(
+    id: impl Into<SharedString>,
+    texto: impl Into<SharedString>,
+    (icono, color): (char, Rgba),
+    tema: &Tema,
+    al_borrar: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    let id: SharedString = id.into();
+    let cruz = div()
+        .id(ElementId::Name(format!("{id}-quitar").into()))
+        .size(px(18.0))
+        .mr(px(8.0))
+        .flex()
+        .items_center()
+        .justify_center()
+        .cursor_pointer()
+        .child(Icono::new(iconos::CLOSE, tema.m3_variante).tam(18.0))
+        .on_click(al_borrar);
+    let simbolo = avatar(Icono::new(icono, tema.m3_variante).tam(16.0)).into_any_element();
+    let aspecto = Aspecto { fondo: Some(con_alfa(color, 0.16)), borde: Some(con_alfa(color, 0.38)), tinta: tema.m3_variante, peso: 500, radio: 8.0 };
+    chip(id, Some(simbolo), texto, aspecto).cursor_default().pr(px(0.0)).child(cruz)
+}
+
 /// Chip de categoría del editor: redondo, teñido con su color.
 pub fn de_color(id: impl Into<SharedString>, texto: impl Into<SharedString>, color: Rgba, elegido: bool, tema: &Tema) -> Stateful<Div> {
     let fondo = con_alfa(color, if elegido { 0.16 } else { 0.08 });

@@ -5,6 +5,7 @@
 //! para que la app en Rust se vea igual.
 
 pub mod aviso;
+pub mod bloques;
 pub mod borde;
 pub mod boton;
 pub mod campo;

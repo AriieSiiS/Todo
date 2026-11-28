@@ -13,7 +13,7 @@ impl Campo {
         let forma = self.forma.as_ref()?;
         let fila = forma.linea_de(rango.start);
         let linea = forma.lineas.get(fila)?;
-        let arriba = f32::from(limites.top()) + forma.alto_linea * fila as f32 - self.desplazamiento.1;
+        let arriba = f32::from(limites.top()) + forma.alto_linea * fila as f32 - self.desplazamiento.1 - self.ajuste_y;
         let izquierda = f32::from(limites.left()) - self.desplazamiento.0;
         let fin = if rango.end <= linea.fin { linea.x_de(rango.end) } else { linea.ancho };
         Some(Bounds::from_corners(point(px(izquierda + linea.x_de(rango.start)), px(arriba)), point(px(izquierda + fin), px(arriba + forma.alto_linea))))
@@ -67,7 +67,9 @@ impl EntityInputHandler for Campo {
         cx: &mut Context<Self>,
     ) {
         let rango = rango.map(|r| e::rango_desde_utf16(&self.texto, &r)).or_else(|| self.marcado.clone()).unwrap_or_else(|| self.seleccion.clone());
+        let formato = super::marcas::formato_en(&self.tramos, rango.start);
         self.texto.replace_range(rango.clone(), nuevo);
+        self.ajustar_tramos(rango.clone(), nuevo.len(), &formato);
         self.marcado = (!nuevo.is_empty()).then(|| rango.start..rango.start + nuevo.len());
         let inicio16 = e::a_utf16(&self.texto, rango.start);
         let largo16 = nuevo.encode_utf16().count();
@@ -94,7 +96,7 @@ impl EntityInputHandler for Campo {
     fn character_index_for_point(&mut self, punto: Point<Pixels>, _: &mut Window, _: &mut Context<Self>) -> Option<usize> {
         let (forma, limites) = (self.forma.as_ref()?, self.limites?);
         let x = f32::from(punto.x - limites.left()) + self.desplazamiento.0;
-        let y = f32::from(punto.y - limites.top()) + self.desplazamiento.1;
+        let y = f32::from(punto.y - limites.top()) + self.desplazamiento.1 + self.ajuste_y;
         Some(e::a_utf16(&self.texto, forma.indice_en(x, y)))
     }
 }

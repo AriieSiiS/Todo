@@ -27,6 +27,9 @@ pub trait ConLista: Sized + 'static {
     fn lista(&mut self) -> &mut ListaOrdenable;
     /// `onReorder`: `hasta` cuenta la entrada aún en su sitio.
     fn ordenar(&mut self, desde: usize, hasta: usize, cx: &mut Context<Self>);
+    /// Con varias listas (p. ej. «Fijadas» y «Todas»), la que se arrastra
+    /// pasa a ser la que devuelve `lista`.
+    fn elegir_lista(&mut self, _cual: usize) {}
 }
 
 fn progreso(inicio: Instant, ahora: Instant) -> f32 {
@@ -281,9 +284,18 @@ impl ListaOrdenable {
 
 /// Asa de una entrada: al pulsarla se prepara el arrastre.
 pub fn asa<P: ConLista>(indice: usize, contenido: impl IntoElement, cx: &Context<P>) -> impl IntoElement {
+    asa_de(0, indice, contenido, cx)
+}
+
+/// Asa de una entrada de la lista `cual` (ver `ConLista::elegir_lista`).
+pub fn asa_de<P: ConLista>(cual: usize, indice: usize, contenido: impl IntoElement, cx: &Context<P>) -> impl IntoElement {
     div().cursor(CursorStyle::OpenHand).child(contenido).on_mouse_down(
         MouseButton::Left,
         cx.listener(move |p: &mut P, e: &MouseDownEvent, _, cx| {
+            if p.lista().arrastre.is_some() {
+                return;
+            }
+            p.elegir_lista(cual);
             let lista = p.lista();
             if lista.arrastre.is_some() || indice >= lista.medidas.len() {
                 return;

@@ -6,6 +6,8 @@ use todo_ui_kit::superficie::borde_de_color;
 use todo_ui_kit::Tema;
 
 use crate::datos::Datos;
+use crate::editores::nota::{EditorNota, Forma};
+use crate::editores::Cerrar;
 use crate::pantallas::Pantallas;
 use crate::shell::barra_lateral::BarraLateral;
 
@@ -16,13 +18,15 @@ pub struct Raiz {
     /// Foco de reserva: si nada lo tiene, lo tiene la raíz y las teclas
     /// globales (F11, Esc) siguen llegando.
     foco: FocusHandle,
+    /// «Nueva nota» de Ctrl+Mayús+N (`_captureQuickNote`).
+    nota_rapida: Option<Entity<EditorNota>>,
 }
 
 impl Raiz {
     pub fn new(datos: Entity<Datos>, cx: &mut Context<Self>) -> Self {
         cx.observe(&datos, |_, _, cx| cx.notify()).detach();
         let barra = cx.new(|cx| BarraLateral::new(datos.clone(), cx));
-        Self { datos, pantallas: Pantallas::default(), barra, foco: cx.focus_handle() }
+        Self { datos, pantallas: Pantallas::default(), barra, foco: cx.focus_handle(), nota_rapida: None }
     }
 }
 
@@ -41,7 +45,14 @@ impl Render for Raiz {
         let pagina = self.pantallas.vista(seccion, &self.datos, window, cx);
         div()
             .track_focus(&self.foco)
-            .on_key_down(|ev: &KeyDownEvent, window, cx| teclas_globales(ev, window, cx))
+            .on_key_down(cx.listener(|r, ev: &KeyDownEvent, window, cx| {
+                let k = &ev.keystroke;
+                if k.key == "n" && k.modifiers.control && k.modifiers.shift {
+                    r.nota_rapida(window, cx);
+                } else {
+                    teclas_globales(ev, window, cx);
+                }
+            }))
             .size_full()
             .flex()
             .flex_row()
@@ -60,6 +71,24 @@ impl Render for Raiz {
                         .child(pagina),
                 ),
             )
+            .children(self.nota_rapida.clone())
+    }
+}
+
+impl Raiz {
+    /// Una sola a la vez, como `_quickCaptureOpen`.
+    fn nota_rapida(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.nota_rapida.is_some() {
+            return;
+        }
+        let editor = cx.new(|cx| EditorNota::new(self.datos.clone(), None, Forma::Dialogo, window, cx));
+        cx.subscribe(&editor, |r, _, _: &Cerrar, cx| {
+            r.nota_rapida = None;
+            cx.notify();
+        })
+        .detach();
+        self.nota_rapida = Some(editor);
+        cx.notify();
     }
 }
 

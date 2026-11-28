@@ -7,9 +7,10 @@ mod completadas;
 mod hogar;
 mod hoy;
 mod miniaturas;
+mod notas;
 mod pendiente;
 mod proyectos;
-mod ropa;
+pub(crate) mod ropa;
 
 use gpui_kit::{AnyElement, AnyView, AppContext, Context, Entity, IntoElement, Window};
 use todo_dominio::enumerados::Seccion;
@@ -41,6 +42,7 @@ impl Pantallas {
             Seccion::Hogar => Some(cx.new(|cx| hogar::PantallaHogar::new(datos, window, cx)).into()),
             Seccion::Ropa => Some(cx.new(|cx| ropa::PantallaRopa::new(datos, window, cx)).into()),
             Seccion::Ajustes => Some(cx.new(|cx| ajustes::PantallaAjustes::new(datos, cx)).into()),
+            Seccion::Notas => Some(cx.new(|cx| notas::PantallaNotas::new(datos, window, cx)).into()),
             Seccion::Completadas => Some(cx.new(|cx| completadas::PantallaCompletadas::new(datos, cx)).into()),
             _ => None,
         };

@@ -1,12 +1,13 @@
 //! Elemento que dibuja el campo: selección, letras, pista y cursor.
 
 use gpui_kit::{
-    fill, point, px, relative, size, App, AvailableSpace, Bounds, ContentMask, Element, ElementId, ElementInputHandler, Entity, GlobalElementId, Hsla,
+    fill, point, px, relative, size, App, AvailableSpace, Bounds, ContentMask, Element, ElementId, ElementInputHandler, Entity, GlobalElementId,
     InspectorElementId, LayoutId, Pixels, Rgba, Size, Style, Window,
 };
 
 use super::forma::{self, Forma};
-use super::Campo;
+use super::marcas::{Tramo, CODIGO, SUBRAYADO, TACHADO};
+use super::{Campo, Estilo};
 
 pub struct ElementoCampo {
     campo: Entity<Campo>,
@@ -24,20 +25,30 @@ struct Datos {
     texto: String,
     pista: String,
     estilo: super::Estilo,
+    tramos: Vec<Tramo>,
     min: usize,
     max: Option<usize>,
+    recorte: bool,
 }
 
 impl Datos {
     fn de(campo: &Campo, window: &Window) -> Self {
         let pista = campo.pista_visible(window).to_string();
-        Self { texto: campo.texto.clone(), pista, estilo: campo.estilo, min: campo.min_lineas, max: campo.max_lineas }
+        Self {
+            texto: campo.texto.clone(),
+            pista,
+            estilo: campo.estilo,
+            tramos: campo.tramos.clone(),
+            min: campo.min_lineas,
+            max: campo.max_lineas,
+            recorte: campo.recorte,
+        }
     }
 
     fn medir(&self, ancho: f32, window: &mut Window) -> (Forma, Option<Forma>) {
         let corte = (self.max != Some(1)).then_some(ancho);
-        let forma = forma::medir(&self.texto, &self.estilo, corte, window);
-        let pista = (self.texto.is_empty() && !self.pista.is_empty()).then(|| forma::medir(&self.pista, &self.estilo, corte, window));
+        let forma = forma::medir(&self.texto, &self.estilo, &self.tramos, corte, window);
+        let pista = (self.texto.is_empty() && !self.pista.is_empty()).then(|| forma::medir(&self.pista, &self.estilo, &[], corte, window));
         (forma, pista)
     }
 
@@ -45,6 +56,15 @@ impl Datos {
     fn filas(&self, forma: &Forma, pista: Option<&Forma>) -> usize {
         let n = pista.map_or(forma.lineas.len(), |p| p.lineas.len().max(forma.lineas.len()));
         n.max(self.min).min(self.max.unwrap_or(usize::MAX))
+    }
+
+    /// Interlineado que se quita arriba y abajo con `recorte`.
+    fn recorte(&self, forma: &Forma) -> f32 {
+        if self.recorte {
+            (forma.alto_linea - forma.natural).max(0.0)
+        } else {
+            0.0
+        }
     }
 }
 
@@ -76,7 +96,7 @@ impl Element for ElementoCampo {
             });
             let (forma, pista) = datos.medir(ancho, window);
             let filas = datos.filas(&forma, pista.as_ref());
-            Size { width: px(ancho), height: px(forma.alto_linea * filas as f32) }
+            Size { width: px(ancho), height: px(forma.alto_linea * filas as f32 - datos.recorte(&forma)) }
         });
         (id, ())
     }
@@ -94,8 +114,10 @@ impl Element for ElementoCampo {
         let ancho = f32::from(limites.size.width);
         let (forma, pista) = datos.medir(ancho, window);
         let alto = f32::from(limites.size.height);
+        let ajuste = datos.recorte(&forma) / 2.0;
         self.campo.update(cx, |c, _| {
-            c.desplazamiento = desplazamiento(c, &forma, ancho, alto);
+            c.ajuste_y = ajuste;
+            c.desplazamiento = desplazamiento(c, &forma, ancho, alto + ajuste * 2.0);
             c.forma = Some(forma.clone());
             c.limites = Some(limites);
         });
@@ -116,7 +138,7 @@ impl Element for ElementoCampo {
         let foco = campo.foco.clone();
         let enfocado = foco.is_focused(window);
         let (dx, dy) = campo.desplazamiento;
-        let origen = (f32::from(limites.left()) - dx, f32::from(limites.top()) - dy);
+        let origen = (f32::from(limites.left()) - dx, f32::from(limites.top()) - dy - campo.ajuste_y);
         let seleccion = campo.seleccion.clone();
         let marcado = campo.marcado.clone();
         let cursor = campo.cursor();
@@ -129,8 +151,8 @@ impl Element for ElementoCampo {
                 pintar_rango(forma, &seleccion, origen, estilo.seleccion, forma.alto_linea, window);
             }
             match &pintura.pista {
-                Some(pista) => pintar_letras(pista, origen, estilo.pista, estilo.tam, window),
-                None => pintar_letras(forma, origen, estilo.color, estilo.tam, window),
+                Some(pista) => pintar_letras(pista, origen, &Estilo { color: estilo.pista, tachado: false, ..estilo }, window),
+                None => pintar_letras(forma, origen, &estilo, window),
             }
             if let Some(marcado) = marcado {
                 pintar_rango(forma, &marcado, (origen.0, origen.1 + forma.alto_linea - 2.0), estilo.color, 1.0, window);
@@ -164,14 +186,49 @@ fn desplazamiento(c: &Campo, forma: &Forma, ancho: f32, alto: f32) -> (f32, f32)
     (dx, dy)
 }
 
-fn pintar_letras(forma: &Forma, origen: (f32, f32), color: Rgba, tam: f32, window: &mut Window) {
-    let color: Hsla = color.into();
+fn pintar_letras(forma: &Forma, origen: (f32, f32), estilo: &Estilo, window: &mut Window) {
     for (fila, linea) in forma.lineas.iter().enumerate() {
-        let base = origen.1 + forma.alto_linea * fila as f32 + forma.ascenso;
-        for l in &linea.letras {
+        let arriba = origen.1 + forma.alto_linea * fila as f32;
+        let base = arriba + forma.ascenso;
+        for (n, l) in linea.letras.iter().enumerate() {
+            let ancho = linea.letras.get(n + 1).map_or(linea.ancho, |s| s.x) - l.x;
+            let color = color_letra(l, estilo);
+            if l.bits & CODIGO != 0 {
+                let caja = Bounds {
+                    origin: point(px(origen.0 + l.x), px(base - forma.ascenso + (forma.alto_linea - forma.natural) / 2.0)),
+                    size: size(px(ancho), px(forma.natural)),
+                };
+                window.paint_quad(fill(caja, estilo.fondo_codigo));
+            }
             let punto = point(px(origen.0 + l.x), px(base));
-            let _ = if l.emoji { window.paint_emoji(punto, l.fuente, l.id, px(tam)) } else { window.paint_glyph(punto, l.fuente, l.id, px(tam), color) };
+            let _ = if l.emoji {
+                window.paint_emoji(punto, l.fuente, l.id, px(estilo.tam))
+            } else {
+                window.paint_glyph(punto, l.fuente, l.id, px(estilo.tam), color.into())
+            };
+            pintar_rayas(l, (origen.0 + l.x, base, ancho), color, estilo, window);
         }
+    }
+}
+
+fn color_letra(l: &forma::Letra, estilo: &Estilo) -> Rgba {
+    if l.enlace {
+        estilo.enlace
+    } else if l.bits & CODIGO != 0 {
+        estilo.codigo
+    } else {
+        estilo.color
+    }
+}
+
+/// Subrayado (y enlaces) y tachado de una letra.
+fn pintar_rayas(l: &forma::Letra, (x, base, ancho): (f32, f32, f32), color: Rgba, estilo: &Estilo, window: &mut Window) {
+    let grosor = (estilo.tam / 16.0).max(1.0);
+    if l.enlace || l.bits & SUBRAYADO != 0 {
+        window.paint_quad(fill(Bounds { origin: point(px(x), px(base + grosor * 2.0)), size: size(px(ancho), px(grosor)) }, color));
+    }
+    if estilo.tachado || l.bits & TACHADO != 0 {
+        window.paint_quad(fill(Bounds { origin: point(px(x), px(base - estilo.tam * 0.3)), size: size(px(ancho), px(grosor)) }, color));
     }
 }
 

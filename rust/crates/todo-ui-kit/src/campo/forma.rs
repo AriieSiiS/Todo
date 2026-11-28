@@ -1,11 +1,12 @@
 //! Maquetación del texto de un campo: líneas, posición de cada letra y
 //! paso de coordenadas a índices (para el ratón y el cursor).
 
-use gpui_kit::{px, FontId, FontWeight, GlyphId, Hsla, TextRun, Window};
+use gpui_kit::{px, FontId, FontStyle, FontWeight, GlyphId, Hsla, TextRun, Window};
 
 use crate::fuentes;
 use crate::texto::maquetar::{self, Glifo};
 
+use super::marcas::{Tramo, CURSIVA, NEGRITA};
 use super::Estilo;
 
 #[derive(Clone, Copy, Debug)]
@@ -17,6 +18,9 @@ pub struct Letra {
     pub indice: usize,
     /// Posición dentro de la línea.
     pub x: f32,
+    /// Marcas de formato (`marcas::NEGRITA`…) y si es parte de un enlace.
+    pub bits: u8,
+    pub enlace: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -34,6 +38,8 @@ pub struct Forma {
     pub alto_linea: f32,
     /// De lo alto de la línea a la línea base.
     pub ascenso: f32,
+    /// Alto propio de la letra (ascenso más descenso), sin interlineado.
+    pub natural: f32,
 }
 
 impl Linea {
@@ -79,25 +85,26 @@ impl Forma {
 }
 
 /// Mide `texto` con `estilo` y lo corta a `ancho` (sin ancho, sin cortes).
-pub fn medir(texto: &str, estilo: &Estilo, ancho: Option<f32>, window: &mut Window) -> Forma {
-    let mut fuente = fuentes::fuente(estilo.familia);
-    fuente.weight = FontWeight(f32::from(estilo.peso));
+/// `tramos` da la negrita y la cursiva de cada trozo.
+pub fn medir(texto: &str, estilo: &Estilo, tramos: &[Tramo], ancho: Option<f32>, window: &mut Window) -> Forma {
     let sistema = window.text_system().clone();
-    let id = sistema.resolve_font(&fuente);
+    let base = fuente(estilo, 0);
+    let id = sistema.resolve_font(&base);
     let tam = px(estilo.tam);
     let ascenso = f32::from(sistema.ascent(id, tam));
     let natural = ascenso + f32::from(sistema.descent(id, tam)).abs();
     let alto_linea = (estilo.alto * estilo.tam).round_ties_even();
-    let color: Hsla = estilo.color.into();
     let mut lineas = Vec::new();
     let mut inicio = 0;
     for parrafo in texto.split('\n') {
-        let corrida = TextRun { len: parrafo.len(), font: fuente.clone(), color, background_color: None, underline: None, strikethrough: None };
-        let maqueta = sistema.layout_line(parrafo, tam, &[corrida], None);
+        let corridas = corridas(estilo, tramos, inicio, parrafo.len());
+        let maqueta = sistema.layout_line(parrafo, tam, &corridas, None);
         let mut sueltas: Vec<(f32, Letra)> = Vec::new();
         for run in &maqueta.runs {
             for g in &run.glyphs {
-                let letra = Letra { fuente: run.font_id, id: g.id, emoji: g.is_emoji, indice: inicio + g.index, x: 0.0 };
+                let indice = inicio + g.index;
+                let (bits, enlace) = formato_de(tramos, indice);
+                let letra = Letra { fuente: run.font_id, id: g.id, emoji: g.is_emoji, indice, x: 0.0, bits, enlace };
                 sueltas.push((f32::from(g.position.x), letra));
             }
         }
@@ -127,5 +134,43 @@ pub fn medir(texto: &str, estilo: &Estilo, ancho: Option<f32>, window: &mut Wind
         }
         inicio = fin_parrafo + 1;
     }
-    Forma { lineas, alto_linea, ascenso: ascenso + (alto_linea - natural) / 2.0 }
+    Forma { lineas, alto_linea, ascenso: ascenso + (alto_linea - natural) / 2.0, natural }
+}
+
+fn fuente(estilo: &Estilo, bits: u8) -> gpui_kit::Font {
+    let mut f = fuentes::fuente(estilo.familia);
+    f.weight = FontWeight(f32::from(if bits & NEGRITA != 0 { estilo.peso_negrita } else { estilo.peso }));
+    if bits & CURSIVA != 0 {
+        f.style = FontStyle::Italic;
+    }
+    f
+}
+
+fn formato_de(tramos: &[Tramo], i: usize) -> (u8, bool) {
+    tramos.iter().find(|t| t.rango.contains(&i)).map_or((0, false), |t| (t.formato.bits, t.formato.enlace.is_some()))
+}
+
+/// Corridas de fuente de un párrafo que empieza en `inicio` y mide `largo`.
+fn corridas(estilo: &Estilo, tramos: &[Tramo], inicio: usize, largo: usize) -> Vec<TextRun> {
+    let color: Hsla = estilo.color.into();
+    let corrida = |len: usize, bits: u8| TextRun { len, font: fuente(estilo, bits), color, background_color: None, underline: None, strikethrough: None };
+    let fin = inicio + largo;
+    let mut cortes = vec![inicio, fin];
+    for t in tramos {
+        cortes.extend([t.rango.start, t.rango.end].into_iter().filter(|c| *c > inicio && *c < fin));
+    }
+    cortes.sort_unstable();
+    cortes.dedup();
+    let mut salida: Vec<TextRun> = Vec::new();
+    for par in cortes.windows(2) {
+        let bits = formato_de(tramos, par[0]).0 & (NEGRITA | CURSIVA);
+        match salida.last_mut() {
+            Some(ultima) if ultima.font == fuente(estilo, bits) => ultima.len += par[1] - par[0],
+            _ => salida.push(corrida(par[1] - par[0], bits)),
+        }
+    }
+    if salida.is_empty() {
+        salida.push(corrida(0, 0));
+    }
+    salida
 }

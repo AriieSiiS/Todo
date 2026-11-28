@@ -119,6 +119,12 @@ impl EditorProyecto {
         }
     }
 
+    /// `initialName` e `initialDescription` (p. ej. «Crear un proyecto» desde una nota).
+    pub fn rellenar(&mut self, nombre: &str, descripcion: &str, cx: &mut Context<Self>) {
+        self.nombre.update(cx, |c, cx| c.poner_texto(nombre, cx));
+        self.descripcion.update(cx, |c, cx| c.poner_texto(descripcion, cx));
+    }
+
     fn cerrar(&mut self, cx: &mut Context<Self>) {
         cx.emit(Cerrar);
     }

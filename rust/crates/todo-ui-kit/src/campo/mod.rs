@@ -6,6 +6,7 @@
 //! - `acciones`: teclas y ratón.
 //! - `entrada`: conexión con el sistema (acentos, IME, pegar).
 //! - `elemento`: dibuja texto, selección y cursor.
+//! - `marcas` y `formato`: negrita, cursiva… dentro del texto (notas).
 //!
 //! El borde y el relleno los pone quien lo usa: aquí solo va el texto.
 
@@ -14,6 +15,8 @@ mod edicion;
 mod elemento;
 mod entrada;
 mod forma;
+mod formato;
+pub mod marcas;
 
 use std::ops::Range;
 use std::time::Duration;
@@ -25,13 +28,14 @@ use gpui_kit::{
 use crate::tema::con_alfa;
 use crate::{fuentes, Tema};
 
-pub use acciones::registrar_teclas;
+pub use acciones::{registrar_teclas, Abajo, Arriba, Intro};
 use elemento::ElementoCampo;
 use forma::Forma;
+use marcas::{Formato, Tramo};
 
 /// Aspecto del texto. Por defecto, `bodyLarge` de Material 3 (lo que usa
 /// `TextField`): 16 px, altura 1,5 y 0,5 de espaciado.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Estilo {
     pub familia: &'static str,
     pub tam: f32,
@@ -42,6 +46,13 @@ pub struct Estilo {
     pub pista: Rgba,
     pub cursor: Rgba,
     pub seleccion: Rgba,
+    /// Peso de la negrita de los tramos.
+    pub peso_negrita: u16,
+    pub enlace: Rgba,
+    pub codigo: Rgba,
+    pub fondo_codigo: Rgba,
+    /// Todo el texto tachado (tareas hechas de las notas).
+    pub tachado: bool,
 }
 
 impl Estilo {
@@ -56,6 +67,13 @@ impl Estilo {
             pista: tema.m3_variante,
             cursor: tema.m3_primario,
             seleccion: con_alfa(tema.m3_primario, 0.4),
+            peso_negrita: 700,
+            // `Colors.lightBlue`, `Colors.red` y el fondo del código de
+            // `appflowy_editor`.
+            enlace: gpui_kit::rgba(0x03A9_F4FF),
+            codigo: gpui_kit::rgba(0xF443_36FF),
+            fondo_codigo: gpui_kit::rgba(0x00C3_FF62),
+            tachado: false,
         }
     }
 }
@@ -66,6 +84,25 @@ pub enum EventoCampo {
     Cambio,
     /// Intro en un campo de una línea.
     Enviar,
+    /// En modo bloque: Intro parte el bloque en el cursor.
+    Dividir,
+    /// En modo bloque: retroceso al principio o suprimir al final.
+    UnirAnterior,
+    UnirSiguiente,
+    /// En modo bloque: el cursor quiere salir por ese borde.
+    Salir(Borde),
+    /// En modo bloque: se pega texto de varias líneas.
+    PegarLineas(String),
+    /// En modo bloque: se acaba de escribir «/».
+    Barra,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Borde {
+    Arriba,
+    Abajo,
+    Izquierda,
+    Derecha,
 }
 
 /// Estado guardado para deshacer.
@@ -73,6 +110,7 @@ pub enum EventoCampo {
 struct Instantanea {
     texto: String,
     seleccion: Range<usize>,
+    tramos: Vec<Tramo>,
 }
 
 pub struct Campo {
@@ -96,6 +134,17 @@ pub struct Campo {
     rehacer: Vec<Instantanea>,
     cursor_visible: bool,
     parpadeo: Option<Task<()>>,
+    tramos: Vec<Tramo>,
+    /// Formato elegido con el cursor quieto, para lo próximo que se escriba.
+    pendiente: Option<Formato>,
+    /// Bloque de un editor de notas: Intro, borrar en los bordes, flechas
+    /// y pegar varias líneas se avisan en vez de hacerse aquí.
+    bloque: bool,
+    /// Sin el interlineado de arriba de la primera línea ni el de abajo de la
+    /// última (`applyHeightToFirstAscent: false` de Flutter).
+    recorte: bool,
+    /// Lo que sube el texto por el recorte (se calcula al dibujar).
+    ajuste_y: f32,
 }
 
 impl EventEmitter<EventoCampo> for Campo {}
@@ -141,7 +190,24 @@ impl Campo {
             rehacer: Vec::new(),
             cursor_visible: true,
             parpadeo: None,
+            tramos: Vec::new(),
+            pendiente: None,
+            bloque: false,
+            recorte: false,
+            ajuste_y: 0.0,
         }
+    }
+
+    /// Campo de un bloque de notas (crece sin límite y avisa en los bordes).
+    pub fn en_bloque(mut self) -> Self {
+        self.bloque = true;
+        self.max_lineas = None;
+        self
+    }
+
+    pub fn recortado(mut self) -> Self {
+        self.recorte = true;
+        self
     }
 
     pub fn pista(mut self, pista: impl Into<SharedString>) -> Self {
@@ -186,6 +252,7 @@ impl Campo {
 
     pub fn poner_texto(&mut self, texto: impl Into<String>, cx: &mut Context<Self>) {
         self.texto = texto.into();
+        self.tramos.clear();
         let fin = self.texto.len();
         self.seleccion = fin..fin;
         self.marcado = None;

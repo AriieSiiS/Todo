@@ -1,15 +1,123 @@
-//! Consultas y cambios de notas rápidas.
+//! Consultas de notas rápidas (`inbox_page.dart`): título y cuerpo,
+//! filtros, orden y fechas. Los cambios están en `notas_cambios`.
 
+use chrono::{Duration, NaiveDateTime};
 use todo_dominio::enumerados::EstadoNota;
+use todo_dominio::organizacion::Nota;
 
-use crate::Espacio;
+use crate::{busqueda, formato, Espacio};
+
+/// Orden de la lista (`_InboxSort`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum OrdenNotas {
+    #[default]
+    Manual,
+    Recientes,
+    Antiguas,
+}
+
+impl OrdenNotas {
+    pub const TODOS: [Self; 3] = [Self::Manual, Self::Recientes, Self::Antiguas];
+
+    pub fn nombre(self) -> &'static str {
+        match self {
+            Self::Manual => "Orden manual",
+            Self::Recientes => "Última edición",
+            Self::Antiguas => "Más antiguas",
+        }
+    }
+}
+
+/// `effectiveUpdatedAt` en hora local.
+pub fn editada(nota: &Nota) -> NaiveDateTime {
+    nota.actualizada.as_ref().unwrap_or(&nota.creada).en_local()
+}
+
+/// `_formatInboxCreatedAt`: «Hoy, 10:30», «Ayer, 9:05» o «Dom 25 oct».
+pub fn texto_editada(momento: NaiveDateTime, ahora: NaiveDateTime) -> String {
+    let dia = momento.date();
+    if dia == ahora.date() {
+        return format!("Hoy, {}", formato::hora(momento));
+    }
+    if dia == ahora.date() - Duration::days(1) {
+        return format!("Ayer, {}", formato::hora(momento));
+    }
+    formato::fecha_corta(dia)
+}
+
+/// `_collapseNoteText`: el cuerpo en una línea, sin marcas de Markdown.
+pub fn resumen_cuerpo(cuerpo: &str) -> String {
+    cuerpo.split('\n').map(|l| limpiar_linea(l.trim())).filter(|l| !l.is_empty()).collect::<Vec<_>>().join(" ")
+}
+
+fn limpiar_linea(linea: &str) -> String {
+    let sin_prefijo = quitar_titulo(linea);
+    let sin_prefijo = quitar_tarea(sin_prefijo).or_else(|| quitar_vineta(sin_prefijo)).or_else(|| quitar_numero(sin_prefijo)).unwrap_or(sin_prefijo);
+    sin_prefijo.replace("**", "").replace("__", "").replace("~~", "").replace('`', "").trim().to_owned()
+}
+
+fn quitar_titulo(linea: &str) -> &str {
+    let almohadillas = linea.chars().take_while(|c| *c == '#').count();
+    if (1..=6).contains(&almohadillas) && linea[almohadillas..].starts_with(char::is_whitespace) {
+        linea[almohadillas..].trim_start()
+    } else {
+        linea
+    }
+}
+
+fn quitar_tarea(linea: &str) -> Option<&str> {
+    let resto = linea.strip_prefix(['-', '*'])?.trim_start();
+    let resto = resto.strip_prefix('[')?;
+    let resto = resto.strip_prefix([' ', 'x', 'X'])?.strip_prefix(']')?;
+    resto.starts_with(char::is_whitespace).then(|| resto.trim_start())
+}
+
+fn quitar_vineta(linea: &str) -> Option<&str> {
+    let resto = linea.strip_prefix(['-', '*'])?;
+    resto.starts_with(char::is_whitespace).then(|| resto.trim_start())
+}
+
+fn quitar_numero(linea: &str) -> Option<&str> {
+    let cifras = linea.chars().take_while(char::is_ascii_digit).count();
+    let resto = linea[cifras..].strip_prefix('.')?;
+    (cifras > 0 && resto.starts_with(char::is_whitespace)).then(|| resto.trim_start())
+}
+
+/// Filtro y orden de la lista de Notas.
+#[derive(Clone, Debug, Default)]
+pub struct FiltroNotas {
+    pub categoria: Option<String>,
+    pub consulta: String,
+    pub orden: OrdenNotas,
+}
 
 impl Espacio {
-    /// `archiveNote`.
-    pub fn archivar_nota(&mut self, id: &str) {
-        if let Some(nota) = self.estado.notas.iter_mut().find(|n| n.id == id) {
-            nota.estado = EstadoNota::Archivada;
+    pub fn nota(&self, id: &str) -> Option<&Nota> {
+        self.estado.notas.iter().find(|n| n.id == id)
+    }
+
+    /// `archivedNotes`: de la editada más recientemente a la más antigua.
+    pub fn notas_archivadas(&self) -> Vec<&Nota> {
+        let mut notas: Vec<&Nota> = self.estado.notas.iter().filter(|n| n.estado == EstadoNota::Archivada).collect();
+        notas.sort_by_key(|n| std::cmp::Reverse(editada(n)));
+        notas
+    }
+
+    /// Notas de la bandeja que pasan el filtro, en el orden elegido (las
+    /// fijadas primero si no es el orden manual).
+    pub fn notas_filtradas(&self, filtro: &FiltroNotas) -> Vec<&Nota> {
+        let mut notas: Vec<&Nota> = self
+            .notas_bandeja()
+            .into_iter()
+            .filter(|n| filtro.categoria.as_ref().is_none_or(|c| n.categorias.contains(c)))
+            .filter(|n| busqueda::coincide(&n.contenido, &filtro.consulta))
+            .collect();
+        match filtro.orden {
+            OrdenNotas::Manual => {}
+            OrdenNotas::Recientes => notas.sort_by_key(|n| (!n.fijada, std::cmp::Reverse(editada(n)))),
+            OrdenNotas::Antiguas => notas.sort_by_key(|n| (!n.fijada, editada(n))),
         }
+        notas
     }
 }
 

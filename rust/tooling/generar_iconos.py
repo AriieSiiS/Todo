@@ -15,7 +15,7 @@ codigos = dict(re.findall(r"static const IconData (\w+) =\s*IconData\(\s*(0x[0-9
                           open(ICONOS_DART, encoding="utf-8").read()))
 # Iconos que ponen los widgets de Flutter por su cuenta y no salen escritos
 # en lib/: el «⋮» de PopupMenuButton y la flecha de ExpansionTile abierta.
-IMPLICITOS = {"more_vert", "expand_less"}
+IMPLICITOS = {"more_vert", "expand_less", "check_box", "check_box_outline_blank", "horizontal_rule"}
 usados = set(IMPLICITOS)
 for ruta in glob.glob("lib/**/*.dart", recursive=True):
     usados |= set(re.findall(r"Icons\.(\w+)", open(ruta, encoding="utf-8").read()))

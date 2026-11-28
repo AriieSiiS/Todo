@@ -42,6 +42,9 @@ pub struct Apertura {
     pub dia: Option<NaiveDate>,
     /// Hora propuesta para una nueva (si no, sin hora).
     pub hora: Option<NaiveTime>,
+    /// Título y notas propuestos para una nueva (p. ej. desde una nota).
+    pub titulo: Option<String>,
+    pub descripcion: Option<String>,
 }
 
 pub use crate::editores::Cerrar;
@@ -114,8 +117,8 @@ impl EditorTarea {
             intervalo = 2;
         }
         let estilo = Estilo::campo(&tema);
-        let titulo_inicial = tarea.as_ref().map(|t| t.titulo.clone()).unwrap_or_default();
-        let notas_iniciales = tarea.as_ref().and_then(|t| t.descripcion.clone()).unwrap_or_default();
+        let titulo_inicial = tarea.as_ref().map(|t| t.titulo.clone()).or(apertura.titulo).unwrap_or_default();
+        let notas_iniciales = tarea.as_ref().map_or(apertura.descripcion, |t| t.descripcion.clone()).unwrap_or_default();
         let titulo = cx.new(|cx| Campo::new(titulo_inicial, estilo, window, cx).pista("Limpiar baño").lineas(1, Some(2)));
         let notas = cx.new(|cx| Campo::new(notas_iniciales, estilo, window, cx).lineas(3, Some(5)));
         let intervalo_campo = cx.new(|cx| Campo::new(intervalo.to_string(), estilo, window, cx));

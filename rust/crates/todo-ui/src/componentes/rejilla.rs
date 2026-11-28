@@ -77,6 +77,9 @@ pub struct Rejilla {
     movimientos: HashMap<String, Movimiento>,
     velocidad: f32,
     ultimo_paso: Option<Instant>,
+    /// `groupKey`: las primeras `grupo` tarjetas forman un grupo y el resto
+    /// otro; una tarjeta no sale del suyo. Cero si no hay grupos.
+    grupo: usize,
 }
 
 impl Rejilla {
@@ -94,12 +97,20 @@ impl Rejilla {
             movimientos: HashMap::new(),
             velocidad: 0.0,
             ultimo_paso: None,
+            grupo: 0,
         }
     }
 
     /// Id de la tarjeta que flota (para que la página dibuje su copia).
     pub fn flotante(&self) -> Option<&str> {
         self.arrastre.as_ref().filter(|a| a.activo).map(|a| a.id.as_str())
+    }
+
+    /// Cuántas tarjetas forman el primer grupo (ver `grupo`).
+    pub fn poner_grupo(&mut self, primeras: usize) {
+        if self.arrastre.is_none() {
+            self.grupo = primeras;
+        }
     }
 
     /// Orden con el que se dibuja: el borrador mientras se arrastra.
@@ -130,7 +141,12 @@ impl Rejilla {
         let y = f32::from(a.puntero.y - pila.origin.y);
         let columna = ((x / (self.ancho_tarjeta + SEPARACION)).floor().max(0.0) as usize).min(self.columnas - 1);
         let fila = (y / (self.alto + SEPARACION)).floor().max(0.0) as usize;
-        let destino = (fila * self.columnas + columna).min(self.borrador.len() - 1);
+        let (primera, ultima) = match self.grupo {
+            0 => (0, self.borrador.len() - 1),
+            g if origen < g => (0, g - 1),
+            g => (g, self.borrador.len() - 1),
+        };
+        let destino = (fila * self.columnas + columna).clamp(primera, ultima.max(primera));
         if destino != origen {
             let id = self.borrador.remove(origen);
             self.borrador.insert(destino, id);

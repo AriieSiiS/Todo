@@ -18,6 +18,9 @@ pub mod hoy;
 pub mod menu;
 pub mod miniaturas;
 pub mod notas;
+pub mod notas_cambios;
+#[cfg(test)]
+mod notas_pruebas;
 pub mod proyectos;
 pub mod resumen;
 pub mod ropa;

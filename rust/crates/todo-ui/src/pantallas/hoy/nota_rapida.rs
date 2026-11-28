@@ -18,7 +18,7 @@ pub fn panel(v: &Vista, cx: &Context<PantallaHoy>) -> impl IntoElement {
     let notas = v.espacio.notas_bandeja();
     let total = notas.len();
     let visibles: Vec<&Nota> = notas.into_iter().take(3).collect();
-    let mut tarjeta = superficie(&v.tema).flex().flex_col().child(cabecera(v)).child(apunte(v)).child(divisor(&v.tema));
+    let mut tarjeta = superficie(&v.tema).flex().flex_col().child(cabecera(v, cx)).child(apunte(v, cx)).child(divisor(&v.tema));
     if visibles.is_empty() {
         tarjeta = tarjeta.child(div().px(px(16.0)).py(px(12.0)).child(Texto::cuerpo("No tienes notas guardadas.", v.tema.texto_suave)));
     }
@@ -32,7 +32,7 @@ pub fn panel(v: &Vista, cx: &Context<PantallaHoy>) -> impl IntoElement {
     tarjeta.child(pie(v, total, cx))
 }
 
-fn cabecera(v: &Vista) -> impl IntoElement {
+fn cabecera(v: &Vista, cx: &Context<PantallaHoy>) -> impl IntoElement {
     div()
         .flex()
         .items_center()
@@ -42,16 +42,17 @@ fn cabecera(v: &Vista) -> impl IntoElement {
         .child(Icono::new(i::EDIT_NOTE_ROUNDED, v.tema.acento))
         .child(div().w(px(10.0)))
         .child(div().flex_1().child(Texto::titulo_medio("Nota rápida", v.tema.texto_fuerte)))
-        .child(boton::de_icono("abrir-nota-rapida", i::OPEN_IN_NEW_ROUNDED, v.tema.m3_variante))
+        .child(boton::de_icono("abrir-nota-rapida", i::OPEN_IN_NEW_ROUNDED, v.tema.m3_variante).on_click(cx.listener(|p, _, _, cx| p.pedir_nota(None, cx))))
 }
 
 /// `_QuickCaptureBar(compact: true)`.
-fn apunte(v: &Vista) -> impl IntoElement {
+fn apunte(v: &Vista, cx: &Context<PantallaHoy>) -> impl IntoElement {
     let escribir = boton::tonal("escribir-nota", v.tema.panel_alt)
         .w_full()
         .child(Icono::new(i::EDIT_NOTE_ROUNDED, v.tema.texto_fuerte).tam(18.0))
         .child(div().w(px(8.0)))
-        .child(boton::etiqueta("Escribir nota", v.tema.texto_fuerte));
+        .child(boton::etiqueta("Escribir nota", v.tema.texto_fuerte))
+        .on_click(cx.listener(|p, _, _, cx| p.pedir_nota(None, cx)));
     div()
         .px(px(16.0))
         .pb(px(10.0))

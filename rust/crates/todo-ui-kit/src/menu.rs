@@ -27,12 +27,14 @@ pub struct Opcion {
     separador_antes: bool,
     /// Icono delante del texto (una `Row` con icono, 10 px y el texto).
     icono: Option<char>,
+    /// Tamaño propio del texto (p. ej. 24 para los emojis).
+    tam: Option<f32>,
     accion: Accion,
 }
 
 impl Opcion {
     pub fn new(texto: impl Into<SharedString>, accion: impl Fn(&mut Window, &mut App) + 'static) -> Self {
-        Self { texto: texto.into(), marcada: None, separador_antes: false, icono: None, accion: Rc::new(accion) }
+        Self { texto: texto.into(), marcada: None, separador_antes: false, icono: None, tam: None, accion: Rc::new(accion) }
     }
 
     pub fn marcada(mut self, marcada: bool) -> Self {
@@ -42,6 +44,12 @@ impl Opcion {
 
     pub fn con_icono(mut self, icono: char) -> Self {
         self.icono = Some(icono);
+        self
+    }
+
+    /// Texto de otro tamaño (`Text(emoji, style: TextStyle(fontSize: 24))`).
+    pub fn tam(mut self, tam: f32) -> Self {
+        self.tam = Some(tam);
         self
     }
 
@@ -214,7 +222,11 @@ fn fila(n: usize, o: Opcion, cerrar: Accion, tema: &Tema) -> impl IntoElement {
     if let Some(icono) = o.icono {
         linea = linea.child(Icono::new(icono, tema.m3_variante)).child(div().w(px(10.0)));
     }
-    let linea = linea.child(Texto::boton(o.texto, tinta).una_linea());
+    let texto = Texto::boton(o.texto, tinta).una_linea();
+    let linea = linea.child(match o.tam {
+        Some(tam) => texto.tam(tam).alto(1.2),
+        None => texto,
+    });
     let separador = o.separador_antes.then(|| div().h(px(16.0)).flex().items_center().child(div().w_full().h(px(1.0)).bg(tema.m3_divisor)));
     div().flex().flex_col().children(separador).child(linea)
 }

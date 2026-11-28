@@ -46,14 +46,15 @@ pub fn abierto(v: &Vista, cx: &Context<PantallaHoy>) -> Option<Menu> {
     })
 }
 
-/// Menú de una nota (`_ReferenceInboxNoteRow`). «Editar nota» abre Notas
-/// hasta que esté el editor de notas.
+/// Menú de una nota (`_ReferenceInboxNoteRow`).
 fn nota(id: &str, ancla: Ancla, cx: &Context<PantallaHoy>) -> Menu {
-    let abrir = || accion(cx, |p, cx| p.cambiar(cx, |e| e.poner_seccion(Seccion::Notas)));
+    let abrir = accion(cx, |p, cx| p.cambiar(cx, |e| e.poner_seccion(Seccion::Notas)));
+    let editada = id.to_owned();
+    let editar = accion(cx, move |p, cx| p.pedir_nota(Some(editada.clone()), cx));
     let id = id.to_owned();
     let opciones = vec![
-        Opcion::new("Abrir en Notas", abrir()),
-        Opcion::new("Editar nota", abrir()),
+        Opcion::new("Abrir en Notas", abrir),
+        Opcion::new("Editar nota", editar),
         Opcion::new("Archivar", accion(cx, move |p, cx| p.cambiar(cx, |e| e.archivar_nota(&id)))),
     ];
     Menu::new(opciones, ancla, cerrar(cx))

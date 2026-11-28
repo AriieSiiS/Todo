@@ -33,6 +33,7 @@ use todo_ui_kit::menu::Ancla;
 use todo_ui_kit::Tema;
 
 use crate::datos::Datos;
+use crate::editores::nota::{EditorNota, Forma};
 use crate::editores::tarea::{Apertura, Cerrar, EditorTarea};
 
 pub struct PantallaHoy {
@@ -54,6 +55,10 @@ pub struct PantallaHoy {
     editor: Option<Entity<EditorTarea>>,
     /// Editor pedido desde un sitio sin ventana (menús); se crea al dibujar.
     editor_pedido: Option<Apertura>,
+    /// «Nueva nota» o «Editar nota» (`showQuickNoteComposer`).
+    compositor: Option<Entity<EditorNota>>,
+    /// Diálogo de nota pedido desde un menú: `Some(None)` para una nueva.
+    nota_pedida: Option<Option<String>>,
     arrastre: Option<arrastre::Arrastre>,
     medidas: arrastre::Medidas,
     pulsacion: Option<pulsacion::Pulsacion>,
@@ -99,6 +104,8 @@ impl PantallaHoy {
             avisos: 0,
             editor: None,
             editor_pedido: None,
+            compositor: None,
+            nota_pedida: None,
             arrastre: None,
             medidas: arrastre::Medidas::default(),
             pulsacion: None,
@@ -220,8 +227,26 @@ impl PantallaHoy {
         self.pedir_editor(Apertura { tarea: Some(id.to_owned()), ..Apertura::default() }, cx);
     }
 
+    fn pedir_nota(&mut self, nota: Option<String>, cx: &mut Context<Self>) {
+        self.nota_pedida = Some(nota);
+        cx.notify();
+    }
+
+    fn crear_compositor(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(nota) = self.nota_pedida.take() else { return };
+        let datos = self.datos.clone();
+        let editor = cx.new(|cx| EditorNota::new(datos, nota, Forma::Dialogo, window, cx));
+        cx.subscribe(&editor, |p, _, _: &Cerrar, cx| {
+            p.compositor = None;
+            cx.notify();
+        })
+        .detach();
+        self.compositor = Some(editor);
+    }
+
     /// Crea el editor pedido y lo quita cuando avisa de que se cierra.
     fn crear_editor(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.crear_compositor(window, cx);
         let Some(apertura) = self.editor_pedido.take() else {
             return;
         };
@@ -315,6 +340,7 @@ impl Render for PantallaHoy {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.crear_editor(window, cx);
         let editor = self.editor.clone();
+        let compositor = self.compositor.clone();
         let datos = self.datos.read(cx);
         let espacio = &datos.espacio;
         let vista = Vista { espacio, pantalla: self, tema: Tema::actual(cx), hoy: espacio.dia_logico() };
@@ -333,6 +359,7 @@ impl Render for PantallaHoy {
             .children(dialogos::dialogo(&vista, cx))
             .children(self.aviso.as_ref().map(|a| Aviso::new(a.texto.clone()).accion("Deshacer", accion(cx, |p, cx| p.deshacer(cx)))))
             .children(editor)
+            .children(compositor)
     }
 }
 

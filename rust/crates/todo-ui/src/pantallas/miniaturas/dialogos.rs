@@ -48,7 +48,7 @@ impl PedirTexto {
         let campo = cx.new(|cx| Campo::new(inicial, Estilo::campo(&tema), window, cx).etiqueta(etiqueta));
         cx.subscribe(&campo, |p, _, ev: &EventoCampo, cx| match ev {
             EventoCampo::Enviar => p.guardar(cx),
-            EventoCampo::Cambio => cx.notify(),
+            _ => cx.notify(),
         })
         .detach();
         campo.update(cx, |c, cx| c.enfocar(window, cx));

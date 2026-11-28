@@ -3,7 +3,8 @@
 use gpui_kit::{actions, App, ClipboardItem, Context, Div, InteractiveElement, KeyBinding, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Stateful, Window};
 
 use super::edicion as e;
-use super::{Campo, EventoCampo, Instantanea};
+use super::marcas::{CODIGO, CURSIVA, NEGRITA, SUBRAYADO, TACHADO};
+use super::{Borde, Campo, EventoCampo, Instantanea};
 
 actions!(
     campo,
@@ -39,6 +40,11 @@ actions!(
         Intro,
         Siguiente,
         Anterior,
+        Negrita,
+        Cursiva,
+        Subrayado,
+        Tachado,
+        Codigo,
     ]
 );
 
@@ -82,6 +88,11 @@ pub fn registrar_teclas(cx: &mut App) {
         KeyBinding::new("enter", Intro, c),
         KeyBinding::new("tab", Siguiente, c),
         KeyBinding::new("shift-tab", Anterior, c),
+        KeyBinding::new("ctrl-b", Negrita, c),
+        KeyBinding::new("ctrl-i", Cursiva, c),
+        KeyBinding::new("ctrl-u", Subrayado, c),
+        KeyBinding::new("ctrl-shift-s", Tachado, c),
+        KeyBinding::new("ctrl-e", Codigo, c),
     ]);
 }
 
@@ -93,20 +104,46 @@ macro_rules! con {
 
 pub(super) fn con_acciones(raiz: Stateful<Div>, cx: &mut Context<Campo>) -> Stateful<Div> {
     con!(raiz, cx,
-        Borrar => |c: &mut Campo, w, cx| c.borrar_hacia(e::anterior(&c.texto, c.cursor()), w, cx),
+        Borrar => |c: &mut Campo, w, cx: &mut Context<Campo>| {
+            if c.en_borde(0) {
+                return cx.emit(EventoCampo::UnirAnterior);
+            }
+            c.borrar_hacia(e::anterior(&c.texto, c.cursor()), w, cx)
+        },
         BorrarPalabra => |c: &mut Campo, w, cx| c.borrar_hacia(e::palabra_anterior(&c.texto, c.cursor()), w, cx),
-        Suprimir => |c: &mut Campo, w, cx| c.borrar_hacia(e::siguiente(&c.texto, c.cursor()), w, cx),
+        Suprimir => |c: &mut Campo, w, cx: &mut Context<Campo>| {
+            if c.en_borde(c.texto.len()) {
+                return cx.emit(EventoCampo::UnirSiguiente);
+            }
+            c.borrar_hacia(e::siguiente(&c.texto, c.cursor()), w, cx)
+        },
         SuprimirPalabra => |c: &mut Campo, w, cx| c.borrar_hacia(e::palabra_siguiente(&c.texto, c.cursor()), w, cx),
-        Izquierda => |c: &mut Campo, w, cx| {
+        Izquierda => |c: &mut Campo, w, cx: &mut Context<Campo>| {
+            if c.en_borde(0) {
+                return cx.emit(EventoCampo::Salir(Borde::Izquierda));
+            }
             let destino = if c.seleccion.is_empty() { e::anterior(&c.texto, c.cursor()) } else { c.seleccion.start };
             c.mover(destino, w, cx)
         },
-        Derecha => |c: &mut Campo, w, cx| {
+        Derecha => |c: &mut Campo, w, cx: &mut Context<Campo>| {
+            if c.en_borde(c.texto.len()) {
+                return cx.emit(EventoCampo::Salir(Borde::Derecha));
+            }
             let destino = if c.seleccion.is_empty() { e::siguiente(&c.texto, c.cursor()) } else { c.seleccion.end };
             c.mover(destino, w, cx)
         },
-        Arriba => |c: &mut Campo, w, cx| c.mover(c.vertical(-1), w, cx),
-        Abajo => |c: &mut Campo, w, cx| c.mover(c.vertical(1), w, cx),
+        Arriba => |c: &mut Campo, w, cx: &mut Context<Campo>| {
+            if c.bloque && c.en_linea_extrema(false) {
+                return cx.emit(EventoCampo::Salir(Borde::Arriba));
+            }
+            c.mover(c.vertical(-1), w, cx)
+        },
+        Abajo => |c: &mut Campo, w, cx: &mut Context<Campo>| {
+            if c.bloque && c.en_linea_extrema(true) {
+                return cx.emit(EventoCampo::Salir(Borde::Abajo));
+            }
+            c.mover(c.vertical(1), w, cx)
+        },
         PalabraIzquierda => |c: &mut Campo, w, cx| c.mover(e::palabra_anterior(&c.texto, c.cursor()), w, cx),
         PalabraDerecha => |c: &mut Campo, w, cx| c.mover(e::palabra_siguiente(&c.texto, c.cursor()), w, cx),
         Inicio => |c: &mut Campo, w, cx| c.mover(c.inicio_de_linea(), w, cx),
@@ -134,6 +171,9 @@ pub(super) fn con_acciones(raiz: Stateful<Div>, cx: &mut Context<Campo>) -> Stat
         },
         Pegar => |c: &mut Campo, w, cx: &mut Context<Campo>| {
             if let Some(texto) = cx.read_from_clipboard().and_then(|i| i.text()) {
+                if c.bloque && texto.contains('\n') {
+                    return cx.emit(EventoCampo::PegarLineas(texto.replace("\r\n", "\n")));
+                }
                 let texto = if c.una_linea() { texto.replace('\n', " ") } else { texto };
                 c.escribir(None, &texto, w, cx);
             }
@@ -141,7 +181,9 @@ pub(super) fn con_acciones(raiz: Stateful<Div>, cx: &mut Context<Campo>) -> Stat
         Deshacer => |c: &mut Campo, w, cx| c.deshacer(w, cx),
         Rehacer => |c: &mut Campo, w, cx| c.rehacer(w, cx),
         Intro => |c: &mut Campo, w, cx: &mut Context<Campo>| {
-            if c.una_linea() {
+            if c.bloque {
+                cx.emit(EventoCampo::Dividir);
+            } else if c.una_linea() {
                 cx.emit(EventoCampo::Enviar);
             } else {
                 c.escribir(None, "\n", w, cx);
@@ -149,10 +191,26 @@ pub(super) fn con_acciones(raiz: Stateful<Div>, cx: &mut Context<Campo>) -> Stat
         },
         Siguiente => |_: &mut Campo, w: &mut Window, cx: &mut Context<Campo>| w.focus_next(cx),
         Anterior => |_: &mut Campo, w: &mut Window, cx: &mut Context<Campo>| w.focus_prev(cx),
+        Negrita => |c: &mut Campo, _: &mut Window, cx| c.formato_de_bloque(NEGRITA, cx),
+        Cursiva => |c: &mut Campo, _: &mut Window, cx| c.formato_de_bloque(CURSIVA, cx),
+        Subrayado => |c: &mut Campo, _: &mut Window, cx| c.formato_de_bloque(SUBRAYADO, cx),
+        Tachado => |c: &mut Campo, _: &mut Window, cx| c.formato_de_bloque(TACHADO, cx),
+        Codigo => |c: &mut Campo, _: &mut Window, cx| c.formato_de_bloque(CODIGO, cx),
     )
 }
 
 impl Campo {
+    /// En modo bloque, sin selección y con el cursor en `i`.
+    fn en_borde(&self, i: usize) -> bool {
+        self.bloque && self.seleccion.is_empty() && self.marcado.is_none() && self.cursor() == i
+    }
+
+    fn formato_de_bloque(&mut self, bit: u8, cx: &mut Context<Self>) {
+        if self.bloque {
+            self.alternar_formato(bit, cx);
+        }
+    }
+
     pub(super) fn mover(&mut self, i: usize, w: &mut Window, cx: &mut Context<Self>) {
         self.seleccion = i..i;
         self.invertida = false;
@@ -192,9 +250,10 @@ impl Campo {
     /// Cambia `rango` (o la selección) por `nuevo` y guarda para deshacer.
     pub(super) fn escribir(&mut self, rango: Option<std::ops::Range<usize>>, nuevo: &str, w: &mut Window, cx: &mut Context<Self>) {
         let rango = rango.or_else(|| self.marcado.clone()).unwrap_or_else(|| self.seleccion.clone());
-        self.deshacer.push(Instantanea { texto: self.texto.clone(), seleccion: self.seleccion.clone() });
-        self.rehacer.clear();
+        self.guardar_para_deshacer();
+        let formato = self.formato_nuevo(rango.start);
         self.texto.replace_range(rango.clone(), nuevo);
+        self.ajustar_tramos(rango.clone(), nuevo.len(), &formato);
         let fin = rango.start + nuevo.len();
         self.seleccion = fin..fin;
         self.invertida = false;
@@ -202,25 +261,29 @@ impl Campo {
         w.notify_text_input_changed(&self.foco);
         self.reiniciar_parpadeo(cx);
         cx.emit(EventoCampo::Cambio);
+        if self.bloque && nuevo == "/" {
+            cx.emit(EventoCampo::Barra);
+        }
         cx.notify();
     }
 
     fn deshacer(&mut self, w: &mut Window, cx: &mut Context<Self>) {
         if let Some(antes) = self.deshacer.pop() {
-            self.rehacer.push(Instantanea { texto: self.texto.clone(), seleccion: self.seleccion.clone() });
+            self.rehacer.push(self.instantanea());
             self.restaurar(antes, w, cx);
         }
     }
 
     fn rehacer(&mut self, w: &mut Window, cx: &mut Context<Self>) {
         if let Some(despues) = self.rehacer.pop() {
-            self.deshacer.push(Instantanea { texto: self.texto.clone(), seleccion: self.seleccion.clone() });
+            self.deshacer.push(self.instantanea());
             self.restaurar(despues, w, cx);
         }
     }
 
     fn restaurar(&mut self, estado: Instantanea, w: &mut Window, cx: &mut Context<Self>) {
         self.texto = estado.texto;
+        self.tramos = estado.tramos;
         self.seleccion = estado.seleccion;
         self.invertida = false;
         self.marcado = None;
@@ -263,7 +326,7 @@ impl Campo {
             return self.texto.len();
         };
         let x = f32::from(punto.x - limites.left()) + self.desplazamiento.0;
-        let y = f32::from(punto.y - limites.top()) + self.desplazamiento.1;
+        let y = f32::from(punto.y - limites.top()) + self.desplazamiento.1 + self.ajuste_y;
         forma.indice_en(x, y)
     }
 

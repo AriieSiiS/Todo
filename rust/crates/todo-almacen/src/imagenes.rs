@@ -71,3 +71,21 @@ pub fn borrar(seccion: &str, relativa: &str) {
 pub fn medidas(ruta: &std::path::Path) -> Option<(u32, u32)> {
     image::image_dimensions(ruta).ok()
 }
+
+/// Imagen añadida a una nota (Archivo o Portapapeles): en Flutter se guarda
+/// en base64 dentro de la nota; aquí se copia a `Todo-rust\notas\imagenes`
+/// con su huella por nombre y la nota guarda la ruta (con `/`).
+pub fn guardar_de_nota(bytes: &[u8]) -> Result<String, String> {
+    let extension = match image::guess_format(bytes).map_err(|_| "El archivo seleccionado no es una imagen.".to_owned())? {
+        image::ImageFormat::Png => "png",
+        image::ImageFormat::Jpeg => "jpg",
+        image::ImageFormat::Gif => "gif",
+        image::ImageFormat::WebP => "webp",
+        _ => return Err("El archivo seleccionado no es una imagen.".into()),
+    };
+    let ruta = carpeta_rust("notas").join("imagenes").join(format!("{}.{extension}", &huella(bytes)[..16]));
+    if !ruta.exists() {
+        escribir(&ruta, bytes).map_err(|e| e.to_string())?;
+    }
+    Ok(ruta.to_string_lossy().replace('\\', "/"))
+}
