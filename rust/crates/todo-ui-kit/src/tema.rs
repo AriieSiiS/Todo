@@ -35,6 +35,13 @@ fn luminancia(c: Rgba) -> f32 {
     0.2126 * lineal(c.r) + 0.7152 * lineal(c.g) + 0.0722 * lineal(c.b)
 }
 
+/// `Color.lerp`: de `a` a `b` canal a canal (también la opacidad).
+pub fn mezclar_lineal(a: Rgba, b: Rgba, t: f32) -> Rgba {
+    let t = t.clamp(0.0, 1.0);
+    let paso = |x: f32, y: f32| x + (y - x) * t;
+    Rgba { r: paso(a.r, b.r), g: paso(a.g, b.g), b: paso(a.b, b.b), a: paso(a.a, b.a) }
+}
+
 /// `Color.alphaBlend`: `arriba` sobre un fondo opaco.
 pub fn mezclar(arriba: Rgba, fondo: Rgba) -> Rgba {
     let a = arriba.a;
@@ -96,6 +103,8 @@ pub struct Tema {
     /// Colores que Material 3 genera a partir del musgo (`ColorScheme.fromSeed`):
     /// botones de texto, divisores, casillas e iconos por defecto.
     pub m3_primario: Rgba,
+    /// `tertiary`: el tono +60° del musgo (gráficas del año anterior).
+    pub m3_terciario: Rgba,
     pub m3_divisor: Rgba,
     pub m3_variante: Rgba,
     pub m3_icono: Rgba,
@@ -148,6 +157,7 @@ impl Tema {
             exito: argb(0xFF9B_C69A),
             peligro: argb(0xFFFF_B4A6),
             m3_primario: argb(0xFFAE_D18C),
+            m3_terciario: argb(0xFFA0_CFCD),
             m3_divisor: argb(0xFF44_483E),
             m3_variante: argb(0xFFC4_C8BA),
             m3_icono: argb(0xFFFF_FFFF),
@@ -187,6 +197,7 @@ impl Tema {
             exito: argb(0xFF5D_8A64),
             peligro: argb(0xFF9D_4436),
             m3_primario: argb(0xFF48_672E),
+            m3_terciario: argb(0xFF38_6665),
             m3_divisor: argb(0xFFC4_C8BA),
             m3_variante: argb(0xFF44_483E),
             m3_icono: argb(0xDD00_0000),

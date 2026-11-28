@@ -8,6 +8,7 @@
 //! - `comun`: icono y color de cada tipo, portada y miniatura.
 
 mod acciones;
+mod anual;
 mod barra;
 mod cabecera;
 mod citas_cabecera;
@@ -19,6 +20,7 @@ mod ficha_estadisticas;
 mod ficha_logros;
 mod ficha_pie;
 mod ficha_ui;
+mod graficas;
 mod lateral;
 mod lista_tipo;
 mod portadas;
@@ -122,6 +124,8 @@ pub struct PantallaBiblioteca {
     lista_tipo: Option<TipoBiblioteca>,
     /// «Citas de tus libros», si está abierto.
     citas_cabecera: Option<citas_cabecera::CitasCabecera>,
+    /// «Tu año de lectura», si está abierto.
+    anual: Option<anual::EstadoAnual>,
     foco_ficha: FocusHandle,
     /// Hueco de los controles de la derecha de la barra y de la rejilla.
     medida_barra: Medida,
@@ -165,6 +169,7 @@ impl PantallaBiblioteca {
             editor: None,
             lista_tipo: None,
             citas_cabecera: None,
+            anual: None,
             foco_ficha: cx.focus_handle(),
             medida_barra: Medida::default(),
             medida_rejilla: Medida::default(),
@@ -327,7 +332,8 @@ impl PantallaBiblioteca {
             .flex_col()
             .child(barra::barra(self, tema, window, cx))
             .child(div().h(px(12.0)).flex_none())
-            .child(div().flex_1().min_h_0().child(vista));
+            // Sin mínimo de contenido: la rejilla se reparte según este hueco.
+            .child(div().flex_1().min_h_0().min_w_0().overflow_hidden().child(vista));
         let lateral = div().id("lateral-biblioteca").w(px(330.0)).flex_none().h_full().overflow_y_scroll().child(lateral::panel(self, tema, cx));
         div().size_full().flex().child(principal).child(div().w(px(18.0)).flex_none()).child(lateral).into_any_element()
     }
@@ -358,6 +364,7 @@ impl Render for PantallaBiblioteca {
             .children(menu)
             .children(lista_tipo::dialogo(self, window, cx))
             .children(citas_cabecera::capas(self, window, cx))
+            .children(anual::capas(self, window, cx))
             .children(ficha_ui::capas(self, window, cx))
             .children(acciones::capas(self, window, cx))
             .children(self.editor.clone())

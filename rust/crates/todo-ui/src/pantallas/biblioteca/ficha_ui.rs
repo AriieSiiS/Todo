@@ -39,6 +39,8 @@ pub struct Ficha {
     pub logros: super::ficha_logros::EstadoLogros,
     /// Gráfica elegida en Estadísticas.
     pub vista_estadisticas: usize,
+    /// Hoy según el reloj del espacio.
+    pub hoy: chrono::NaiveDate,
 }
 
 impl Ficha {
@@ -55,6 +57,7 @@ impl Ficha {
             citas: Default::default(),
             logros: Default::default(),
             vista_estadisticas: 0,
+            hoy: espacio.ahora().date(),
         };
         f.cargar(espacio);
         f
@@ -212,7 +215,7 @@ fn cuerpo(f: &Ficha, e: &ElementoBiblioteca, window: &mut Window, cx: &Context<P
         return super::ficha_logros::panel(&f.logros, hueco_cuerpo(window).0, cx);
     }
     if f.pestana == 2 && e.tipo == TipoBiblioteca::Libro {
-        return super::ficha_estadisticas::panel(e, f.vista_estadisticas, hueco_cuerpo(window), cx);
+        return super::ficha_estadisticas::panel(e, (f.vista_estadisticas, f.hoy), hueco_cuerpo(window), cx);
     }
     if f.pestana > 0 {
         let texto = Texto::cuerpo("Esta pestaña llega en el siguiente paso.", tema.texto_suave);

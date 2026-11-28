@@ -128,6 +128,11 @@ impl Texto {
         elemento::medida(self, ancho, window)
     }
 
+    /// Ancho que ocupa (la línea más larga), sin pasar de `maximo`.
+    pub fn ancho(&self, maximo: Option<f32>, window: &mut Window) -> f32 {
+        elemento::ancho(self, maximo, window)
+    }
+
     pub fn centrado(mut self) -> Self {
         self.alineacion = Alineacion::Centro;
         self

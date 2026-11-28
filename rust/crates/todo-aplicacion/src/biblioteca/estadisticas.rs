@@ -21,7 +21,7 @@ impl Periodo {
         Some(Self { inicio: n("start")?, segundos: n("seconds")?, paginas: n("pages")? })
     }
 
-    fn local(&self) -> DateTime<Local> {
+    pub fn local(&self) -> DateTime<Local> {
         DateTime::from_timestamp(self.inicio, 0).unwrap_or_default().with_timezone(&Local)
     }
 }
@@ -42,15 +42,45 @@ fn unidad(v: Option<&str>) -> &'static str {
     }
 }
 
-/// Las estadísticas guardadas en la lectura del libro.
-pub fn fuentes(e: &ElementoBiblioteca) -> Vec<Fuente> {
+/// Las estadísticas guardadas en la lectura del libro, con su clave y
+/// cuándo se leyeron (`observedAt`).
+pub fn fuentes_con_clave(e: &ElementoBiblioteca) -> Vec<(String, i64, Fuente)> {
     let Some(mapa) = e.lectura().and_then(|l| l.0.get("statistics")).and_then(Value::as_object) else { return Vec::new() };
-    mapa.values()
-        .map(|f| Fuente {
-            unidad: unidad(f.get("pageUnit").and_then(Value::as_str)),
-            periodos: f.get("periods").and_then(Value::as_array).map(|l| l.iter().filter_map(Periodo::de).collect()).unwrap_or_default(),
+    mapa.iter()
+        .map(|(clave, f)| {
+            let fuente = Fuente {
+                unidad: unidad(f.get("pageUnit").and_then(Value::as_str)),
+                periodos: f.get("periods").and_then(Value::as_array).map(|l| l.iter().filter_map(Periodo::de).collect()).unwrap_or_default(),
+            };
+            (clave.clone(), f.get("observedAt").and_then(Value::as_i64).unwrap_or(0), fuente)
         })
         .collect()
+}
+
+/// Las estadísticas guardadas en la lectura del libro.
+pub fn fuentes(e: &ElementoBiblioteca) -> Vec<Fuente> {
+    fuentes_con_clave(e).into_iter().map(|(_, _, f)| f).collect()
+}
+
+/// Cada fuente una sola vez, la del libro que la vio por última vez
+/// (`latestReadingSources`), en el orden en que aparecen.
+pub fn recientes<'a>(libros: &[&'a ElementoBiblioteca]) -> Vec<(&'a ElementoBiblioteca, Fuente)> {
+    let mut lista: Vec<(String, i64, &ElementoBiblioteca, Fuente)> = Vec::new();
+    for &libro in libros {
+        for (clave, visto, fuente) in fuentes_con_clave(libro) {
+            match lista.iter_mut().find(|(c, ..)| *c == clave) {
+                Some(hueco) if visto >= hueco.1 => *hueco = (clave, visto, libro, fuente),
+                Some(_) => {}
+                None => lista.push((clave, visto, libro, fuente)),
+            }
+        }
+    }
+    lista.into_iter().map(|(_, _, libro, fuente)| (libro, fuente)).collect()
+}
+
+/// Si la fuente tiene mapa de páginas (`readingStatisticsHasPageMap`).
+pub fn con_mapa(f: &Fuente) -> bool {
+    matches!(f.unidad, "page" | "estimated_page")
 }
 
 /// La unidad común de las fuentes con páginas (`_statisticsPageUnit`).

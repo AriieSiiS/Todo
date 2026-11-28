@@ -1,6 +1,7 @@
 //! Biblioteca: juegos, libros, pelis y series, y sus propósitos.
 
 pub mod alta;
+pub mod anual;
 pub mod cambios;
 pub mod citas;
 pub mod consulta;

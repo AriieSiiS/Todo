@@ -122,6 +122,12 @@ pub(crate) fn medida(t: &Texto, ancho: f32, window: &mut Window) -> (f32, bool) 
     (forma.alto_linea * lineas.len() as f32, todas > lineas.len() || lineas.iter().any(|(_, l)| l.puntos))
 }
 
+/// Ancho de la línea más larga, cortando en `maximo` si se da.
+pub(crate) fn ancho(t: &Texto, maximo: Option<f32>, window: &mut Window) -> f32 {
+    let forma = medir(t, window);
+    maquetar(t, &forma, maximo).iter().map(|(_, l)| l.ancho).fold(0.0, f32::max)
+}
+
 fn tamano(forma: &Forma, lineas: &[(usize, Linea)]) -> Size<Pixels> {
     let ancho = lineas.iter().map(|(_, l)| l.ancho).fold(0.0, f32::max);
     size(px(ancho.ceil()), px(forma.alto_linea * lineas.len() as f32))

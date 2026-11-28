@@ -89,7 +89,9 @@ pub fn rejilla(p: &PantallaBiblioteca, tema: &Tema, cx: &Context<PantallaBibliot
         }
         columna = columna.child(div().flex().gap(px(SEPARACION_COLUMNAS)).children(fila));
     }
-    let lista = div().id("rejilla-biblioteca").size_full().overflow_y_scroll().child(columna);
+    // Absoluta: las tarjetas no ensanchan el hueco que se mide (si no, el
+    // reparto del fotograma anterior podía empujar la página).
+    let lista = div().id("rejilla-biblioteca").absolute().top_0().left_0().size_full().overflow_y_scroll().child(columna);
     div().relative().size_full().child(medida).child(lista).into_any_element()
 }
 

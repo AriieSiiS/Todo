@@ -180,17 +180,26 @@ pub struct Hueco {
     pub ancho: f32,
     pub alto: f32,
     pub radio: f32,
+    /// Margen mínimo con la ventana a cada lado (horizontal, vertical).
+    pub margen: (f32, f32),
+}
+
+impl Hueco {
+    /// Con otro margen que el de Material (40 y 24), como `insetPadding`.
+    pub fn con_margen(ancho: f32, alto: f32, radio: f32, margen: (f32, f32)) -> Self {
+        Self { ancho, alto, radio, margen }
+    }
 }
 
 impl From<(f32, f32)> for Hueco {
     fn from((ancho, alto): (f32, f32)) -> Self {
-        Self { ancho, alto, radio: 28.0 }
+        Self { ancho, alto, radio: 28.0, margen: (40.0, 24.0) }
     }
 }
 
 impl From<(f32, f32, f32)> for Hueco {
     fn from((ancho, alto, radio): (f32, f32, f32)) -> Self {
-        Self { ancho, alto, radio }
+        Self { ancho, alto, radio, margen: (40.0, 24.0) }
     }
 }
 
@@ -210,9 +219,9 @@ pub fn libre(
     let para_escape = cerrar.clone();
     let apuntar = canvas(move |_, _, cx| registrar_escape(prioridad, para_escape, cx), |_, _, _, _| {}).absolute().size_0();
     let ventana = window.viewport_size();
-    let Hueco { ancho, alto, radio } = hueco.into();
-    let ancho = ancho.min(f32::from(ventana.width) - 80.0).max(0.0);
-    let alto = alto.min(f32::from(ventana.height) - 48.0).max(0.0);
+    let Hueco { ancho, alto, radio, margen } = hueco.into();
+    let ancho = ancho.min(f32::from(ventana.width) - 2.0 * margen.0).max(0.0);
+    let alto = alto.min(f32::from(ventana.height) - 2.0 * margen.1).max(0.0);
     let panel = div()
         .id(id.into())
         .w(px(ancho))
