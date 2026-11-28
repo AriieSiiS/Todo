@@ -89,3 +89,18 @@ pub fn guardar_de_nota(bytes: &[u8]) -> Result<String, String> {
     }
     Ok(ruta.to_string_lossy().replace('\\', "/"))
 }
+
+/// `_copyLibraryCover`: copia una portada de Biblioteca (JPEG, PNG o WebP)
+/// en `Todo-rust\library_covers\cover_<micros>.<ext>` y da su ruta.
+pub fn guardar_portada(bytes: &[u8]) -> Result<std::path::PathBuf, String> {
+    let extension = match bytes {
+        [0xFF, 0xD8, 0xFF, ..] => "jpg",
+        [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, ..] => "png",
+        [b'R', b'I', b'F', b'F', _, _, _, _, b'W', b'E', b'B', b'P', ..] => "webp",
+        _ => return Err("La imagen no es compatible.".into()),
+    };
+    let ruta = carpeta_rust("library_covers")
+        .join(format!("cover_{}.{extension}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_micros())));
+    escribir(&ruta, bytes).map_err(|e| e.to_string())?;
+    Ok(ruta)
+}

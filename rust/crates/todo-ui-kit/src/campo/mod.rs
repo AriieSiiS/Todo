@@ -53,6 +53,8 @@ pub struct Estilo {
     pub fondo_codigo: Rgba,
     /// Todo el texto tachado (tareas hechas de las notas).
     pub tachado: bool,
+    /// Peso de la pista si no es el del texto (`hintStyle`).
+    pub peso_pista: Option<u16>,
 }
 
 impl Estilo {
@@ -74,7 +76,13 @@ impl Estilo {
             codigo: gpui_kit::rgba(0xF443_36FF),
             fondo_codigo: gpui_kit::rgba(0x00C3_FF62),
             tachado: false,
+            peso_pista: None,
         }
+    }
+
+    /// Cómo se pinta la pista.
+    pub fn de_pista(&self) -> Self {
+        Self { color: self.pista, tachado: false, peso: self.peso_pista.unwrap_or(self.peso), ..*self }
     }
 }
 
@@ -213,6 +221,10 @@ impl Campo {
     pub fn pista(mut self, pista: impl Into<SharedString>) -> Self {
         self.pista = pista.into();
         self
+    }
+
+    pub fn poner_pista(&mut self, pista: impl Into<SharedString>) {
+        self.pista = pista.into();
     }
 
     /// Etiqueta de `InputDecoration`; quien dibuja el marco la sube al borde

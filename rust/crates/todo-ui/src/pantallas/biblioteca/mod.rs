@@ -12,6 +12,7 @@ mod barra;
 mod cabecera;
 mod columnas;
 mod comun;
+mod editor;
 mod ficha_pie;
 mod ficha_ui;
 mod lateral;
@@ -111,6 +112,7 @@ pub struct PantallaBiblioteca {
     /// Obra que se va a borrar (falta confirmarlo).
     borrar: Option<String>,
     valorar: Option<acciones::Valorar>,
+    editor: Option<Entity<editor::EditorObra>>,
     foco_ficha: FocusHandle,
     /// Hueco de los controles de la derecha de la barra y de la rejilla.
     medida_barra: Medida,
@@ -151,6 +153,7 @@ impl PantallaBiblioteca {
             menu_obra: None,
             borrar: None,
             valorar: None,
+            editor: None,
             foco_ficha: cx.focus_handle(),
             medida_barra: Medida::default(),
             medida_rejilla: Medida::default(),
@@ -344,6 +347,7 @@ impl Render for PantallaBiblioteca {
             .children(menu)
             .children(ficha_ui::capas(self, window, cx))
             .children(acciones::capas(self, window, cx))
+            .children(self.editor.clone())
             .children(self.dibujar_aviso(cx))
     }
 }

@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use gpui_kit::{div, img, prelude::*, px, AnyElement, Context, MouseButton, MouseDownEvent, ObjectFit, Rgba};
+use gpui_kit::{div, img, prelude::*, px, AnyElement, Context, Div, MouseButton, MouseDownEvent, ObjectFit, Rgba};
 use todo_dominio::biblioteca::ElementoBiblioteca;
 use todo_dominio::enumerados::{EstadoBiblioteca, TipoBiblioteca};
 use todo_ui_kit::icono::Icono;
@@ -56,9 +56,13 @@ fn ruta(portada: Option<&str>) -> Option<PathBuf> {
 
 /// Portada a todo el hueco (`BoxFit.cover`) o el icono del tipo si falta.
 pub fn portada(e: &ElementoBiblioteca, tam_icono: f32) -> AnyElement {
+    portada_de(e.portada.as_deref(), e.tipo, tam_icono)
+}
+
+/// Portada de una ruta cualquiera (el editor, antes de guardar).
+pub fn portada_de(fuente: Option<&str>, tipo: TipoBiblioteca, tam_icono: f32) -> AnyElement {
     let reserva = move |tipo| div().size_full().flex().items_center().justify_center().child(Icono::new(icono(tipo), color(tipo)).tam(tam_icono));
-    let tipo = e.tipo;
-    match ruta(e.portada.as_deref()) {
+    match ruta(fuente) {
         Some(r) => img(r).size_full().object_fit(ObjectFit::Cover).with_fallback(move || reserva(tipo).into_any_element()).into_any_element(),
         None => reserva(tipo).into_any_element(),
     }
@@ -88,4 +92,37 @@ pub fn chapa_coleccion(texto: &str, tipo: TipoBiblioteca, sobre_oscuro: bool) ->
 pub fn con_menu<E: InteractiveElement>(elemento: E, id: &str, cx: &Context<PantallaBiblioteca>) -> E {
     let id = id.to_owned();
     elemento.on_mouse_down(MouseButton::Right, cx.listener(move |p, ev: &MouseDownEvent, _, cx| p.abrir_menu_obra(&id, ev.position, cx)))
+}
+
+/// `_detailIcon`: el primer grupo con una palabra que esté en la etiqueta.
+const ICONOS: [(&[&str], char); 18] = [
+    (&["Título"], i::TITLE_ROUNDED),
+    (&["Estado"], i::CHECK_CIRCLE_OUTLINE_ROUNDED),
+    (&["Valoración"], i::STAR_OUTLINE_ROUNDED),
+    (&["Autor"], i::PERSON_OUTLINE_ROUNDED),
+    (&["Fecha"], i::CALENDAR_TODAY_OUTLINED),
+    (&["Año"], i::EVENT_OUTLINED),
+    (&["Formato"], i::MENU_BOOK_OUTLINED),
+    (&["Saga", "colección"], i::COLLECTIONS_BOOKMARK_OUTLINED),
+    (&["Número"], i::TAG_ROUNDED),
+    (&["Mostrar"], i::VISIBILITY_OUTLINED),
+    (&["Género"], i::LOCAL_OFFER_OUTLINED),
+    (&["Páginas"], i::ARTICLE_OUTLINED),
+    (&["Plataforma"], i::SPORTS_ESPORTS_OUTLINED),
+    (&["Desarrollador"], i::CODE_OUTLINED),
+    (&["Director", "creador"], i::MOVIE_FILTER_OUTLINED),
+    (&["Duración", "Horas"], i::SCHEDULE_OUTLINED),
+    (&["País"], i::PUBLIC_OUTLINED),
+    (&["Notas"], i::NOTES_OUTLINED),
+];
+
+pub fn icono_campo(etiqueta: &str) -> char {
+    ICONOS.iter().find(|(claves, _)| claves.iter().any(|c| etiqueta.contains(c))).map_or(i::INFO_OUTLINE_ROUNDED, |(_, icono)| *icono)
+}
+
+/// `Expanded(flex: n)`.
+pub fn flexible(factor: f32) -> Div {
+    let mut d = div().flex_basis(gpui_kit::relative(0.0)).min_w_0();
+    d.style().flex_grow = Some(factor);
+    d
 }

@@ -17,12 +17,12 @@ impl Espacio {
         self.estado.biblioteca.iter().find(|e| e.id == id)
     }
 
-    fn obra_mut(&mut self, id: &str) -> Option<&mut ElementoBiblioteca> {
+    pub(super) fn obra_mut(&mut self, id: &str) -> Option<&mut ElementoBiblioteca> {
         self.estado.biblioteca.iter_mut().find(|e| e.id == id)
     }
 
     /// Medianoche del día lógico (`logicalDate()`).
-    fn hoy_logico(&self) -> FechaHora {
+    pub(super) fn hoy_logico(&self) -> FechaHora {
         FechaHora::local(self.dia_logico().and_time(NaiveTime::MIN))
     }
 
@@ -124,7 +124,7 @@ impl Espacio {
     }
 
     /// `_syncLibraryGoalFromItem`: el propósito de la obra copia su ficha.
-    fn sincronizar_proposito(&mut self, id: &str) {
+    pub(super) fn sincronizar_proposito(&mut self, id: &str) {
         let Some(obra) = self.obra(id).cloned() else { return };
         let completada = obra.estado == EstadoBiblioteca::Completado;
         let clave = clave_titulo(&obra.titulo);
@@ -150,7 +150,7 @@ impl Espacio {
 }
 
 /// `_libraryItemFromGoal`: obra pendiente con la ficha del propósito.
-fn obra_de_proposito(g: &PropositoBiblioteca, valoracion: Option<f64>, ahora: &FechaHora) -> ElementoBiblioteca {
+pub(super) fn obra_de_proposito(g: &PropositoBiblioteca, valoracion: Option<f64>, ahora: &FechaHora) -> ElementoBiblioteca {
     let mut ficha = g.ficha.clone();
     ficha.note = ficha.note.map(|n| n.trim().to_owned()).filter(|n| !n.is_empty());
     ElementoBiblioteca {
@@ -158,31 +158,13 @@ fn obra_de_proposito(g: &PropositoBiblioteca, valoracion: Option<f64>, ahora: &F
         tipo: g.tipo,
         titulo: g.titulo.trim().to_owned(),
         estado: EstadoBiblioteca::Pendiente,
-        completado: None,
-        anio_grupo: None,
         portada: g.portada.clone(),
-        enlace: None,
         valoracion,
         ficha,
-        universo: None,
-        saga: None,
-        numero_saga: None,
-        ver_numero_saga: false,
-        veces: None,
-        temporadas: None,
-        nueva_temporada: false,
-        progreso_actual: None,
-        progreso_total: None,
-        progreso_temporada: None,
-        publicacion: None,
         proposito: Some(g.id.clone()),
-        reading: None,
-        tomos_leidos: Vec::new(),
-        tomo_actual: None,
-        claves_catalogo: Vec::new(),
         actividad: Some(ahora.clone()),
         creado: Some(ahora.clone()),
         actualizado: Some(ahora.clone()),
-        extra: Default::default(),
+        ..ElementoBiblioteca::default()
     }
 }

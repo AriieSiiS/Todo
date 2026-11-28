@@ -1,7 +1,9 @@
 //! Biblioteca: juegos, libros, pelis y series, y sus propósitos.
 
+pub mod alta;
 pub mod cambios;
 pub mod consulta;
+pub mod editor;
 pub mod ficha;
 pub mod orden;
 pub mod progreso;

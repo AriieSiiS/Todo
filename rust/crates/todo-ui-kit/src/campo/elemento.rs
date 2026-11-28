@@ -48,7 +48,7 @@ impl Datos {
     fn medir(&self, ancho: f32, window: &mut Window) -> (Forma, Option<Forma>) {
         let corte = (self.max != Some(1)).then_some(ancho);
         let forma = forma::medir(&self.texto, &self.estilo, &self.tramos, corte, window);
-        let pista = (self.texto.is_empty() && !self.pista.is_empty()).then(|| forma::medir(&self.pista, &self.estilo, &[], corte, window));
+        let pista = (self.texto.is_empty() && !self.pista.is_empty()).then(|| forma::medir(&self.pista, &self.estilo.de_pista(), &[], corte, window));
         (forma, pista)
     }
 
@@ -151,7 +151,7 @@ impl Element for ElementoCampo {
                 pintar_rango(forma, &seleccion, origen, estilo.seleccion, forma.alto_linea, window);
             }
             match &pintura.pista {
-                Some(pista) => pintar_letras(pista, origen, &Estilo { color: estilo.pista, tachado: false, ..estilo }, window),
+                Some(pista) => pintar_letras(pista, origen, &estilo.de_pista(), window),
                 None => pintar_letras(forma, origen, &estilo, window),
             }
             if let Some(marcado) = marcado {

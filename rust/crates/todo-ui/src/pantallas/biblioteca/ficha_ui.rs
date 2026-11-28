@@ -234,18 +234,11 @@ fn linea(etiqueta: &'static str, valor: String, estado: EstadoBiblioteca, tema: 
         .rounded(px(8.0))
         .bg(tema.panel)
         .child(borde(tema, 8.0))
-        .child(Icono::new(icono_campo(etiqueta), tema.acento).tam(17.0))
+        .child(Icono::new(comun::icono_campo(etiqueta), tema.acento).tam(17.0))
         .child(div().w(px(10.0)).flex_none())
-        .child(flexible(1.0).child(Texto::new(etiqueta, tema.texto_suave).tam(13.0).peso(700)))
+        .child(comun::flexible(1.0).child(Texto::new(etiqueta, tema.texto_suave).tam(13.0).peso(700)))
         .child(div().w(px(14.0)).flex_none())
-        .child(flexible(2.0).child(valor))
-}
-
-/// `Expanded(flex: n)`.
-fn flexible(factor: f32) -> Div {
-    let mut d = div().flex_basis(gpui_kit::relative(0.0)).min_w_0();
-    d.style().flex_grow = Some(factor);
-    d
+        .child(comun::flexible(2.0).child(valor))
 }
 
 /// Las notas largas: tres líneas y «Leer notas completas».
@@ -287,32 +280,6 @@ fn selector_estado(estado: EstadoBiblioteca, cx: &Context<PantallaBiblioteca>) -
         .child(capa)
         .on_click(cx.listener(move |p, _, _, cx| p.abrir_menu_estado(medida.ancla(), cx)));
     div().flex().child(pastilla)
-}
-
-/// `_detailIcon`: el primer grupo con una palabra que esté en la etiqueta.
-const ICONOS: [(&[&str], char); 18] = [
-    (&["Título"], i::TITLE_ROUNDED),
-    (&["Estado"], i::CHECK_CIRCLE_OUTLINE_ROUNDED),
-    (&["Valoración"], i::STAR_OUTLINE_ROUNDED),
-    (&["Autor"], i::PERSON_OUTLINE_ROUNDED),
-    (&["Fecha"], i::CALENDAR_TODAY_OUTLINED),
-    (&["Año"], i::EVENT_OUTLINED),
-    (&["Formato"], i::MENU_BOOK_OUTLINED),
-    (&["Saga", "colección"], i::COLLECTIONS_BOOKMARK_OUTLINED),
-    (&["Número"], i::TAG_ROUNDED),
-    (&["Mostrar"], i::VISIBILITY_OUTLINED),
-    (&["Género"], i::LOCAL_OFFER_OUTLINED),
-    (&["Páginas"], i::ARTICLE_OUTLINED),
-    (&["Plataforma"], i::SPORTS_ESPORTS_OUTLINED),
-    (&["Desarrollador"], i::CODE_OUTLINED),
-    (&["Director", "creador"], i::MOVIE_FILTER_OUTLINED),
-    (&["Duración", "Horas"], i::SCHEDULE_OUTLINED),
-    (&["País"], i::PUBLIC_OUTLINED),
-    (&["Notas"], i::NOTES_OUTLINED),
-];
-
-fn icono_campo(etiqueta: &str) -> char {
-    ICONOS.iter().find(|(claves, _)| claves.iter().any(|c| etiqueta.contains(c))).map_or(i::INFO_OUTLINE_ROUNDED, |(_, icono)| *icono)
 }
 
 impl PantallaBiblioteca {

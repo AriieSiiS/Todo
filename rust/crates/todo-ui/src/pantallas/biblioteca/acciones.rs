@@ -15,7 +15,9 @@ use todo_ui_kit::tema::argb;
 use todo_ui_kit::texto::Texto;
 use todo_ui_kit::{boton, iconos as i, Tema};
 
+use super::editor::{EditorObra, Guardado, Modo};
 use super::{comun, PantallaBiblioteca};
+use crate::editores::Cerrar;
 
 const PRIORIDAD: usize = 14;
 
@@ -77,13 +79,13 @@ fn opciones(e: &ElementoBiblioteca, tipos: &[TipoBiblioteca], yo: &Yo) -> Vec<Op
         ));
     }
     if e.estado == EstadoBiblioteca::Completado {
-        lista.push(opcion(yo, "Cambiar/añadir valoración", i::STAR_OUTLINE_ROUNDED, con_id(|p, id, window, cx| p.pedir_valoracion(id, window, cx))));
+        lista.push(opcion(yo, "Cambiar/añadir valoración", i::STAR_OUTLINE_ROUNDED, con_id(|p, id, window, cx| p.editar_obra(id, true, window, cx))));
     }
     if progreso::admite_manual(e) {
         let texto = if e.tipo == TipoBiblioteca::Libro { "Marcar capítulo leído" } else { "Marcar episodio visto" };
         lista.push(opcion(yo, texto, i::ADD_TASK_ROUNDED, con_id(|p, id, _, cx| p.marcar_unidad(id, cx))));
     }
-    lista.push(opcion(yo, "Editar", i::EDIT_OUTLINED, |p, _, cx| p.avisar("El editor llega en el siguiente paso.", cx)));
+    lista.push(opcion(yo, "Editar", i::EDIT_OUTLINED, con_id(|p, id, window, cx| p.editar_obra(id, false, window, cx))));
     lista.push(opcion(yo, "Borrar", i::DELETE_OUTLINE_ROUNDED, con_id(|p, id, _, _| p.borrar = Some(id.to_owned()))));
     lista.extend(opciones_de_anadir(tipos, yo));
     lista
@@ -96,7 +98,7 @@ pub fn opciones_de_anadir(tipos: &[TipoBiblioteca], yo: &Yo) -> Vec<Opcion> {
         .enumerate()
         .map(|(n, &t)| {
             let texto = format!("Añadir {}", textos::tipo_singular(t).to_lowercase());
-            let o = opcion(yo, texto, comun::icono(t), |p, _, cx| p.avisar("El editor llega en el siguiente paso.", cx));
+            let o = opcion(yo, texto, comun::icono(t), move |p, window, cx| p.anadir(Some(t), EstadoBiblioteca::Pendiente, window, cx));
             if n == 0 {
                 o.con_separador()
             } else {
@@ -292,4 +294,48 @@ fn campo_nota(v: &Valorar, tema: &Tema, window: &Window, cx: &Context<PantallaBi
     let etiqueta = todo_ui_kit::marco::etiqueta_flotante("Tu valoración", color, tema.m3_dialogo, 8.0);
     let error = v.error.map(|t| div().pt(px(4.0)).px(px(16.0)).child(Texto::new(t, tema.peligro).tam(12.0)));
     div().flex().flex_col().child(div().relative().child(caja).child(etiqueta)).children(error)
+}
+
+impl PantallaBiblioteca {
+    /// `_LibraryItemDialog` de una obra; `valorar` enfoca la nota
+    /// (`_editLibraryRating`).
+    pub(super) fn editar_obra(&mut self, id: &str, valorar: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let editor = self.abrir_editor(Modo::Obra(Some(id.to_owned())), (TipoBiblioteca::Juego, EstadoBiblioteca::Pendiente), window, cx);
+        if valorar {
+            editor.update(cx, |e, cx| e.enfocar_valoracion(window, cx));
+        }
+    }
+
+    /// Añadir a Biblioteca o, en Propósitos, un propósito del año elegido.
+    /// Sin tipo, un juego (o el que estuviera filtrado).
+    pub(super) fn anadir(&mut self, tipo: Option<TipoBiblioteca>, estado: EstadoBiblioteca, window: &mut Window, cx: &mut Context<Self>) {
+        let modo = if self.propositos() { Modo::Proposito } else { Modo::Obra(None) };
+        self.abrir_editor(modo, (tipo.unwrap_or(TipoBiblioteca::Juego), estado), window, cx);
+    }
+
+    fn abrir_editor(
+        &mut self,
+        modo: Modo,
+        (tipo, estado): (TipoBiblioteca, EstadoBiblioteca),
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<EditorObra> {
+        let anio = self.filtros[self.cual()].anio;
+        let datos = self.datos.clone();
+        let editor = cx.new(|cx| EditorObra::new(datos, modo, (tipo, estado, anio), window, cx));
+        cx.subscribe(&editor, |p, _, _: &Cerrar, cx| {
+            p.editor = None;
+            cx.notify();
+        })
+        .detach();
+        cx.subscribe_in(&editor, window, |p, _, g: &Guardado, window, cx| {
+            if g.completada {
+                p.valorar_si_falta(&g.id, window, cx);
+            }
+        })
+        .detach();
+        self.editor = Some(editor.clone());
+        cx.notify();
+        editor
+    }
 }

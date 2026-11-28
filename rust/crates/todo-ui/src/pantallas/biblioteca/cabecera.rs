@@ -34,8 +34,10 @@ pub fn cabecera(p: &PantallaBiblioteca, tema: &Tema, cx: &Context<PantallaBiblio
         acciones = acciones.child(anios(p, tema, cx));
     }
     let texto = if p.propositos() { "Añadir propósito" } else { "Añadir a Biblioteca" };
-    let anadir = boton::accion_cabecera("anadir-biblioteca", i::ADD_ROUNDED, texto)
-        .on_click(cx.listener(|p, _, _, cx| p.avisar("El editor llega en el siguiente paso.", cx)));
+    let anadir = boton::accion_cabecera("anadir-biblioteca", i::ADD_ROUNDED, texto).on_click(cx.listener(|p, _, window, cx| {
+        let estado = p.filtros[0].estado.unwrap_or(EstadoBiblioteca::Completado);
+        p.anadir(None, estado, window, cx);
+    }));
     pagina::cabecera("Biblioteca", acciones.child(anadir), tema)
 }
 

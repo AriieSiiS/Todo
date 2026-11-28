@@ -56,7 +56,8 @@ impl Opcion {
     }
 }
 
-fn flecha(tema: &Tema) -> AnyElement {
+/// Flecha `arrow_drop_down` del campo.
+pub fn flecha(tema: &Tema) -> AnyElement {
     let color = if tema.oscuro { con_alfa(argb(0xFFFF_FFFF), 0.7) } else { argb(0xFF61_6161) };
     Icono::new(FLECHA, color).into_any_element()
 }

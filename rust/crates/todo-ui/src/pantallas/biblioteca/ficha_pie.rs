@@ -40,7 +40,11 @@ pub fn pie(f: &Ficha, e: &ElementoBiblioteca, tema: &Tema, cx: &Context<Pantalla
         fila = fila.child(siguiente.px(px(24.0)).on_click(cx.listener(|p, _, _, cx| p.mover_ficha(1, false, cx))));
     }
     if e.tipo != TipoBiblioteca::Libro || f.pestana != 1 {
-        fila = fila.child(editar().on_click(cx.listener(|p, _, _, cx| p.avisar("El editor llega en el siguiente paso.", cx))));
+        let id = e.id.clone();
+        fila = fila.child(editar().on_click(cx.listener(move |p, _, window, cx| {
+            p.cerrar_ficha(cx);
+            p.editar_obra(&id, false, window, cx);
+        })));
     }
     fila
 }

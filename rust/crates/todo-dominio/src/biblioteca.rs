@@ -29,7 +29,7 @@ pub struct Ficha {
     pub country: Option<String>,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct ElementoBiblioteca {
     pub id: String,
     #[serde(rename = "type", default)]
@@ -183,7 +183,7 @@ impl<'a> Lectura<'a> {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct PropositoBiblioteca {
     pub id: String,
     #[serde(rename = "type", default)]
