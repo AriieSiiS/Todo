@@ -23,7 +23,7 @@ fn agenda(ajustes: &AjustesDia, ahora: NaiveDateTime) -> Agenda<'_> {
 
 #[test]
 fn antes_del_fin_de_dia_sigue_siendo_ayer() {
-    let ajustes = AjustesDia::default();
+    let ajustes = AjustesDia { fin_del_dia: 3, ..AjustesDia::default() };
     let a = agenda(&ajustes, fecha(2026, 11, 27).and_hms_opt(2, 59, 0).unwrap());
     assert_eq!(a.dia_logico(), fecha(2026, 11, 26));
     let b = agenda(&ajustes, fecha(2026, 11, 27).and_hms_opt(3, 0, 0).unwrap());

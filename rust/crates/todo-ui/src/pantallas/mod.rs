@@ -1,5 +1,6 @@
 //! Una carpeta por sección. `Pantallas` guarda la vista de la sección actual.
 
+mod ajustes;
 mod calendario;
 mod categorias;
 mod hogar;
@@ -38,6 +39,7 @@ impl Pantallas {
             Seccion::Miniaturas => Some(cx.new(|cx| miniaturas::PantallaMiniaturas::new(datos, cx)).into()),
             Seccion::Hogar => Some(cx.new(|cx| hogar::PantallaHogar::new(datos, window, cx)).into()),
             Seccion::Ropa => Some(cx.new(|cx| ropa::PantallaRopa::new(datos, window, cx)).into()),
+            Seccion::Ajustes => Some(cx.new(|cx| ajustes::PantallaAjustes::new(datos, cx)).into()),
             _ => None,
         };
         self.actual = vista.clone().map(|v| (seccion, v));

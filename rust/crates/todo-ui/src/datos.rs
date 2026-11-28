@@ -11,6 +11,8 @@ pub struct Datos {
     escritor: Escritor,
     /// Último resultado de guardado (para el aviso de error).
     pub guardado: Option<ResultadoGuardado>,
+    /// Hora del último guardado correcto de esta sesión (`lastSavedAt`).
+    pub ultimo_guardado: Option<chrono::NaiveDateTime>,
 }
 
 impl Datos {
@@ -19,7 +21,7 @@ impl Datos {
         let escritor = Escritor::iniciar(ruta, move |resultado| {
             let _ = envio.unbounded_send(resultado);
         });
-        let datos = cx.new(|_| Self { espacio, escritor, guardado: None });
+        let datos = cx.new(|_| Self { espacio, escritor, guardado: None, ultimo_guardado: None });
         escuchar_guardados(&datos, recepcion, cx);
         datos
     }
@@ -37,6 +39,9 @@ fn escuchar_guardados(datos: &Entity<Datos>, mut recepcion: UnboundedReceiver<Re
     cx.spawn(async move |cx| {
         while let Some(resultado) = recepcion.next().await {
             let seguir = datos.update(cx, |d, cx| {
+                if matches!(resultado, ResultadoGuardado::Guardado) {
+                    d.ultimo_guardado = Some(chrono::Local::now().naive_local());
+                }
                 d.guardado = Some(resultado);
                 cx.notify();
             });

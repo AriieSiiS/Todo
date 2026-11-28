@@ -1,0 +1,197 @@
+//! Pantalla Ajustes (`settings_page.dart`).
+//!
+//! - `tarjeta`: las tarjetas plegables (todas empiezan plegadas) y sus filas.
+//! - `dia`: «Regla del día» y «Notificaciones», con sus desplegables.
+//! - `conexiones`: Kindle, Google Calendar y Steam.
+//! - `sistema`: copias de seguridad, «Estado del sistema» y «Consejos y atajos».
+//! - `lateral`: Ropa, «Secciones y pestañas», Categorías y Completadas.
+//! - `secciones`: el diálogo «Secciones y pestañas».
+//!
+//! La versión en Rust no toca nada de fuera de su copia de datos: Google
+//! Calendar no se sincroniza, la conexión Kindle y Steam solo se consultan y
+//! las copias completas se siguen creando desde la app actual. «Conexión
+//! Android» no está porque la app de Android se retira.
+
+mod conexiones;
+mod dia;
+mod lateral;
+mod secciones;
+mod sistema;
+mod tarjeta;
+
+use std::collections::HashSet;
+
+use gpui_kit::{div, prelude::*, px, AnyElement, Context, Div, Entity, Window};
+use todo_almacen::sistema::{self as externo, Kindle, ResumenCopias};
+use todo_aplicacion::Espacio;
+use todo_dominio::enumerados::Seccion;
+use todo_ui_kit::aviso::Aviso;
+use todo_ui_kit::menu::Medida;
+use todo_ui_kit::{pagina, Tema};
+
+use crate::datos::Datos;
+use tarjeta::Tarjeta;
+
+/// Ancho del contenido a partir del cual hay dos columnas (`maxWidth < 1040`).
+const ANCHO_DOS_COLUMNAS: f32 = 1040.0;
+/// Lo que ocupan la barra lateral y los márgenes de la página en 1080p.
+const FUERA_DEL_CONTENIDO: f32 = 314.0;
+
+/// Desplegable abierto.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Desplegable {
+    FinDelDia,
+    SiguienteDia,
+    Recordatorio,
+}
+
+pub struct PantallaAjustes {
+    datos: Entity<Datos>,
+    abiertas: HashSet<Tarjeta>,
+    desplegable: Option<Desplegable>,
+    medida_fin: Medida,
+    medida_siguiente: Medida,
+    medida_recordatorio: Medida,
+    /// Diálogo «Secciones y pestañas» y las secciones desplegadas dentro.
+    secciones: bool,
+    pestanas_abiertas: HashSet<Seccion>,
+    copias: Option<ResumenCopias>,
+    kindle: Kindle,
+    /// SteamID guardado por la app Flutter (se lee en segundo plano).
+    steam: Option<String>,
+    steam_leido: bool,
+    aviso: Option<(String, u32)>,
+}
+
+impl PantallaAjustes {
+    pub fn new(datos: Entity<Datos>, cx: &mut Context<Self>) -> Self {
+        cx.observe(&datos, |_, _, cx| cx.notify()).detach();
+        let pantalla = Self {
+            datos,
+            abiertas: HashSet::new(),
+            desplegable: None,
+            medida_fin: Medida::default(),
+            medida_siguiente: Medida::default(),
+            medida_recordatorio: Medida::default(),
+            secciones: false,
+            pestanas_abiertas: HashSet::new(),
+            copias: None,
+            kindle: externo::kindle(&externo::carpeta_agente()),
+            steam: None,
+            steam_leido: false,
+            aviso: None,
+        };
+        pantalla.cargar_copias(cx);
+        pantalla.cargar_steam(cx);
+        pantalla
+    }
+
+    fn cargar_copias(&self, cx: &mut Context<Self>) {
+        cx.spawn(async move |p, cx| {
+            let resumen = cx.background_executor().spawn(async { externo::resumen_copias(&externo::carpeta_copias()) }).await;
+            let _ = p.update(cx, |p, cx| {
+                p.copias = Some(resumen);
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn cargar_steam(&self, cx: &mut Context<Self>) {
+        cx.spawn(async move |p, cx| {
+            let perfil = cx.background_executor().spawn(async { externo::perfil_steam() }).await;
+            let _ = p.update(cx, |p, cx| {
+                p.steam = perfil;
+                p.steam_leido = true;
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn cambiar(&mut self, cx: &mut Context<Self>, cambio: impl FnOnce(&mut Espacio)) {
+        self.datos.update(cx, |d, cx| d.cambiar(cx, cambio));
+    }
+
+    fn alternar(&mut self, tarjeta: Tarjeta, cx: &mut Context<Self>) {
+        if !self.abiertas.remove(&tarjeta) {
+            self.abiertas.insert(tarjeta);
+        }
+        cx.notify();
+    }
+
+    fn abrir_desplegable(&mut self, cual: Desplegable, cx: &mut Context<Self>) {
+        self.desplegable = Some(cual);
+        cx.notify();
+    }
+
+    /// `SnackBar` de 4 segundos.
+    fn avisar(&mut self, texto: impl Into<String>, cx: &mut Context<Self>) {
+        let numero = self.aviso.as_ref().map_or(1, |(_, n)| n + 1);
+        self.aviso = Some((texto.into(), numero));
+        cx.notify();
+        cx.spawn(async move |pantalla, cx| {
+            cx.background_executor().timer(std::time::Duration::from_secs(4)).await;
+            let _ = pantalla.update(cx, |p, cx| {
+                if p.aviso.as_ref().is_some_and(|(_, n)| *n == numero) {
+                    p.aviso = None;
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// Tarjeta plegable con su contenido si está abierta.
+    fn tarjeta(&self, t: Tarjeta, tema: &Tema, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let contenido = self.abiertas.contains(&t).then(|| match t {
+            Tarjeta::Dia => dia::regla(self, tema, cx),
+            Tarjeta::Avisos => dia::avisos(self, tema, cx),
+            Tarjeta::Kindle => conexiones::kindle(self, tema, cx),
+            Tarjeta::Google => conexiones::google(self, tema, cx),
+            Tarjeta::Steam => conexiones::steam(self, tema, cx),
+            Tarjeta::Copias => sistema::copias(self, tema, cx),
+            Tarjeta::Ropa => lateral::ropa(self, tema, cx),
+            Tarjeta::Secciones => lateral::secciones(tema, cx),
+            Tarjeta::Categorias => lateral::categorias(self, tema, cx),
+            Tarjeta::Completadas => lateral::completadas(tema, cx),
+            Tarjeta::Estado => sistema::estado(self, tema, cx),
+            Tarjeta::Consejos => sistema::consejos(tema),
+        });
+        let _ = window;
+        tarjeta::tarjeta(t, contenido, tema, cx).into_any_element()
+    }
+
+    fn columna(&self, id: &'static str, tarjetas: &[Tarjeta], tema: &Tema, window: &mut Window, cx: &mut Context<Self>) -> Div {
+        let lista = div().id(id).size_full().overflow_y_scroll().flex().flex_col().gap(px(16.0));
+        let lista = tarjetas.iter().fold(lista, |l, &t| l.child(self.tarjeta(t, tema, window, cx)));
+        div().h_full().min_h_0().child(lista)
+    }
+}
+
+impl Render for PantallaAjustes {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let tema = Tema::actual(cx);
+        let ancho = f32::from(window.viewport_size().width) - FUERA_DEL_CONTENIDO;
+        let cuerpo = if ancho < ANCHO_DOS_COLUMNAS {
+            self.columna("ajustes", &Tarjeta::UNA_COLUMNA, &tema, window, cx).w_full()
+        } else {
+            let izquierda = self.columna("ajustes-izquierda", &Tarjeta::IZQUIERDA, &tema, window, cx).flex_1().min_w_0();
+            let derecha = self.columna("ajustes-derecha", &Tarjeta::DERECHA, &tema, window, cx).w(px(360.0)).flex_none();
+            div().size_full().flex().child(izquierda).child(div().w(px(18.0)).flex_none()).child(derecha)
+        };
+        div()
+            .size_full()
+            .pt(px(18.0))
+            .px(px(22.0))
+            .pb(px(20.0))
+            .flex()
+            .flex_col()
+            .child(pagina::cabecera("Ajustes", div(), &tema))
+            .child(div().h(px(14.0)).flex_none())
+            .child(div().flex_1().min_h_0().child(cuerpo))
+            .children(dia::menu(self, cx))
+            .children(self.secciones.then(|| secciones::dialogo(self, &tema, window, cx)))
+            .children(self.aviso.as_ref().map(|(t, _)| Aviso::new(t.clone())))
+    }
+}

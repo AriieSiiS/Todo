@@ -9,6 +9,7 @@
 //! - `imagenes`: imágenes de Hogar y de Miniaturas.
 //! - `ropa_imagenes`: imágenes de las prendas y de los conjuntos.
 //! - `ropa_lotes`: lotes de ropa que se importan desde una carpeta.
+//! - `sistema`: copias, conexión Kindle y Steam, solo para consultarlos.
 
 pub mod archivo;
 pub mod candado;
@@ -19,6 +20,7 @@ pub mod imagenes;
 pub mod ropa_imagenes;
 pub mod ropa_lotes;
 pub mod rutas;
+pub mod sistema;
 
 use std::path::PathBuf;
 

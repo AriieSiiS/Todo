@@ -91,6 +91,18 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
       cookies y el almacenamiento local (distribuciones y nombres).
       Diferencias: el visor tiene esquinas rectas (es una ventana nativa) y
       la pestaña Compras queda fuera de la migración.
+      Home Assistant: el visor actual no usa luces ni tiempo, así que no hay
+      nada visible que migrar; la conexión sigue en la app de Flutter.
+- [x] Ajustes: todas las tarjetas (regla del día con «Día anterior»/«Día
+      siguiente», notificaciones, Kindle, Google Calendar, Steam, copias de
+      seguridad, Ropa, secciones y pestañas con su diálogo, Categorías,
+      Completadas, estado del sistema y consejos), en una o dos columnas.
+      Diferencias buscadas: no está «Conexión Android» (retirado); Kindle,
+      Google, Steam y copias solo se leen (sus botones avisan con un mensaje,
+      y Rust no escribe la configuración del agente ni el almacén seguro);
+      las notificaciones guardan los ajustes pero aún no programan avisos.
+      Ojo con el patrón: un `Container` de Flutter con `padding` y `Border.all`
+      suma 1 px de borde al relleno (aquí el borde es una capa encima).
 
 ## Pendiente
 
@@ -99,5 +111,4 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
   menú): se hace con la pantalla Notas; mientras tanto «Editar nota» abre Notas.
 - Categorías: comprobar la disposición estrecha (ventana < 1260 px).
 - Calendario: repetir las capturas de agenda, evento y bloque.
-- Home Assistant (conexión, luces y tiempo en el gemelo) junto con Ajustes.
-- Resto de pantallas: Biblioteca, Notas y Ajustes.
+- Resto de pantallas: Completadas, Notas y Biblioteca.

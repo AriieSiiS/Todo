@@ -4,6 +4,7 @@
 //! pantallas) y comandos (lo que cambia el usuario). Ningún comando escribe en
 //! disco: quien lo llama entrega el estado nuevo al escritor único.
 
+pub mod ajustes;
 pub mod busqueda;
 pub mod calendario;
 pub mod calendario_cambios;

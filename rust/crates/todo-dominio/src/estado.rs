@@ -20,7 +20,7 @@ use crate::Extra;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct AjustesDia {
     /// Hora (0-23) en la que termina el día lógico.
-    #[serde(rename = "dayEndsAtHour", default = "tres")]
+    #[serde(rename = "dayEndsAtHour", default = "cinco")]
     pub fin_del_dia: u32,
     #[serde(rename = "nextDayVisibleAtHour", default = "diez")]
     pub siguiente_dia_visible: u32,
@@ -30,12 +30,12 @@ pub struct AjustesDia {
 
 impl Default for AjustesDia {
     fn default() -> Self {
-        Self { fin_del_dia: 3, siguiente_dia_visible: 10, extra: Extra::new() }
+        Self { fin_del_dia: 5, siguiente_dia_visible: 10, extra: Extra::new() }
     }
 }
 
-fn tres() -> u32 {
-    3
+fn cinco() -> u32 {
+    5
 }
 
 fn diez() -> u32 {
