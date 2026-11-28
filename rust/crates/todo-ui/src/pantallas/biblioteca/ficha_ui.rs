@@ -37,13 +37,25 @@ pub struct Ficha {
     pub notas: bool,
     pub citas: super::ficha_citas::EstadoCitas,
     pub logros: super::ficha_logros::EstadoLogros,
+    /// Gráfica elegida en Estadísticas.
+    pub vista_estadisticas: usize,
 }
 
 impl Ficha {
     pub fn nueva(id: &str, ids: Rc<[String]>, espacio: &Espacio) -> Self {
         let indice = ids.iter().position(|i| i == id).unwrap_or(0);
-        let mut f =
-            Self { ids, indice, pestana: 0, guia: None, horas: None, menu_estado: None, notas: false, citas: Default::default(), logros: Default::default() };
+        let mut f = Self {
+            ids,
+            indice,
+            pestana: 0,
+            guia: None,
+            horas: None,
+            menu_estado: None,
+            notas: false,
+            citas: Default::default(),
+            logros: Default::default(),
+            vista_estadisticas: 0,
+        };
         f.cargar(espacio);
         f
     }
@@ -199,6 +211,9 @@ fn cuerpo(f: &Ficha, e: &ElementoBiblioteca, window: &mut Window, cx: &Context<P
     if f.pestana == 1 && e.tipo == TipoBiblioteca::Juego {
         return super::ficha_logros::panel(&f.logros, hueco_cuerpo(window).0, cx);
     }
+    if f.pestana == 2 && e.tipo == TipoBiblioteca::Libro {
+        return super::ficha_estadisticas::panel(e, f.vista_estadisticas, hueco_cuerpo(window), cx);
+    }
     if f.pestana > 0 {
         let texto = Texto::cuerpo("Esta pestaña llega en el siguiente paso.", tema.texto_suave);
         return div().size_full().flex().items_center().justify_center().child(texto).into_any_element();
@@ -325,7 +340,7 @@ impl PantallaBiblioteca {
         cx.notify();
     }
 
-    fn con_ficha(&mut self, cx: &mut Context<Self>, cambio: impl FnOnce(&mut Ficha)) {
+    pub(super) fn con_ficha(&mut self, cx: &mut Context<Self>, cambio: impl FnOnce(&mut Ficha)) {
         if let Some(f) = &mut self.ficha {
             cambio(f);
         }
@@ -333,7 +348,12 @@ impl PantallaBiblioteca {
     }
 
     pub(super) fn poner_pestana_ficha(&mut self, pestana: usize, cx: &mut Context<Self>) {
-        self.con_ficha(cx, |f| f.pestana = pestana);
+        self.con_ficha(cx, |f| {
+            if f.pestana != pestana {
+                f.vista_estadisticas = 0;
+            }
+            f.pestana = pestana;
+        });
     }
 
     pub(super) fn ver_notas_ficha(&mut self, ver: bool, cx: &mut Context<Self>) {

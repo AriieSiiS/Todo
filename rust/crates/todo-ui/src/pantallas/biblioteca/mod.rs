@@ -14,6 +14,7 @@ mod columnas;
 mod comun;
 mod editor;
 mod ficha_citas;
+mod ficha_estadisticas;
 mod ficha_logros;
 mod ficha_pie;
 mod ficha_ui;

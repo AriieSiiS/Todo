@@ -16,6 +16,7 @@ pub mod deslizador;
 pub mod desplegable;
 pub mod dialogo;
 pub mod fuentes;
+pub mod globo;
 pub mod icono;
 pub mod iconos;
 pub mod iconos_mdi;

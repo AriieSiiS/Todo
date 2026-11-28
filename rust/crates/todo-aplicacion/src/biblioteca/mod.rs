@@ -5,6 +5,7 @@ pub mod cambios;
 pub mod citas;
 pub mod consulta;
 pub mod editor;
+pub mod estadisticas;
 pub mod ficha;
 pub mod orden;
 pub mod progreso;
