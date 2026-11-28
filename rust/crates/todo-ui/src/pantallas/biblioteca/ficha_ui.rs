@@ -35,12 +35,15 @@ pub struct Ficha {
     pub horas: Option<String>,
     pub menu_estado: Option<Ancla>,
     pub notas: bool,
+    pub citas: super::ficha_citas::EstadoCitas,
+    pub logros: super::ficha_logros::EstadoLogros,
 }
 
 impl Ficha {
     pub fn nueva(id: &str, ids: Rc<[String]>, espacio: &Espacio) -> Self {
         let indice = ids.iter().position(|i| i == id).unwrap_or(0);
-        let mut f = Self { ids, indice, pestana: 0, guia: None, horas: None, menu_estado: None, notas: false };
+        let mut f =
+            Self { ids, indice, pestana: 0, guia: None, horas: None, menu_estado: None, notas: false, citas: Default::default(), logros: Default::default() };
         f.cargar(espacio);
         f
     }
@@ -54,6 +57,7 @@ impl Ficha {
         let enlace = espacio.obra(self.id()).filter(|e| e.tipo == TipoBiblioteca::Juego).and_then(|e| e.enlace.clone());
         self.guia = enlace.as_deref().and_then(todo_almacen::steam::guia_platino);
         self.horas = enlace.as_deref().and_then(todo_almacen::steam::minutos_jugados).map(ficha::horas);
+        self.logros = super::ficha_logros::EstadoLogros::cargar(enlace.as_deref());
     }
 
     /// Pasa a otra obra; conserva la pestaña si la nueva también la tiene.
@@ -68,6 +72,7 @@ impl Ficha {
         let tipo = espacio.obra(self.id()).map(|e| e.tipo);
         self.pestana = self.pestana.min(ultima_pestana(tipo));
         self.menu_estado = None;
+        self.citas = Default::default();
         self.cargar(espacio);
     }
 }
@@ -80,7 +85,7 @@ fn ultima_pestana(tipo: Option<TipoBiblioteca>) -> usize {
     }
 }
 
-pub fn dialogo(p: &PantallaBiblioteca, window: &Window, cx: &Context<PantallaBiblioteca>) -> Option<AnyElement> {
+pub fn dialogo(p: &PantallaBiblioteca, window: &mut Window, cx: &Context<PantallaBiblioteca>) -> Option<AnyElement> {
     let f = p.ficha.as_ref()?;
     let tema = Tema::actual(cx);
     let espacio = &p.datos.read(cx).espacio;
@@ -98,7 +103,7 @@ pub fn dialogo(p: &PantallaBiblioteca, window: &Window, cx: &Context<PantallaBib
         .flex_col()
         .child(cabecera(e, chapas.as_ref(), f.pestana, &tema, cx))
         .child(divisor(&tema))
-        .child(div().flex_1().min_h_0().px(px(28.0)).py(px(14.0)).child(cuerpo(f, e, &tema, cx)))
+        .child(div().flex_1().min_h_0().px(px(28.0)).py(px(14.0)).child(cuerpo(f, e, window, cx)))
         .child(divisor(&tema))
         .child(super::ficha_pie::pie(f, e, &tema, cx));
     let yo = cx.weak_entity();
@@ -135,7 +140,7 @@ fn cabecera(e: &ElementoBiblioteca, chapas: Option<&progreso::Chapas>, pestana: 
 }
 
 /// `colorScheme.surface` (la pestaña elegida).
-fn superficie(tema: &Tema) -> gpui_kit::Rgba {
+pub fn superficie(tema: &Tema) -> gpui_kit::Rgba {
     argb(if tema.oscuro { 0xFF12_140E } else { 0xFFF9_FAEF })
 }
 
@@ -175,7 +180,25 @@ fn pestanas(e: &ElementoBiblioteca, elegida: usize, tema: &Tema, cx: &Context<Pa
     div().w(px(ancho)).h(px(44.0)).flex_none().p(px(4.0)).flex().rounded(px(10.0)).bg(con_alfa(tema.acento, 0.06)).children(botones)
 }
 
-fn cuerpo(f: &Ficha, e: &ElementoBiblioteca, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> AnyElement {
+/// Hueco del cuerpo: el diálogo sin cabecera (96), divisores, pie (82) ni
+/// relleno.
+fn hueco_cuerpo(window: &Window) -> (f32, f32) {
+    let ventana = window.viewport_size();
+    let ancho = ANCHO.min(f32::from(ventana.width) - 80.0) - 56.0;
+    let alto = ALTO.min(f32::from(ventana.height) - 48.0) - 96.0 - 2.0 - 82.0 - 28.0;
+    (ancho, alto)
+}
+
+fn cuerpo(f: &Ficha, e: &ElementoBiblioteca, window: &mut Window, cx: &Context<PantallaBiblioteca>) -> AnyElement {
+    let tema = Tema::actual(cx);
+    let tema = &tema;
+    if f.pestana == 1 && e.tipo == TipoBiblioteca::Libro {
+        let hueco = hueco_cuerpo(window);
+        return super::ficha_citas::panel(e, &f.citas, hueco, window, cx);
+    }
+    if f.pestana == 1 && e.tipo == TipoBiblioteca::Juego {
+        return super::ficha_logros::panel(&f.logros, hueco_cuerpo(window).0, cx);
+    }
     if f.pestana > 0 {
         let texto = Texto::cuerpo("Esta pestaña llega en el siguiente paso.", tema.texto_suave);
         return div().size_full().flex().items_center().justify_center().child(texto).into_any_element();
@@ -340,12 +363,14 @@ impl PantallaBiblioteca {
 }
 
 /// Menú de estados bajo la pastilla y el diálogo de las notas completas.
-pub fn capas(p: &PantallaBiblioteca, window: &Window, cx: &Context<PantallaBiblioteca>) -> Vec<AnyElement> {
+pub fn capas(p: &PantallaBiblioteca, window: &mut Window, cx: &Context<PantallaBiblioteca>) -> Vec<AnyElement> {
     let Some(f) = p.ficha.as_ref() else { return Vec::new() };
     let Some(e) = p.datos.read(cx).espacio.obra(f.id()) else { return Vec::new() };
     let mut capas: Vec<AnyElement> = dialogo(p, window, cx).into_iter().collect();
     let yo = cx.weak_entity();
     capas.extend(f.menu_estado.map(|ancla| menu_estado(e, ancla, cx)));
+    capas.extend(super::ficha_citas::capas(&f.citas, window, cx));
+    capas.extend(super::ficha_logros::capas(&f.logros, window, cx));
     if f.notas {
         let tema = Tema::actual(cx);
         let nota = e.ficha.note.clone().unwrap_or_default();

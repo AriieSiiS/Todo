@@ -45,6 +45,9 @@ fn medir(t: &Texto, window: &mut Window) -> Forma {
     let base = t.familia == fuentes::SANS_BASE;
     let mut fuente = fuentes::fuente(if base { fuentes::SANS } else { t.familia });
     fuente.weight = if base { FontWeight::NORMAL } else { t.peso };
+    if t.cursiva {
+        fuente.style = gpui_kit::FontStyle::Italic;
+    }
     let engorde = if base && t.peso.0 >= 600.0 { engorde(t.tam) } else { 0.0 };
     let sistema = window.text_system().clone();
     let id = sistema.resolve_font(&fuente);
@@ -109,6 +112,14 @@ fn maquetar(t: &Texto, forma: &Forma, ancho: Option<f32>) -> Vec<(usize, Linea)>
         lineas.push((n, maquetar::recortar(&forma.parrafos[n], linea.inicio, ancho, ancho_puntos)));
     }
     lineas
+}
+
+/// Alto en `ancho` y si sobran líneas.
+pub(crate) fn medida(t: &Texto, ancho: f32, window: &mut Window) -> (f32, bool) {
+    let forma = medir(t, window);
+    let lineas = maquetar(t, &forma, Some(ancho));
+    let todas = forma.parrafos.iter().map(|p| maquetar::partir(p, (!t.una_linea).then_some(ancho)).len()).sum::<usize>();
+    (forma.alto_linea * lineas.len() as f32, todas > lineas.len() || lineas.iter().any(|(_, l)| l.puntos))
 }
 
 fn tamano(forma: &Forma, lineas: &[(usize, Linea)]) -> Size<Pixels> {

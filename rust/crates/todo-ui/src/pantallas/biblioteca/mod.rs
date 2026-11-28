@@ -13,6 +13,8 @@ mod cabecera;
 mod columnas;
 mod comun;
 mod editor;
+mod ficha_citas;
+mod ficha_logros;
 mod ficha_pie;
 mod ficha_ui;
 mod lateral;

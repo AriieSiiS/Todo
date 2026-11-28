@@ -37,6 +37,7 @@ pub struct Texto {
     lineas: Option<usize>,
     tachado: bool,
     subrayado: bool,
+    cursiva: bool,
     alineacion: Alineacion,
 }
 
@@ -54,6 +55,7 @@ impl Texto {
             lineas: None,
             tachado: false,
             subrayado: false,
+            cursiva: false,
             alineacion: Alineacion::Inicio,
         }
     }
@@ -113,6 +115,17 @@ impl Texto {
     pub fn subrayado(mut self) -> Self {
         self.subrayado = true;
         self
+    }
+
+    pub fn cursiva(mut self) -> Self {
+        self.cursiva = true;
+        self
+    }
+
+    /// Alto que ocupa en `ancho` y si se corta por el máximo de líneas
+    /// (`TextPainter.didExceedMaxLines`).
+    pub fn medida(&self, ancho: f32, window: &mut Window) -> (f32, bool) {
+        elemento::medida(self, ancho, window)
     }
 
     pub fn centrado(mut self) -> Self {
