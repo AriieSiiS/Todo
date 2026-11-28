@@ -22,11 +22,13 @@ use super::PantallaBiblioteca;
 pub struct EstadoCitas {
     pub pagina: usize,
     completa: Option<Cita>,
-    borrar: Option<Cita>,
+    /// Obra y cita que se van a borrar (falta confirmarlo).
+    borrar: Option<(String, Cita)>,
     editar: Option<Edicion>,
 }
 
 struct Edicion {
+    obra: String,
     cita: Cita,
     /// Texto, página, capítulo y nota.
     campos: [Entity<Campo>; 4],
@@ -42,7 +44,7 @@ fn texto_cita(c: &Cita, tema: &Tema) -> Texto {
     Texto::new(c.texto.clone(), tema.m3_sobre_menu).tam(14.0).alto(1.35).max_lineas(5)
 }
 
-fn texto_nota(c: &Cita, tema: &Tema) -> Option<Texto> {
+pub(super) fn texto_nota(c: &Cita, tema: &Tema) -> Option<Texto> {
     (!c.nota.is_empty()).then(|| Texto::new(format!("Nota: {}", c.nota), tema.m3_variante).tam(13.0).alto(1.3).cursiva().max_lineas(2))
 }
 
@@ -69,7 +71,7 @@ pub fn panel(e: &ElementoBiblioteca, estado: &EstadoCitas, (ancho, alto): (f32, 
     let visibles = &paginas[actual];
     let mut columna = div().flex().flex_col().gap(px(8.0));
     for n in visibles {
-        columna = columna.child(tarjeta(&lista[*n], &medidas[*n], &tema, cx));
+        columna = columna.child(tarjeta(&e.id, &lista[*n], &medidas[*n], &tema, cx));
     }
     let flechas = (paginas.len() > 1).then(|| {
         let (primera, ultima) = (visibles.first().copied().unwrap_or(0), visibles.last().copied().unwrap_or(0));
@@ -109,13 +111,13 @@ fn vacio(tema: &Tema) -> Div {
 }
 
 /// `_BookQuoteCard`.
-fn tarjeta(c: &Cita, m: &Medicion, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div {
+fn tarjeta(obra: &str, c: &Cita, m: &Medicion, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div {
     let pagina = (!c.pagina.is_empty()).then(|| {
         let texto = Texto::new(format!("{} {}", c.etiqueta_pagina, c.pagina), tema.m3_primario).tam(12.0).peso(700).alto(16.0 / 12.0).espaciado(0.5);
         div().pr(px(12.0)).child(texto)
     });
     let capitulo = Texto::new(c.capitulo.clone(), tema.m3_variante).tam(12.0).alto(16.0 / 12.0).espaciado(0.4).una_linea();
-    let cabecera = div().h(px(32.0)).flex().items_center().children(pagina).child(div().flex_1().min_w_0().child(capitulo)).child(acciones(c, tema, cx));
+    let cabecera = div().h(px(32.0)).flex().items_center().children(pagina).child(div().flex_1().min_w_0().child(capitulo)).child(acciones(obra, c, tema, cx));
     let completa = m.completa.then(|| {
         let cita = c.clone();
         let boton = boton::texto_de_color(SharedString::from(format!("cita-completa-{}", c.id)), "Leer cita completa", tema.m3_primario)
@@ -142,12 +144,15 @@ fn tarjeta(c: &Cita, m: &Medicion, tema: &Tema, cx: &Context<PantallaBiblioteca>
 }
 
 /// Editar, borrar y copiar (`BookQuoteActions`), botones de 32.
-fn acciones(c: &Cita, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div {
+pub(super) fn acciones(obra: &str, c: &Cita, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div {
     let boton = |id: &str, icono, tam, color| boton::de_icono_tam(SharedString::from(format!("{id}-{}", c.id)), icono, color, tam).size(px(32.0));
-    let (editar, borrar, copiar) = (c.clone(), c.clone(), c.texto.clone());
+    let (editar, borrar, copiar) = ((obra.to_owned(), c.clone()), (obra.to_owned(), c.clone()), c.texto.clone());
     div()
         .flex()
-        .child(boton("editar-cita", i::EDIT_OUTLINED, 17.0, tema.m3_variante).on_click(cx.listener(move |p, _, window, cx| p.editar_cita(&editar, window, cx))))
+        .child(
+            boton("editar-cita", i::EDIT_OUTLINED, 17.0, tema.m3_variante)
+                .on_click(cx.listener(move |p, _, window, cx| p.editar_cita(&editar.0, &editar.1, window, cx))),
+        )
         .child(
             boton("borrar-cita", i::DELETE_OUTLINE_ROUNDED, 18.0, tema.peligro)
                 .on_click(cx.listener(move |p, _, _, cx| p.con_citas(cx, |c| c.borrar = Some(borrar.clone())))),
@@ -159,8 +164,15 @@ fn acciones(c: &Cita, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div {
 }
 
 impl PantallaBiblioteca {
-    fn con_citas(&mut self, cx: &mut Context<Self>, cambio: impl FnOnce(&mut EstadoCitas)) {
-        if let Some(f) = &mut self.ficha {
+    /// Las citas del diálogo de la cabecera si está abierto; si no, las de la ficha.
+    fn estado_citas(&self) -> Option<&EstadoCitas> {
+        self.citas_cabecera.as_ref().map(|c| &c.estado).or(self.ficha.as_ref().map(|f| &f.citas))
+    }
+
+    pub(super) fn con_citas(&mut self, cx: &mut Context<Self>, cambio: impl FnOnce(&mut EstadoCitas)) {
+        if let Some(c) = &mut self.citas_cabecera {
+            cambio(&mut c.estado);
+        } else if let Some(f) = &mut self.ficha {
             cambio(&mut f.citas);
         }
         cx.notify();
@@ -170,7 +182,7 @@ impl PantallaBiblioteca {
         self.con_citas(cx, |c| c.pagina = c.pagina.saturating_add_signed(paso));
     }
 
-    fn editar_cita(&mut self, cita: &Cita, window: &mut Window, cx: &mut Context<Self>) {
+    fn editar_cita(&mut self, obra: &str, cita: &Cita, window: &mut Window, cx: &mut Context<Self>) {
         let estilo = Estilo::campo(&Tema::actual(cx));
         let etiquetas = ["Texto de la cita", cita.etiqueta_pagina, "Capítulo", "Nota personal"];
         let valores = [&cita.texto, &cita.pagina, &cita.capitulo, &cita.nota];
@@ -181,11 +193,12 @@ impl PantallaBiblioteca {
             cx.subscribe(campo, |_, _, _: &todo_ui_kit::campo::EventoCampo, cx| cx.notify()).detach();
         }
         campos[0].update(cx, |c, cx| c.enfocar(window, cx));
-        self.con_citas(cx, |c| c.editar = Some(Edicion { cita: cita.clone(), campos }));
+        self.con_citas(cx, |c| c.editar = Some(Edicion { obra: obra.to_owned(), cita: cita.clone(), campos }));
     }
 
     fn guardar_cita(&mut self, cx: &mut Context<Self>) {
-        let Some((obra, edicion)) = self.ficha.as_ref().and_then(|f| f.citas.editar.as_ref().map(|e| (f.id().to_owned(), e))) else { return };
+        let Some(edicion) = self.estado_citas().and_then(|c| c.editar.as_ref()) else { return };
+        let obra = edicion.obra.clone();
         let texto = |n: usize| edicion.campos[n].read(cx).texto().to_owned();
         let cambio = CambioCita { texto: texto(0), pagina: texto(1), capitulo: texto(2), nota: texto(3) };
         let id = edicion.cita.id.clone();
@@ -199,7 +212,7 @@ impl PantallaBiblioteca {
     }
 
     fn confirmar_borrar_cita(&mut self, cx: &mut Context<Self>) {
-        let Some((obra, id)) = self.ficha.as_ref().and_then(|f| f.citas.borrar.as_ref().map(|c| (f.id().to_owned(), c.id.clone()))) else { return };
+        let Some((obra, id)) = self.estado_citas().and_then(|c| c.borrar.as_ref()).map(|(o, c)| (o.clone(), c.id.clone())) else { return };
         self.cambiar(cx, |e| {
             e.borrar_cita(&obra, &id);
         });
@@ -233,7 +246,7 @@ pub fn capas(estado: &EstadoCitas, window: &Window, cx: &Context<PantallaBibliot
         let boton = contorno("cerrar-cita", "Cerrar", cerrar.clone(), &tema);
         capas.push(Dialogo::new("Cita completa", contenido, move |w, cx| cerrar(w, cx)).accion(boton).prioridad(PRIORIDAD + 2).into_any_element());
     }
-    if let Some(c) = &estado.borrar {
+    if let Some((_, c)) = &estado.borrar {
         let cerrar = con_yo(&yo, |c| c.borrar = None);
         let contenido = div()
             .flex()

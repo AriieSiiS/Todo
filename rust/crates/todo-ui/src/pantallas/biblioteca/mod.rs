@@ -10,6 +10,7 @@
 mod acciones;
 mod barra;
 mod cabecera;
+mod citas_cabecera;
 mod columnas;
 mod comun;
 mod editor;
@@ -19,6 +20,7 @@ mod ficha_logros;
 mod ficha_pie;
 mod ficha_ui;
 mod lateral;
+mod lista_tipo;
 mod portadas;
 
 use std::collections::HashMap;
@@ -116,6 +118,10 @@ pub struct PantallaBiblioteca {
     borrar: Option<String>,
     valorar: Option<acciones::Valorar>,
     editor: Option<Entity<editor::EditorObra>>,
+    /// Tipo de la lista entera abierta desde «Ver los N…».
+    lista_tipo: Option<TipoBiblioteca>,
+    /// «Citas de tus libros», si está abierto.
+    citas_cabecera: Option<citas_cabecera::CitasCabecera>,
     foco_ficha: FocusHandle,
     /// Hueco de los controles de la derecha de la barra y de la rejilla.
     medida_barra: Medida,
@@ -157,6 +163,8 @@ impl PantallaBiblioteca {
             borrar: None,
             valorar: None,
             editor: None,
+            lista_tipo: None,
+            citas_cabecera: None,
             foco_ficha: cx.focus_handle(),
             medida_barra: Medida::default(),
             medida_rejilla: Medida::default(),
@@ -348,6 +356,8 @@ impl Render for PantallaBiblioteca {
             .child(div().h(px(14.0)).flex_none())
             .child(div().flex_1().min_h_0().child(self.cuerpo(&tema, window, cx)))
             .children(menu)
+            .children(lista_tipo::dialogo(self, window, cx))
+            .children(citas_cabecera::capas(self, window, cx))
             .children(ficha_ui::capas(self, window, cx))
             .children(acciones::capas(self, window, cx))
             .children(self.editor.clone())

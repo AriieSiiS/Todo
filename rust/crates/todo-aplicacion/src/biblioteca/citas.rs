@@ -5,7 +5,7 @@ use serde_json::{json, Value};
 use todo_dominio::biblioteca::ElementoBiblioteca;
 use todo_dominio::enumerados::TipoBiblioteca;
 
-use crate::Espacio;
+use crate::{busqueda, Espacio};
 
 /// Una cita guardada del Kindle.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -51,6 +51,19 @@ pub fn ordenadas(e: &ElementoBiblioteca) -> Vec<Cita> {
         _ => a.cmp(b),
     });
     citas.into_iter().map(|(_, c)| c).collect()
+}
+
+/// Citas con texto de todos los libros, por título (`LibraryQuotesDialog`).
+pub fn de_todos(obras: &[ElementoBiblioteca]) -> Vec<(&ElementoBiblioteca, Cita)> {
+    let mut libros: Vec<&ElementoBiblioteca> = obras.iter().filter(|e| e.tipo == TipoBiblioteca::Libro).collect();
+    libros.sort_by_cached_key(|e| busqueda::normalizar(&e.titulo));
+    libros.into_iter().flat_map(|e| ordenadas(e).into_iter().filter(|c| !c.texto.trim().is_empty()).map(move |c| (e, c))).collect()
+}
+
+/// Busca en el libro, su autor y la cita.
+pub fn coincide(libro: &ElementoBiblioteca, c: &Cita, consulta: &str) -> bool {
+    let autor = libro.ficha.author.as_deref().unwrap_or("");
+    busqueda::coincide(&[libro.titulo.as_str(), autor, &c.texto, &c.nota, &c.pagina, &c.capitulo].join(" "), consulta)
 }
 
 /// Reparte las citas en páginas que quepan en `alto` (`BookQuotesPanel`):

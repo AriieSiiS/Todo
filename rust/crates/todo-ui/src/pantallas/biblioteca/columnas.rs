@@ -104,11 +104,16 @@ fn pie(tipo: TipoBiblioteca, (cuenta, estado): (usize, Estado), tema: &Tema, cx:
         .hover(|s| s.bg(tema.velo_raton()))
         .child(div().flex_1().child(Texto::cuerpo(textos::ver_todos(tipo, cuenta, estado), tema.texto_suave)))
         .child(Icono::new(i::CHEVRON_RIGHT_ROUNDED, tema.m3_icono).tam(24.0))
-        .on_click(cx.listener(|p, _, _, cx| p.avisar("La lista completa llega en el siguiente paso.", cx)))
+        .on_click(cx.listener(move |p, _, _, cx| p.ver_lista_tipo(Some(tipo), cx)))
 }
 
 /// Miniatura, título con sus chapas y el estado o la fecha a la derecha.
-fn fila_elemento(e: &ElementoBiblioteca, (chapas, ids): (Option<Chapas>, Rc<[String]>), tema: &Tema, cx: &Context<PantallaBiblioteca>) -> impl IntoElement {
+pub(super) fn fila_elemento(
+    e: &ElementoBiblioteca,
+    (chapas, ids): (Option<Chapas>, Rc<[String]>),
+    tema: &Tema,
+    cx: &Context<PantallaBiblioteca>,
+) -> impl IntoElement {
     let id = e.id.clone();
     let mut texto = div().flex_1().min_w_0().flex().flex_col().child(Texto::cuerpo(e.titulo.clone(), tema.texto_fuerte).peso(600).una_linea());
     if let Some(fila) = chapas_de_fila(e, chapas.as_ref()) {

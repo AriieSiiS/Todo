@@ -136,7 +136,7 @@ fn momento(e: &ElementoBiblioteca) -> i64 {
     e.completado.as_ref().or(e.actualizado.as_ref()).map_or(0, |f| f.instante().timestamp_millis())
 }
 
-fn comparar(a: &ElementoBiblioteca, b: &ElementoBiblioteca, orden: Orden, logros: &dyn Fn(&str) -> f64) -> Ordering {
+pub fn comparar(a: &ElementoBiblioteca, b: &ElementoBiblioteca, orden: Orden, logros: &dyn Fn(&str) -> f64) -> Ordering {
     let (fa, fb) = (&a.ficha, &b.ficha);
     let texto = |x: &Option<String>, y: &Option<String>| texto_orden(x.as_deref()).cmp(&texto_orden(y.as_deref()));
     let numero = |x: &Option<String>, y: &Option<String>| primer_numero(x.as_deref()).cmp(&primer_numero(y.as_deref()));

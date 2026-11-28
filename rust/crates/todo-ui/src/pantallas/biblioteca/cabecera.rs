@@ -22,13 +22,8 @@ pub fn cabecera(p: &PantallaBiblioteca, tema: &Tema, cx: &Context<PantallaBiblio
         if club {
             acciones = acciones.child(icono("club-lectura", i::GROUPS_OUTLINED, "El club de lectura no está en la versión nueva.", tema, cx));
         }
-        acciones = acciones.child(icono("citas-libros", i::FORMAT_QUOTE_ROUNDED, "Las citas llegan en el siguiente paso.", tema, cx)).child(icono(
-            "estadisticas-lectura",
-            i::INSIGHTS_OUTLINED,
-            "Las estadísticas llegan en el siguiente paso.",
-            tema,
-            cx,
-        ));
+        let citas = boton::de_icono("citas-libros", i::FORMAT_QUOTE_ROUNDED, tema.m3_icono).on_click(cx.listener(|p, _, window, cx| p.abrir_citas(window, cx)));
+        acciones = acciones.child(citas).child(icono("estadisticas-lectura", i::INSIGHTS_OUTLINED, "Las estadísticas llegan en el siguiente paso.", tema, cx));
     }
     if p.propositos() || f.estado == Some(EstadoBiblioteca::Completado) {
         acciones = acciones.child(anios(p, tema, cx));
