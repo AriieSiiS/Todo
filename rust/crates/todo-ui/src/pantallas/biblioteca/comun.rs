@@ -1,0 +1,83 @@
+//! Piezas comunes de Biblioteca: icono y color de cada tipo, portada y
+//! miniatura (`_libraryIcon`, `_libraryColor`, `_LibraryCoverImage`).
+
+use std::path::PathBuf;
+
+use gpui_kit::{div, img, prelude::*, px, AnyElement, ObjectFit, Rgba};
+use todo_dominio::biblioteca::ElementoBiblioteca;
+use todo_dominio::enumerados::{EstadoBiblioteca, TipoBiblioteca};
+use todo_ui_kit::icono::Icono;
+use todo_ui_kit::iconos as i;
+use todo_ui_kit::tema::{argb, con_alfa};
+
+/// Naranja de «En curso» y de la barra de progreso.
+pub const NARANJA: u32 = 0xFFE8_A23B;
+
+pub fn icono(tipo: TipoBiblioteca) -> char {
+    match tipo {
+        TipoBiblioteca::Juego => i::SPORTS_ESPORTS_ROUNDED,
+        TipoBiblioteca::Libro => i::MENU_BOOK_ROUNDED,
+        TipoBiblioteca::PeliSerie => i::MOVIE_CREATION_OUTLINED,
+    }
+}
+
+pub fn color(tipo: TipoBiblioteca) -> Rgba {
+    argb(match tipo {
+        TipoBiblioteca::Juego => 0xFF70_835D,
+        TipoBiblioteca::Libro => 0xFF8F_74D3,
+        TipoBiblioteca::PeliSerie => 0xFFF1_A340,
+    })
+}
+
+pub fn icono_estado(estado: EstadoBiblioteca) -> char {
+    match estado {
+        EstadoBiblioteca::Pendiente => i::BOOKMARK_BORDER_ROUNDED,
+        EstadoBiblioteca::EnCurso => i::PLAY_CIRCLE_OUTLINE_ROUNDED,
+        EstadoBiblioteca::Completado => i::CHECK_CIRCLE_OUTLINE_ROUNDED,
+    }
+}
+
+/// Borde de la portada según el estado (`_libraryCoverBorderColor`).
+pub fn color_borde(estado: EstadoBiblioteca) -> Option<Rgba> {
+    match estado {
+        EstadoBiblioteca::Completado => Some(argb(0xFF5F_7F49)),
+        EstadoBiblioteca::EnCurso => Some(argb(NARANJA)),
+        EstadoBiblioteca::Pendiente => None,
+    }
+}
+
+/// Ruta local de la portada (las de la app son rutas absolutas de Windows).
+fn ruta(portada: Option<&str>) -> Option<PathBuf> {
+    let valor = portada?.trim();
+    (!valor.is_empty()).then(|| PathBuf::from(valor)).filter(|r| r.is_file())
+}
+
+/// Portada a todo el hueco (`BoxFit.cover`) o el icono del tipo si falta.
+pub fn portada(e: &ElementoBiblioteca, tam_icono: f32) -> AnyElement {
+    let reserva = move |tipo| div().size_full().flex().items_center().justify_center().child(Icono::new(icono(tipo), color(tipo)).tam(tam_icono));
+    let tipo = e.tipo;
+    match ruta(e.portada.as_deref()) {
+        Some(r) => img(r).size_full().object_fit(ObjectFit::Cover).with_fallback(move || reserva(tipo).into_any_element()).into_any_element(),
+        None => reserva(tipo).into_any_element(),
+    }
+}
+
+/// Miniatura cuadrada (`_LibraryThumbnail`): 34 con radio 10 o 52 con 12.
+pub fn miniatura(e: &ElementoBiblioteca, pequena: bool) -> impl IntoElement {
+    let (lado, radio, icono) = if pequena { (34.0, 10.0, 18.0) } else { (52.0, 12.0, 24.0) };
+    div().size(px(lado)).flex_none().rounded(px(radio)).overflow_hidden().bg(con_alfa(color(e.tipo), 0.14)).child(portada(e, icono))
+}
+
+/// Chapa compacta de colección (`_LibraryCollectionChip`): sobre una portada,
+/// fondo blanco; en las listas, el color del tipo al 13 %.
+pub fn chapa_coleccion(texto: &str, tipo: TipoBiblioteca, sobre_oscuro: bool) -> gpui_kit::Div {
+    let color = color(tipo);
+    let fondo = if sobre_oscuro { con_alfa(argb(0xFFFF_FFFF), 0.92) } else { con_alfa(color, 0.13) };
+    div()
+        .min_w_0()
+        .px(px(8.0))
+        .py(px(3.0))
+        .rounded_full()
+        .bg(fondo)
+        .child(todo_ui_kit::texto::Texto::new(texto.to_owned(), color).tam(10.5).peso(700).una_linea())
+}

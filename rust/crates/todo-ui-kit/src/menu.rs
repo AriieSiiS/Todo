@@ -82,6 +82,19 @@ impl Medida {
         canvas(move |limites, _, _| celda.set(limites), |_, _, _, _| {}).absolute().top_0().left_0().size_full()
     }
 
+    /// Como `capa`, pero si cambia el tamaño se vuelve a dibujar la ventana,
+    /// para repartir el sitio según el ancho real (`LayoutBuilder`).
+    pub fn capa_viva(&self) -> impl IntoElement {
+        let celda = self.0.clone();
+        let medir = move |limites: Bounds<Pixels>, window: &mut Window, _: &mut App| {
+            if celda.get().size != limites.size {
+                window.refresh();
+            }
+            celda.set(limites);
+        };
+        canvas(medir, |_, _, _, _| {}).absolute().top_0().left_0().size_full()
+    }
+
     pub fn ancla(&self) -> Ancla {
         Ancla::Boton(self.0.get())
     }

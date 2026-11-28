@@ -8,7 +8,7 @@
 //! Por defecto un `Texto` hereda `bodyMedium` (15 px, altura 1,5 y 0,25 de
 //! espaciado), como cualquier `Text` de Flutter con un `TextStyle` suelto.
 
-mod elemento;
+pub(crate) mod elemento;
 pub(crate) mod maquetar;
 
 use gpui_kit::{prelude::*, App, FontWeight, Rgba, SharedString, Window};
@@ -36,6 +36,7 @@ pub struct Texto {
     una_linea: bool,
     lineas: Option<usize>,
     tachado: bool,
+    subrayado: bool,
     alineacion: Alineacion,
 }
 
@@ -52,6 +53,7 @@ impl Texto {
             una_linea: false,
             lineas: None,
             tachado: false,
+            subrayado: false,
             alineacion: Alineacion::Inicio,
         }
     }
@@ -104,6 +106,12 @@ impl Texto {
     /// Texto tachado (`TextDecoration.lineThrough`).
     pub fn tachado(mut self, tachado: bool) -> Self {
         self.tachado = tachado;
+        self
+    }
+
+    /// Texto subrayado (`TextDecoration.underline`).
+    pub fn subrayado(mut self) -> Self {
+        self.subrayado = true;
         self
     }
 

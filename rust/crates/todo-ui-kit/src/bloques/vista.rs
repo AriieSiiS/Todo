@@ -24,7 +24,8 @@ pub(super) fn estilo(tipo: &Tipo, modo: Modo, cx: &App) -> Estilo {
         Modo::Directo => (17.0, 1.55),
         Modo::Compacto => (16.0, 1.15),
     };
-    let mut e = Estilo { familia: fuentes::SANS, tam, alto, espaciado: 0.0, peso: 400, peso_negrita: 800, color: tema.texto_fuerte, ..Estilo::campo(&tema) };
+    let mut e =
+        Estilo { familia: fuentes::SANS_BASE, tam, alto, espaciado: 0.0, peso: 400, peso_negrita: 800, color: tema.texto_fuerte, ..Estilo::campo(&tema) };
     e.pista = argb(GRIS);
     e.cursor = tema.acento;
     e.seleccion = con_alfa(tema.acento, 0.3);

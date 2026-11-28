@@ -1,0 +1,80 @@
+//! Cabecera (`_LibraryHeader`), pestañas y pastillas de estado
+//! (`_LibraryStatusTabs`).
+
+use chrono::Datelike;
+use gpui_kit::{div, prelude::*, px, Context, Div, SharedString};
+use todo_aplicacion::biblioteca::textos;
+use todo_dominio::enumerados::{EstadoBiblioteca, TipoBiblioteca};
+use todo_ui_kit::{boton, iconos as i, pagina, pastilla, pestanas, Tema};
+
+use super::{comun, Area, PantallaBiblioteca};
+
+pub fn cabecera(p: &PantallaBiblioteca, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div {
+    let f = &p.filtros[p.cual()];
+    let mut acciones = div().flex().flex_wrap().justify_end().items_start().gap(px(12.0));
+    let tipo = (p.area != Area::Colecciones).then_some(f.tipo).flatten();
+    if tipo == Some(TipoBiblioteca::Juego) {
+        acciones = acciones.child(icono("actualizar-logros", i::SYNC_ROUNDED, "Actualizar logros sigue en la app de siempre.", tema, cx));
+    }
+    acciones = acciones.child(icono("wrapped-biblioteca", i::AUTO_AWESOME_ROUNDED, "Wrapped no está en la versión nueva.", tema, cx));
+    if tipo == Some(TipoBiblioteca::Libro) {
+        let club = p.datos.read(cx).espacio.club_lectura_visible();
+        if club {
+            acciones = acciones.child(icono("club-lectura", i::GROUPS_OUTLINED, "El club de lectura no está en la versión nueva.", tema, cx));
+        }
+        acciones = acciones.child(icono("citas-libros", i::FORMAT_QUOTE_ROUNDED, "Las citas llegan en el siguiente paso.", tema, cx)).child(icono(
+            "estadisticas-lectura",
+            i::INSIGHTS_OUTLINED,
+            "Las estadísticas llegan en el siguiente paso.",
+            tema,
+            cx,
+        ));
+    }
+    if p.propositos() || f.estado == Some(EstadoBiblioteca::Completado) {
+        acciones = acciones.child(anios(p, tema, cx));
+    }
+    let texto = if p.propositos() { "Añadir propósito" } else { "Añadir a Biblioteca" };
+    let anadir = boton::accion_cabecera("anadir-biblioteca", i::ADD_ROUNDED, texto)
+        .on_click(cx.listener(|p, _, _, cx| p.avisar("El editor llega en el siguiente paso.", cx)));
+    pagina::cabecera("Biblioteca", acciones.child(anadir), tema)
+}
+
+fn icono(id: &'static str, icono: char, aviso: &'static str, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> impl IntoElement {
+    boton::de_icono(id, icono, tema.m3_icono).on_click(cx.listener(move |p, _, _, cx| p.avisar(aviso, cx)))
+}
+
+/// Años uno al lado del otro, de menor a mayor (`_LibraryGoalYearButton`).
+fn anios(p: &PantallaBiblioteca, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div {
+    let espacio = &p.datos.read(cx).espacio;
+    let actual = espacio.ahora().year();
+    let elegido = p.filtros[p.cual()].anio;
+    let mut anios = espacio.biblioteca_anios(p.propositos());
+    anios.extend([actual, elegido]);
+    anios.sort_unstable();
+    anios.dedup();
+    let pastillas = anios.into_iter().map(|anio| {
+        let texto = if anio < actual { format!("Histórico · {anio}") } else { anio.to_string() };
+        pastilla::filtro(SharedString::from(format!("anio-{anio}")), texto, Some(i::CALENDAR_TODAY_OUTLINED), anio == elegido, tema)
+            .on_click(cx.listener(move |p, _, _, cx| p.poner_anio(anio, cx)))
+    });
+    div().flex().flex_wrap().gap(px(8.0)).children(pastillas)
+}
+
+pub fn pestanas(actual: Area, areas: &[Area], tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div {
+    pestanas::barra(
+        areas.iter().map(|&a| pestanas::pestana(a.id(), a.texto(), a == actual, tema).on_click(cx.listener(move |p, _, _, cx| p.poner_area(a, cx)))),
+    )
+}
+
+/// Completados, En curso, Pendientes y Todo.
+pub fn estados(p: &PantallaBiblioteca, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div {
+    let elegido = p.filtros[p.cual()].estado;
+    let opciones = [Some(EstadoBiblioteca::Completado), Some(EstadoBiblioteca::EnCurso), Some(EstadoBiblioteca::Pendiente), None];
+    let pastillas = opciones.into_iter().map(|estado| {
+        let icono = estado.map_or(i::SELECT_ALL_ROUNDED, comun::icono_estado);
+        let id = SharedString::from(format!("estado-{}", estado.map_or("todo", EstadoBiblioteca::texto)));
+        pastilla::filtro(id, textos::estado_plural(estado), Some(icono), estado == elegido, tema)
+            .on_click(cx.listener(move |p, _, _, cx| p.poner_estado(estado, cx)))
+    });
+    div().flex().flex_wrap().gap(px(8.0)).children(pastillas)
+}

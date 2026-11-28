@@ -1,6 +1,7 @@
 //! Una carpeta por sección. `Pantallas` guarda la vista de la sección actual.
 
 mod ajustes;
+mod biblioteca;
 mod calendario;
 mod categorias;
 mod completadas;
@@ -43,6 +44,7 @@ impl Pantallas {
             Seccion::Ropa => Some(cx.new(|cx| ropa::PantallaRopa::new(datos, window, cx)).into()),
             Seccion::Ajustes => Some(cx.new(|cx| ajustes::PantallaAjustes::new(datos, cx)).into()),
             Seccion::Notas => Some(cx.new(|cx| notas::PantallaNotas::new(datos, window, cx)).into()),
+            Seccion::Biblioteca => Some(cx.new(|cx| biblioteca::PantallaBiblioteca::new(datos, window, cx)).into()),
             Seccion::Completadas => Some(cx.new(|cx| completadas::PantallaCompletadas::new(datos, cx)).into()),
             _ => None,
         };

@@ -87,8 +87,16 @@ enumerado_texto!(TipoBiblioteca por_defecto Juego {
     Juego = "game", Libro = "book", PeliSerie = "movieSeries",
 });
 
-enumerado_texto!(EstadoBiblioteca por_defecto Pendiente {
+enumerado_texto!(EstadoBiblioteca por_defecto Completado {
     Pendiente = "pending", EnCurso = "inProgress", Completado = "completed",
+});
+
+enumerado_texto!(TipoMedio por_defecto Pelicula {
+    Pelicula = "movie", Serie = "series",
+});
+
+enumerado_texto!(EstadoPublicacion por_defecto EnEmision {
+    EnEmision = "ongoing", Terminada = "finished",
 });
 
 enumerado_texto!(EstadoProposito por_defecto Pendiente {

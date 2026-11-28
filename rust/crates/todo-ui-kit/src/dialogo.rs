@@ -157,12 +157,33 @@ pub fn texto(contenido: impl Into<SharedString>, tema: &Tema) -> Texto {
     Texto::cuerpo(contenido, tema.texto_fuerte)
 }
 
+/// Ancho, alto y radio de un diálogo libre; de `(ancho, alto)` sale el
+/// radio 28 de Material.
+#[derive(Clone, Copy, Debug)]
+pub struct Hueco {
+    pub ancho: f32,
+    pub alto: f32,
+    pub radio: f32,
+}
+
+impl From<(f32, f32)> for Hueco {
+    fn from((ancho, alto): (f32, f32)) -> Self {
+        Self { ancho, alto, radio: 28.0 }
+    }
+}
+
+impl From<(f32, f32, f32)> for Hueco {
+    fn from((ancho, alto, radio): (f32, f32, f32)) -> Self {
+        Self { ancho, alto, radio }
+    }
+}
+
 /// `Dialog` de Material sin título ni botones: el que lo usa pone el panel
-/// entero. Radio 28, fondo del diálogo, centrado con márgenes de 40 y 24.
-/// Pulsar fuera lo cierra.
+/// entero. Radio 28 (u otro), fondo del diálogo, centrado con márgenes de 40
+/// y 24. Pulsar fuera lo cierra.
 pub fn libre(
     id: impl Into<SharedString>,
-    (ancho, alto): (f32, f32),
+    hueco: impl Into<Hueco>,
     contenido: impl IntoElement,
     cerrar: Accion,
     prioridad: usize,
@@ -173,6 +194,7 @@ pub fn libre(
     let para_escape = cerrar.clone();
     let apuntar = canvas(move |_, _, cx| registrar_escape(prioridad, para_escape, cx), |_, _, _, _| {}).absolute().size_0();
     let ventana = window.viewport_size();
+    let Hueco { ancho, alto, radio } = hueco.into();
     let ancho = ancho.min(f32::from(ventana.width) - 80.0).max(0.0);
     let alto = alto.min(f32::from(ventana.height) - 48.0).max(0.0);
     let panel = div()
@@ -180,7 +202,7 @@ pub fn libre(
         .w(px(ancho))
         .h(px(alto))
         .bg(tema.m3_dialogo)
-        .rounded(px(28.0))
+        .rounded(px(radio))
         .overflow_hidden()
         .occlude()
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())

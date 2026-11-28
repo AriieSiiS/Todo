@@ -130,8 +130,12 @@ impl Espacio {
     }
 
     fn resumen_biblioteca(&self, s: &mut String, semana: &Semana) {
-        let terminadas: Vec<_> =
-            self.estado.biblioteca.iter().filter(|b| b.estado == EstadoBiblioteca::Completado && semana.contiene_texto(b.completado.as_deref())).collect();
+        let terminadas: Vec<_> = self
+            .estado
+            .biblioteca
+            .iter()
+            .filter(|b| b.estado == EstadoBiblioteca::Completado && semana.contiene_texto(b.completado.as_ref().map(todo_dominio::fecha::FechaHora::texto)))
+            .collect();
         s.push_str("## Biblioteca\n");
         if terminadas.is_empty() {
             s.push_str("No has terminado nada esta semana.\n");

@@ -84,7 +84,7 @@ fn medir(t: &Texto, window: &mut Window) -> Forma {
 
 /// Grosor que añade Skia a la negrita simulada: 1/24 del tamaño a 9 px y
 /// 1/32 a 36 px, interpolado en medio.
-fn engorde(tam: f32) -> f32 {
+pub(crate) fn engorde(tam: f32) -> f32 {
     let t = ((tam - 9.0) / 27.0).clamp(0.0, 1.0);
     tam * (1.0 / 24.0 + t * (1.0 / 32.0 - 1.0 / 24.0))
 }
@@ -186,7 +186,10 @@ impl Element for ElementoTexto {
                 pintar(&forma.puntos, x, base, forma.engorde, &self.texto, window);
             }
             if self.texto.tachado {
-                tachar(izquierda, base, linea.ancho, &self.texto, window);
+                rayar(izquierda, base - self.texto.tam * 0.3, linea.ancho, &self.texto, window);
+            }
+            if self.texto.subrayado {
+                rayar(izquierda, base + self.texto.tam * 0.12, linea.ancho, &self.texto, window);
             }
         }
     }
@@ -219,10 +222,10 @@ fn pintar(glifos: &[Glifo<Dato>], mut x: f32, base: f32, engorde: f32, t: &Texto
     x
 }
 
-/// Raya del tachado: a media altura de las minúsculas.
-fn tachar(x: f32, base: f32, ancho: f32, t: &Texto, window: &mut Window) {
+/// Raya del tachado (a media altura de las minúsculas) o del subrayado
+/// (algo por debajo de la línea base), centrada en `y`.
+fn rayar(x: f32, y: f32, ancho: f32, t: &Texto, window: &mut Window) {
     let grosor = (t.tam / 14.0).max(1.0);
-    let y = base - t.tam * 0.3;
     let limites = Bounds { origin: point(px(x), px(y - grosor / 2.0)), size: size(px(ancho), px(grosor)) };
     window.paint_quad(fill(limites, t.color));
 }

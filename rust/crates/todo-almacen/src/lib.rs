@@ -10,6 +10,7 @@
 //! - `ropa_imagenes`: imágenes de las prendas y de los conjuntos.
 //! - `ropa_lotes`: lotes de ropa que se importan desde una carpeta.
 //! - `sistema`: copias, conexión Kindle y Steam, solo para consultarlos.
+//! - `steam`: logros de Steam guardados por Flutter (solo lectura).
 
 pub mod archivo;
 pub mod candado;
@@ -21,6 +22,7 @@ pub mod ropa_imagenes;
 pub mod ropa_lotes;
 pub mod rutas;
 pub mod sistema;
+pub mod steam;
 
 use std::path::PathBuf;
 

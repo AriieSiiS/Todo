@@ -138,12 +138,29 @@ pub fn medir(texto: &str, estilo: &Estilo, tramos: &[Tramo], ancho: Option<f32>,
 }
 
 fn fuente(estilo: &Estilo, bits: u8) -> gpui_kit::Font {
+    // Con la familia «de base» todo se mide con el regular (como Flutter).
+    if estilo.familia == fuentes::SANS_BASE {
+        let mut f = fuentes::fuente(fuentes::SANS);
+        if bits & CURSIVA != 0 {
+            f.style = FontStyle::Italic;
+        }
+        return f;
+    }
     let mut f = fuentes::fuente(estilo.familia);
-    f.weight = FontWeight(f32::from(if bits & NEGRITA != 0 { estilo.peso_negrita } else { estilo.peso }));
+    f.weight = FontWeight(f32::from(peso(estilo, bits)));
     if bits & CURSIVA != 0 {
         f.style = FontStyle::Italic;
     }
     f
+}
+
+/// Peso que pide la letra según sus marcas.
+pub fn peso(estilo: &Estilo, bits: u8) -> u16 {
+    if bits & NEGRITA != 0 {
+        estilo.peso_negrita
+    } else {
+        estilo.peso
+    }
 }
 
 fn formato_de(tramos: &[Tramo], i: usize) -> (u8, bool) {
