@@ -135,7 +135,7 @@ impl Tarjeta<'_> {
             tarjeta = tarjeta.child(div().absolute().inset_0().rounded(px(7.0)).border(px(ancho_borde)).border_color(color));
         }
         let (id, ids) = (e.id.clone(), self.ids);
-        tarjeta.on_click(cx.listener(move |p, _, window, cx| p.abrir_ficha(&id, ids.clone(), window, cx)))
+        comun::con_menu(tarjeta, &e.id, cx).on_click(cx.listener(move |p, _, window, cx| p.abrir_ficha(&id, ids.clone(), window, cx)))
     }
 }
 

@@ -117,7 +117,7 @@ fn fila_reciente(e: &ElementoBiblioteca, (meta, ids): (String, Rc<[String]>), te
         .child(div().flex_1().min_w_0().child(Texto::new(meta, tema.texto_suave).tam(12.0).una_linea().a_la_derecha()));
     let textos =
         div().flex_1().min_w_0().flex().flex_col().child(Texto::cuerpo(e.titulo.clone(), tema.texto_fuerte).una_linea()).child(div().h(px(3.0))).child(pie);
-    div()
+    let fila = div()
         .id(SharedString::from(format!("reciente-{}", e.id)))
         .pb(px(10.0))
         .flex()
@@ -127,11 +127,11 @@ fn fila_reciente(e: &ElementoBiblioteca, (meta, ids): (String, Rc<[String]>), te
         .hover(|s| s.bg(tema.velo_raton()))
         .child(comun::miniatura(e, true))
         .child(div().w(px(12.0)).flex_none())
-        .child(textos)
-        .on_click({
-            let id = e.id.clone();
-            cx.listener(move |p, _, window, cx| p.abrir_ficha(&id, ids.clone(), window, cx))
-        })
+        .child(textos);
+    comun::con_menu(fila, &e.id, cx).on_click({
+        let id = e.id.clone();
+        cx.listener(move |p, _, window, cx| p.abrir_ficha(&id, ids.clone(), window, cx))
+    })
 }
 
 fn anios(p: &PantallaBiblioteca, cuentas: &BTreeMap<i32, usize>, elegido: i32, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div {

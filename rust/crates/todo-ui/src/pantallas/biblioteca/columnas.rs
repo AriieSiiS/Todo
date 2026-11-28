@@ -114,7 +114,7 @@ fn fila_elemento(e: &ElementoBiblioteca, (chapas, ids): (Option<Chapas>, Rc<[Str
     if let Some(fila) = chapas_de_fila(e, chapas.as_ref()) {
         texto = texto.child(div().h(px(6.0))).child(fila);
     }
-    div()
+    let fila = div()
         .id(SharedString::from(format!("fila-{}", e.id)))
         .pl(px(18.0))
         .pr(px(18.0))
@@ -127,8 +127,8 @@ fn fila_elemento(e: &ElementoBiblioteca, (chapas, ids): (Option<Chapas>, Rc<[Str
         .child(div().w(px(12.0)).flex_none())
         .child(texto)
         .child(div().w(px(12.0)).flex_none())
-        .child(Texto::new(textos::meta_estado(e), tema.texto_suave).tam(13.0).una_linea())
-        .on_click(cx.listener(move |p, _, window, cx| p.abrir_ficha(&id, ids.clone(), window, cx)))
+        .child(Texto::new(textos::meta_estado(e), tema.texto_suave).tam(13.0).una_linea());
+    comun::con_menu(fila, &e.id, cx).on_click(cx.listener(move |p, _, window, cx| p.abrir_ficha(&id, ids.clone(), window, cx)))
 }
 
 /// Saga y entrega, veces vista y temporadas, separadas 5.

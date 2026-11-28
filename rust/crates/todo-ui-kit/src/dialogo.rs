@@ -20,6 +20,8 @@ pub const VELO: f32 = 138.0 / 255.0;
 #[derive(IntoElement)]
 pub struct Dialogo {
     titulo: SharedString,
+    /// Icono de arriba (`AlertDialog.icon`): centrado, y el título también.
+    icono: Option<char>,
     /// Lo que va a la derecha del título en la misma fila (p. ej. flechas).
     junto_al_titulo: Option<AnyElement>,
     contenido: AnyElement,
@@ -36,6 +38,7 @@ impl Dialogo {
     pub fn new(titulo: impl Into<SharedString>, contenido: impl IntoElement, cerrar: impl Fn(&mut Window, &mut App) + 'static) -> Self {
         Self {
             titulo: titulo.into(),
+            icono: None,
             junto_al_titulo: None,
             contenido: contenido.into_any_element(),
             acciones: Vec::new(),
@@ -55,6 +58,12 @@ impl Dialogo {
     /// Sin el máximo de 560: el contenido fija el ancho (p. ej. «Elegir icono»).
     pub fn sin_ancho_maximo(mut self) -> Self {
         self.ancho_maximo = None;
+        self
+    }
+
+    /// Icono de 24 en el color primario encima del título, que se centra.
+    pub fn icono(mut self, icono: char) -> Self {
+        self.icono = Some(icono);
         self
     }
 
@@ -91,7 +100,14 @@ impl RenderOnce for Dialogo {
             .flex()
             .flex_col()
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .child(titulo(self.titulo, self.junto_al_titulo, &tema))
+            .when_some(self.icono, |d, icono| {
+                d.child(div().flex().justify_center().pb(px(16.0)).child(crate::icono::Icono::new(icono, tema.m3_primario).tam(24.0)))
+            })
+            .child(if self.icono.is_some() {
+                div().flex().justify_center().child(titulo(self.titulo, None, &tema)).into_any_element()
+            } else {
+                titulo(self.titulo, self.junto_al_titulo, &tema)
+            })
             .child(div().h(px(16.0)))
             .child(self.contenido)
             .child(div().h(px(24.0)))

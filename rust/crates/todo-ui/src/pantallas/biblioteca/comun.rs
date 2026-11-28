@@ -3,12 +3,14 @@
 
 use std::path::PathBuf;
 
-use gpui_kit::{div, img, prelude::*, px, AnyElement, ObjectFit, Rgba};
+use gpui_kit::{div, img, prelude::*, px, AnyElement, Context, MouseButton, MouseDownEvent, ObjectFit, Rgba};
 use todo_dominio::biblioteca::ElementoBiblioteca;
 use todo_dominio::enumerados::{EstadoBiblioteca, TipoBiblioteca};
 use todo_ui_kit::icono::Icono;
 use todo_ui_kit::iconos as i;
 use todo_ui_kit::tema::{argb, con_alfa};
+
+use super::PantallaBiblioteca;
 
 /// Naranja de «En curso» y de la barra de progreso.
 pub const NARANJA: u32 = 0xFFE8_A23B;
@@ -80,4 +82,10 @@ pub fn chapa_coleccion(texto: &str, tipo: TipoBiblioteca, sobre_oscuro: bool) ->
         .rounded_full()
         .bg(fondo)
         .child(todo_ui_kit::texto::Texto::new(texto.to_owned(), color).tam(10.5).peso(700).una_linea())
+}
+
+/// Clic derecho sobre una obra: abre su menú junto al ratón.
+pub fn con_menu<E: InteractiveElement>(elemento: E, id: &str, cx: &Context<PantallaBiblioteca>) -> E {
+    let id = id.to_owned();
+    elemento.on_mouse_down(MouseButton::Right, cx.listener(move |p, ev: &MouseDownEvent, _, cx| p.abrir_menu_obra(&id, ev.position, cx)))
 }

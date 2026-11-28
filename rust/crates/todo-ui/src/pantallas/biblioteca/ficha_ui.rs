@@ -356,12 +356,17 @@ impl PantallaBiblioteca {
 
     /// Cambia el estado de una obra; al completarla avisa con «Deshacer»
     /// (`_completeLibraryItem`).
-    pub(super) fn cambiar_estado(&mut self, id: &str, estado: EstadoBiblioteca, cx: &mut Context<Self>) {
+    pub(super) fn cambiar_estado(&mut self, id: &str, estado: EstadoBiblioteca, window: &mut Window, cx: &mut Context<Self>) {
         let mut anterior = None;
         self.cambiar(cx, |e| anterior = e.poner_estado_obra(id, estado, None));
         if let (Some(anterior), EstadoBiblioteca::Completado) = (anterior, estado) {
             let titulo = self.datos.read(cx).espacio.obra(id).map(|e| e.titulo.clone()).unwrap_or_default();
-            self.avisar_con_deshacer(format!("“{titulo}” marcado como completado."), (id.to_owned(), anterior), cx);
+            let obra = id.to_owned();
+            let deshacer = Rc::new(move |e: &mut Espacio| {
+                e.poner_estado_obra(&obra, anterior, None);
+            });
+            self.avisar_con_deshacer(format!("“{titulo}” marcado como completado."), deshacer, cx);
+            self.valorar_si_falta(id, window, cx);
         }
         self.con_ficha(cx, |f| f.menu_estado = None);
     }
@@ -398,8 +403,8 @@ fn menu_estado(e: &ElementoBiblioteca, ancla: Ancla, cx: &Context<PantallaBiblio
     let yo = cx.weak_entity();
     let opciones = [EstadoBiblioteca::Pendiente, EstadoBiblioteca::EnCurso, EstadoBiblioteca::Completado].map(|s| {
         let (yo, id) = (yo.clone(), e.id.clone());
-        Opcion::new(textos::estado_singular(Some(s)), move |_, cx| {
-            let _ = yo.update(cx, |p, cx| p.cambiar_estado(&id, s, cx));
+        Opcion::new(textos::estado_singular(Some(s)), move |window, cx| {
+            let _ = yo.update(cx, |p, cx| p.cambiar_estado(&id, s, window, cx));
         })
         .marcada(s == e.estado)
     });

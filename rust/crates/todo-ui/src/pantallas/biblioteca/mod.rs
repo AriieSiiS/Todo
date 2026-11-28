@@ -7,6 +7,7 @@
 //! - `lateral`: Recientes, Años y Totales.
 //! - `comun`: icono y color de cada tipo, portada y miniatura.
 
+mod acciones;
 mod barra;
 mod cabecera;
 mod columnas;
@@ -81,8 +82,11 @@ pub enum MenuBiblioteca {
 struct AvisoBiblioteca {
     texto: String,
     numero: u32,
-    deshacer: Option<(String, EstadoBiblioteca)>,
+    deshacer: Option<Deshacer>,
 }
+
+/// Lo que devuelve el «Deshacer» de un aviso.
+type Deshacer = std::rc::Rc<dyn Fn(&mut Espacio)>;
 
 pub struct PantallaBiblioteca {
     datos: Entity<Datos>,
@@ -102,6 +106,11 @@ pub struct PantallaBiblioteca {
     ver_anios: bool,
     aviso: Option<AvisoBiblioteca>,
     ficha: Option<ficha_ui::Ficha>,
+    /// Menú del botón derecho sobre una obra.
+    menu_obra: Option<(String, Ancla)>,
+    /// Obra que se va a borrar (falta confirmarlo).
+    borrar: Option<String>,
+    valorar: Option<acciones::Valorar>,
     foco_ficha: FocusHandle,
     /// Hueco de los controles de la derecha de la barra y de la rejilla.
     medida_barra: Medida,
@@ -139,6 +148,9 @@ impl PantallaBiblioteca {
             ver_anios: false,
             aviso: None,
             ficha: None,
+            menu_obra: None,
+            borrar: None,
+            valorar: None,
             foco_ficha: cx.focus_handle(),
             medida_barra: Medida::default(),
             medida_rejilla: Medida::default(),
@@ -248,11 +260,11 @@ impl PantallaBiblioteca {
     }
 
     /// Aviso con «Deshacer», que vuelve la obra a su estado anterior.
-    pub(super) fn avisar_con_deshacer(&mut self, texto: String, deshacer: (String, EstadoBiblioteca), cx: &mut Context<Self>) {
+    pub(super) fn avisar_con_deshacer(&mut self, texto: String, deshacer: Deshacer, cx: &mut Context<Self>) {
         self.poner_aviso(texto, Some(deshacer), cx);
     }
 
-    fn poner_aviso(&mut self, texto: String, deshacer: Option<(String, EstadoBiblioteca)>, cx: &mut Context<Self>) {
+    fn poner_aviso(&mut self, texto: String, deshacer: Option<Deshacer>, cx: &mut Context<Self>) {
         let numero = self.aviso.as_ref().map_or(1, |a| a.numero + 1);
         self.aviso = Some(AvisoBiblioteca { texto, numero, deshacer });
         cx.notify();
@@ -271,15 +283,12 @@ impl PantallaBiblioteca {
     fn dibujar_aviso(&self, cx: &Context<Self>) -> Option<Aviso> {
         let a = self.aviso.as_ref()?;
         let aviso = Aviso::new(a.texto.clone());
-        let Some((id, estado)) = a.deshacer.clone() else { return Some(aviso) };
+        let Some(deshacer) = a.deshacer.clone() else { return Some(aviso) };
         let yo = cx.weak_entity();
         Some(aviso.accion("Deshacer", move |_, cx| {
             let _ = yo.update(cx, |p, cx| {
                 p.aviso = None;
-                let id = id.clone();
-                p.cambiar(cx, |e| {
-                    e.poner_estado_obra(&id, estado, None);
-                });
+                p.cambiar(cx, |e| deshacer(e));
             });
         }))
     }
@@ -334,6 +343,7 @@ impl Render for PantallaBiblioteca {
             .child(div().flex_1().min_h_0().child(self.cuerpo(&tema, window, cx)))
             .children(menu)
             .children(ficha_ui::capas(self, window, cx))
+            .children(acciones::capas(self, window, cx))
             .children(self.dibujar_aviso(cx))
     }
 }

@@ -203,19 +203,27 @@ pub fn chapas<'a>(e: &ElementoBiblioteca, todos: impl IntoIterator<Item = &'a El
     Some(Chapas { saga, entrega, universo })
 }
 
-/// Última actividad en milisegundos (`recentActivityAt`): la anotada, la
-/// finalización o la creación; si la finalización era de medianoche (fichas
-/// antiguas) y se cambió ese día, el cambio; y si se está leyendo, la última
-/// lectura si es posterior.
-pub fn actividad_reciente(e: &ElementoBiblioteca) -> i64 {
-    let ms = |f: &FechaHora| f.instante().timestamp_millis();
-    let mut actividad = e.actividad.as_ref().or(e.completado.as_ref()).or(e.creado.as_ref()).map_or(0, ms);
+/// Última actividad (`recentActivityAt`): la anotada, la finalización o la
+/// creación; si la finalización era de medianoche (fichas antiguas) y se
+/// cambió ese día, el cambio; y si se está leyendo, la última lectura si es
+/// posterior.
+pub fn momento_reciente(e: &ElementoBiblioteca) -> Option<FechaHora> {
+    let mut actividad = e.actividad.clone().or_else(|| e.completado.clone()).or_else(|| e.creado.clone());
     if let (None, Some(fin), Some(cambio)) = (&e.actividad, &e.completado, &e.actualizado) {
         let fin = fin.en_local();
         if fin.time() == chrono::NaiveTime::MIN && cambio.en_local().date() == fin.date() {
-            actividad = ms(cambio);
+            actividad = Some(cambio.clone());
         }
     }
-    let lectura = e.lectura().filter(|_| e.estado == EstadoBiblioteca::EnCurso).map(|l| l.observada() * 1000);
-    lectura.map_or(actividad, |l| l.max(actividad))
+    let lectura = e.lectura().filter(|_| e.estado == EstadoBiblioteca::EnCurso).and_then(|l| chrono::DateTime::from_timestamp(l.observada(), 0));
+    match (lectura, &actividad) {
+        (Some(l), Some(a)) if l <= a.instante() => actividad,
+        (Some(l), _) => Some(FechaHora::local(l.with_timezone(&chrono::Local).naive_local())),
+        (None, _) => actividad,
+    }
+}
+
+/// `momento_reciente` en milisegundos, para ordenar.
+pub fn actividad_reciente(e: &ElementoBiblioteca) -> i64 {
+    momento_reciente(e).map_or(0, |f| f.instante().timestamp_millis())
 }
