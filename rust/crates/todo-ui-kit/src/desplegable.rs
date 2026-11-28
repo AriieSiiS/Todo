@@ -102,6 +102,7 @@ impl RenderOnce for Menu {
         let tema = Tema::actual(cx);
         let ventana = window.viewport_size();
         let cerrar = self.cerrar.clone();
+        crate::dialogo::registrar_escape(self.prioridad + 1, self.cerrar.clone(), cx);
         let barrera =
             div().id("barrera-desplegable").w(ventana.width).h(ventana.height).occlude().on_mouse_down(MouseButton::Left, move |_, w, cx| cerrar(w, cx));
         let elegido = con_alfa(if tema.oscuro { argb(0xFFFF_FFFF) } else { argb(0xFF00_0000) }, 0.12);

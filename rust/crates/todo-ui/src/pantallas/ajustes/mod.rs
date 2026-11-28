@@ -143,7 +143,7 @@ impl PantallaAjustes {
     }
 
     /// Tarjeta plegable con su contenido si está abierta.
-    fn tarjeta(&self, t: Tarjeta, tema: &Tema, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    fn tarjeta(&self, t: Tarjeta, tema: &Tema, cx: &mut Context<Self>) -> AnyElement {
         let contenido = self.abiertas.contains(&t).then(|| match t {
             Tarjeta::Dia => dia::regla(self, tema, cx),
             Tarjeta::Avisos => dia::avisos(self, tema, cx),
@@ -158,13 +158,12 @@ impl PantallaAjustes {
             Tarjeta::Estado => sistema::estado(self, tema, cx),
             Tarjeta::Consejos => sistema::consejos(tema),
         });
-        let _ = window;
         tarjeta::tarjeta(t, contenido, tema, cx).into_any_element()
     }
 
-    fn columna(&self, id: &'static str, tarjetas: &[Tarjeta], tema: &Tema, window: &mut Window, cx: &mut Context<Self>) -> Div {
+    fn columna(&self, id: &'static str, tarjetas: &[Tarjeta], tema: &Tema, cx: &mut Context<Self>) -> Div {
         let lista = div().id(id).size_full().overflow_y_scroll().flex().flex_col().gap(px(16.0));
-        let lista = tarjetas.iter().fold(lista, |l, &t| l.child(self.tarjeta(t, tema, window, cx)));
+        let lista = tarjetas.iter().fold(lista, |l, &t| l.child(self.tarjeta(t, tema, cx)));
         div().h_full().min_h_0().child(lista)
     }
 }
@@ -174,10 +173,10 @@ impl Render for PantallaAjustes {
         let tema = Tema::actual(cx);
         let ancho = f32::from(window.viewport_size().width) - FUERA_DEL_CONTENIDO;
         let cuerpo = if ancho < ANCHO_DOS_COLUMNAS {
-            self.columna("ajustes", &Tarjeta::UNA_COLUMNA, &tema, window, cx).w_full()
+            self.columna("ajustes", &Tarjeta::UNA_COLUMNA, &tema, cx).w_full()
         } else {
-            let izquierda = self.columna("ajustes-izquierda", &Tarjeta::IZQUIERDA, &tema, window, cx).flex_1().min_w_0();
-            let derecha = self.columna("ajustes-derecha", &Tarjeta::DERECHA, &tema, window, cx).w(px(360.0)).flex_none();
+            let izquierda = self.columna("ajustes-izquierda", &Tarjeta::IZQUIERDA, &tema, cx).flex_1().min_w_0();
+            let derecha = self.columna("ajustes-derecha", &Tarjeta::DERECHA, &tema, cx).w(px(360.0)).flex_none();
             div().size_full().flex().child(izquierda).child(div().w(px(18.0)).flex_none()).child(derecha)
         };
         div()

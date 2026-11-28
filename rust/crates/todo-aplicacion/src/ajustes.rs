@@ -68,6 +68,17 @@ impl Aviso {
 pub const RECORDATORIOS: [(i64, &str); 6] =
     [(0, "A la hora exacta"), (5, "5 minutos"), (15, "15 minutos"), (30, "30 minutos"), (60, "1 hora"), (1440, "1 día")];
 
+/// El valor como objeto JSON; si no lo era, lo convierte en uno vacío.
+fn objeto(valor: &mut Value) -> &mut Map<String, Value> {
+    if !valor.is_object() {
+        *valor = Value::Object(Map::new());
+    }
+    match valor {
+        Value::Object(mapa) => mapa,
+        _ => unreachable!("se acaba de convertir en objeto"),
+    }
+}
+
 impl Espacio {
     // --- Visibilidad --------------------------------------------------
 
@@ -75,7 +86,7 @@ impl Espacio {
         if !self.estado.visibilidad.is_object() {
             self.estado.visibilidad = json!({"hiddenSections": [], "hiddenTabs": {}, "hiddenCollectionWorks": []});
         }
-        self.estado.visibilidad.as_object_mut().expect("objeto")
+        objeto(&mut self.estado.visibilidad)
     }
 
     /// `sectionVisible`: Ajustes siempre está visible.
@@ -128,11 +139,7 @@ impl Espacio {
             return;
         }
         let clave = seccion.texto();
-        let pestanas = self.visibilidad_mut().entry("hiddenTabs").or_insert_with(|| json!({}));
-        if !pestanas.is_object() {
-            *pestanas = json!({});
-        }
-        let mapa = pestanas.as_object_mut().expect("objeto");
+        let mapa = objeto(self.visibilidad_mut().entry("hiddenTabs").or_insert_with(|| json!({})));
         let mut ocultas: Vec<String> =
             mapa.get(clave).and_then(Value::as_array).map(|l| l.iter().filter_map(Value::as_str).map(str::to_owned).collect()).unwrap_or_default();
         ocultas.retain(|id| id != pestana);
@@ -180,7 +187,7 @@ impl Espacio {
 
     fn fijar_dia(&mut self, dia: NaiveDate) {
         let ahora = self.ahora();
-        self.estado.dia_manual = Some(FechaHora::local(dia.and_hms_opt(0, 0, 0).expect("medianoche")));
+        self.estado.dia_manual = Some(FechaHora::local(dia.and_time(chrono::NaiveTime::MIN)));
         self.estado.dia_manual_desde = Some(FechaHora::local(ahora));
         self.marcar_cambio();
     }
@@ -214,10 +221,7 @@ impl Espacio {
 
     pub fn poner_mostrar_usos(&mut self, mostrar: bool) {
         let ajustes = self.estado.extra.entry("wardrobeDisplaySettings".to_owned()).or_insert_with(|| json!({}));
-        if !ajustes.is_object() {
-            *ajustes = json!({});
-        }
-        ajustes.as_object_mut().expect("objeto").insert("showUsageCount".into(), Value::Bool(mostrar));
+        objeto(ajustes).insert("showUsageCount".into(), Value::Bool(mostrar));
         self.marcar_cambio();
     }
 
@@ -233,10 +237,7 @@ impl Espacio {
 
     fn avisos_mut(&mut self) -> &mut Map<String, Value> {
         let avisos = self.estado.extra.entry("notificationSettings".to_owned()).or_insert_with(|| json!({}));
-        if !avisos.is_object() {
-            *avisos = json!({});
-        }
-        avisos.as_object_mut().expect("objeto")
+        objeto(avisos)
     }
 
     pub fn poner_aviso(&mut self, aviso: Aviso, activo: bool) {

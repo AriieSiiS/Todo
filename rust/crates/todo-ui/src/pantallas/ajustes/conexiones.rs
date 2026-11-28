@@ -63,26 +63,29 @@ fn texto_suave(texto: impl Into<gpui_kit::SharedString>) -> Texto {
     Texto::new(texto, argb(0xFF7E_7568)).alto(1.35)
 }
 
+/// «Última sincronización: 16/11/2026 a las 20:17. …».
+fn texto_ultima(ultima: Option<chrono::NaiveDateTime>) -> String {
+    use chrono::{Datelike, Timelike};
+    match ultima {
+        None => "Aún no se ha sincronizado.".to_owned(),
+        Some(f) => format!(
+            "Última sincronización: {}/{}/{} a las {:02}:{:02}. Se repite cada 5 minutos y tras cada cambio.",
+            f.day(),
+            f.month(),
+            f.year(),
+            f.hour(),
+            f.minute()
+        ),
+    }
+}
+
 pub fn google(p: &PantallaAjustes, tema: &Tema, cx: &mut Context<PantallaAjustes>) -> AnyElement {
     let espacio = &p.datos.read(cx).espacio;
     let error = espacio.estado.extra.get("calendarSettings").and_then(|a| a.get("lastError")).and_then(|v| v.as_str()).unwrap_or_default().to_owned();
     let mut columna = div().flex().flex_col().items_start();
     columna = match espacio.google_conectado() {
         Some((correo, ultima)) => {
-            let ultima = ultima.map(|f| f.componentes()).map_or_else(
-                || "Aún no se ha sincronizado.".to_owned(),
-                |f| {
-                    use chrono::{Datelike, Timelike};
-                    format!(
-                        "Última sincronización: {}/{}/{} a las {:02}:{:02}. Se repite cada 5 minutos y tras cada cambio.",
-                        f.day(),
-                        f.month(),
-                        f.year(),
-                        f.hour(),
-                        f.minute()
-                    )
-                },
-            );
+            let ultima = texto_ultima(ultima.map(|f| f.componentes()));
             let sincronizar = boton::relleno_con_icono("sincronizar-google", i::SYNC_ROUNDED, "Sincronizar ahora", tema).on_click(avisar(SIN_GOOGLE, cx));
             let desconectar = boton::contorno_con_icono("desconectar-google", i::LINK_OFF_ROUNDED, "Desconectar", tema).on_click(avisar(SIN_GOOGLE, cx));
             columna

@@ -55,6 +55,32 @@ fn tamano(bytes: u64) -> String {
     format!("{:.1} GB", valor / 1024.0)
 }
 
+/// Icono, título y detalle del panel según la situación de las copias.
+fn textos_copias(s: &Situacion, destino: &str) -> (char, &'static str, String) {
+    let icono = if s.error.is_some() {
+        i::WARNING_AMBER_ROUNDED
+    } else if s.ultima.is_none() {
+        i::CLOUD_OFF_OUTLINED
+    } else {
+        i::VERIFIED_OUTLINED
+    };
+    let titulo = if s.en_curso {
+        "Copia en curso"
+    } else if s.error.is_some() {
+        "La última copia necesita atención"
+    } else if s.ultima.is_none() {
+        "Todavía no hay una copia completa"
+    } else {
+        "Última copia verificada"
+    };
+    let detalle = match (&s.error, &s.ultima) {
+        (Some(e), _) => e.clone(),
+        (None, None) => format!("Se guardará en {destino}"),
+        (None, Some((fecha, archivos, bytes))) => format!("{fecha} · {archivos} archivos · {}", tamano(*bytes)),
+    };
+    (icono, titulo, detalle)
+}
+
 /// `_BackupStatusPanel`.
 fn panel_copias(resumen: Option<&ResumenCopias>, tema: &Tema) -> AnyElement {
     let destino = externo::carpeta_copias().display().to_string();
@@ -63,30 +89,10 @@ fn panel_copias(resumen: Option<&ResumenCopias>, tema: &Tema) -> AnyElement {
     let color = if hay_error { argb(0xFF9D_5D3A) } else { argb(0xFF5E_6B50) };
     let (fondo, linea) = if hay_error { (argb(0xFFFF_F3EA), argb(0xFFE8_C7AF)) } else { (argb(0xFFF5_F8F0), argb(0xFFD9_E4CC)) };
     let (icono, titulo, detalle) = match &s {
-        None => (girando(22.0, 2.0, tema.acento).into_any_element(), "Consultando las copias…".to_owned(), destino),
+        None => (girando(22.0, 2.0, tema.acento).into_any_element(), "Consultando las copias…", destino),
         Some(s) => {
-            let icono = if s.error.is_some() {
-                i::WARNING_AMBER_ROUNDED
-            } else if s.ultima.is_none() {
-                i::CLOUD_OFF_OUTLINED
-            } else {
-                i::VERIFIED_OUTLINED
-            };
-            let titulo = if s.en_curso {
-                "Copia en curso"
-            } else if s.error.is_some() {
-                "La última copia necesita atención"
-            } else if s.ultima.is_none() {
-                "Todavía no hay una copia completa"
-            } else {
-                "Última copia verificada"
-            };
-            let detalle = match (&s.error, &s.ultima) {
-                (Some(e), _) => e.clone(),
-                (None, None) => format!("Se guardará en {destino}"),
-                (None, Some((fecha, archivos, bytes))) => format!("{fecha} · {archivos} archivos · {}", tamano(*bytes)),
-            };
-            (Icono::new(icono, color).tam(23.0).into_any_element(), titulo.to_owned(), detalle)
+            let (icono, titulo, detalle) = textos_copias(s, &destino);
+            (Icono::new(icono, color).tam(23.0).into_any_element(), titulo, detalle)
         }
     };
     let textos = div()

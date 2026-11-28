@@ -32,6 +32,7 @@ impl Render for Raiz {
             let foco = self.foco.clone();
             window.defer(cx, move |window, cx| window.focus(&foco, cx));
         }
+        todo_ui_kit::dialogo::olvidar_escapes(cx);
         let tema = Tema::segun(self.datos.read(cx).espacio.estado.modo_oscuro);
         if cx.try_global::<Tema>() != Some(&tema) {
             cx.set_global(tema);
@@ -40,7 +41,7 @@ impl Render for Raiz {
         let pagina = self.pantallas.vista(seccion, &self.datos, window, cx);
         div()
             .track_focus(&self.foco)
-            .on_key_down(|ev: &KeyDownEvent, window, _| teclas_globales(ev, window))
+            .on_key_down(|ev: &KeyDownEvent, window, cx| teclas_globales(ev, window, cx))
             .size_full()
             .flex()
             .flex_row()
@@ -62,11 +63,13 @@ impl Render for Raiz {
     }
 }
 
-/// Atajos de `AppShell`: F11 cambia a pantalla completa y Esc la deja.
-/// Los diálogos que usan Esc paran el evento antes de que llegue aquí.
-fn teclas_globales(ev: &KeyDownEvent, window: &mut Window) {
+/// Atajos de `AppShell`: F11 cambia a pantalla completa y Esc cierra el
+/// diálogo abierto o, si no hay, deja la pantalla completa. Los editores que
+/// usan Esc paran el evento antes de que llegue aquí.
+fn teclas_globales(ev: &KeyDownEvent, window: &mut Window, cx: &mut gpui_kit::App) {
     match ev.keystroke.key.as_str() {
         "f11" => window.toggle_fullscreen(),
+        "escape" if todo_ui_kit::dialogo::escape(window, cx) => {}
         "escape" if window.is_fullscreen() => window.toggle_fullscreen(),
         _ => {}
     }

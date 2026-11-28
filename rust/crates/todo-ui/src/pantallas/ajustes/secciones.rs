@@ -12,8 +12,6 @@ use todo_ui_kit::{boton, iconos as i, Tema};
 
 use super::PantallaAjustes;
 
-/// `Icons.expand_less` (la flecha girada de `ExpansionTile` abierto).
-const EXPAND_LESS: char = '\u{e245}';
 use crate::shell::barra_lateral::destino;
 
 /// `CheckboxListTile`: título de 16 y la casilla al final (48 de alto).
@@ -40,7 +38,7 @@ fn secciones(p: &PantallaAjustes, tema: &Tema, cx: &mut Context<PantallaAjustes>
 fn pestanas(p: &PantallaAjustes, seccion: Seccion, lista: &'static [(&'static str, &'static str)], tema: &Tema, cx: &mut Context<PantallaAjustes>) -> Div {
     let abierta = p.pestanas_abiertas.contains(&seccion);
     let titulo = format!("Pestañas de {}", destino(seccion).1);
-    let flecha = Icono::new(if abierta { EXPAND_LESS } else { i::EXPAND_MORE }, if abierta { tema.m3_primario } else { tema.m3_variante });
+    let flecha = Icono::new(if abierta { i::EXPAND_LESS } else { i::EXPAND_MORE }, if abierta { tema.m3_primario } else { tema.m3_variante });
     let velo = tema.velo_raton();
     let cabecera = div()
         .id(format!("pestanas-{}", seccion.texto()))

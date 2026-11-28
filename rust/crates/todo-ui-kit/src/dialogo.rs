@@ -6,7 +6,7 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{anchored, deferred, div, point, prelude::*, px, AnyElement, App, MouseButton, SharedString, Window};
+use gpui_kit::{anchored, canvas, deferred, div, point, prelude::*, px, AnyElement, App, MouseButton, SharedString, Window};
 
 use crate::tema::{argb, con_alfa};
 use crate::texto::Texto;
@@ -20,6 +20,8 @@ pub const VELO: f32 = 138.0 / 255.0;
 #[derive(IntoElement)]
 pub struct Dialogo {
     titulo: SharedString,
+    /// Lo que va a la derecha del título en la misma fila (p. ej. flechas).
+    junto_al_titulo: Option<AnyElement>,
     contenido: AnyElement,
     acciones: Vec<AnyElement>,
     cerrar: Accion,
@@ -34,6 +36,7 @@ impl Dialogo {
     pub fn new(titulo: impl Into<SharedString>, contenido: impl IntoElement, cerrar: impl Fn(&mut Window, &mut App) + 'static) -> Self {
         Self {
             titulo: titulo.into(),
+            junto_al_titulo: None,
             contenido: contenido.into_any_element(),
             acciones: Vec::new(),
             cerrar: Rc::new(cerrar),
@@ -61,6 +64,12 @@ impl Dialogo {
         self
     }
 
+    /// Título en una `Row` con `Expanded` y algo detrás (`title: Row(...)`).
+    pub fn junto_al_titulo(mut self, elemento: impl IntoElement) -> Self {
+        self.junto_al_titulo = Some(elemento.into_any_element());
+        self
+    }
+
     pub fn accion(mut self, boton: impl IntoElement) -> Self {
         self.acciones.push(boton.into_any_element());
         self
@@ -82,12 +91,13 @@ impl RenderOnce for Dialogo {
             .flex()
             .flex_col()
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .child(Texto::new(self.titulo, tema.m3_sobre_menu).tam(24.0).alto(32.0 / 24.0).espaciado(0.0))
+            .child(titulo(self.titulo, self.junto_al_titulo, &tema))
             .child(div().h(px(16.0)))
             .child(self.contenido)
             .child(div().h(px(24.0)))
             .child(div().flex().justify_end().gap(px(8.0)).children(self.acciones));
         let cerrar = self.cerrar.clone();
+        registrar_escape(self.prioridad, self.cerrar.clone(), cx);
         let barrera = div()
             .id("barrera-dialogo")
             .w(ventana.width)
@@ -100,6 +110,45 @@ impl RenderOnce for Dialogo {
             .on_mouse_down(MouseButton::Left, move |_, w, cx| cerrar(w, cx))
             .child(panel);
         deferred(anchored().position(point(px(0.0), px(0.0))).child(barrera)).with_priority(self.prioridad)
+    }
+}
+
+/// Diálogos dibujados en este fotograma, para que Esc cierre el de encima
+/// como en Flutter. La raíz lo vacía al empezar a dibujar y cada diálogo se
+/// apunta al dibujarse; la raíz recibe Esc aunque el foco esté en un campo.
+#[derive(Default)]
+pub struct Escapes(Vec<(usize, Accion)>);
+
+impl gpui_kit::Global for Escapes {}
+
+/// Lo llama la raíz antes de dibujar las pantallas.
+pub fn olvidar_escapes(cx: &mut App) {
+    cx.set_global(Escapes::default());
+}
+
+pub(crate) fn registrar_escape(prioridad: usize, cerrar: Accion, cx: &mut App) {
+    cx.default_global::<Escapes>().0.push((prioridad, cerrar));
+}
+
+/// Cierra el diálogo de más prioridad (el último si empatan). `false` si
+/// no había ninguno.
+pub fn escape(window: &mut Window, cx: &mut App) -> bool {
+    let encima = cx.try_global::<Escapes>().and_then(|e| e.0.iter().rev().max_by_key(|(p, _)| *p).map(|(_, a)| a.clone()));
+    match encima {
+        Some(cerrar) => {
+            cerrar(window, cx);
+            true
+        }
+        None => false,
+    }
+}
+
+/// El título solo, o en una fila con lo que vaya detrás.
+fn titulo(texto: SharedString, detras: Option<AnyElement>, tema: &Tema) -> AnyElement {
+    let texto = Texto::new(texto, tema.m3_sobre_menu).tam(24.0).alto(32.0 / 24.0).espaciado(0.0);
+    match detras {
+        None => texto.into_any_element(),
+        Some(detras) => div().flex().items_center().child(div().flex_1().min_w_0().child(texto)).child(detras).into_any_element(),
     }
 }
 
@@ -121,6 +170,8 @@ pub fn libre(
     cx: &App,
 ) -> AnyElement {
     let tema = Tema::actual(cx);
+    let para_escape = cerrar.clone();
+    let apuntar = canvas(move |_, _, cx| registrar_escape(prioridad, para_escape, cx), |_, _, _, _| {}).absolute().size_0();
     let ventana = window.viewport_size();
     let ancho = ancho.min(f32::from(ventana.width) - 80.0).max(0.0);
     let alto = alto.min(f32::from(ventana.height) - 48.0).max(0.0);
@@ -144,6 +195,7 @@ pub fn libre(
         .items_center()
         .justify_center()
         .on_mouse_down(MouseButton::Left, move |_, w, cx| cerrar(w, cx))
+        .child(apuntar)
         .child(panel);
     deferred(anchored().position(point(px(0.0), px(0.0))).child(barrera)).with_priority(prioridad).into_any_element()
 }

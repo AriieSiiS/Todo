@@ -25,39 +25,34 @@ fn texto_hora(hora: u32) -> String {
     format!("{hora:02}:00")
 }
 
-/// `_SettingsHourField`: etiqueta en negrita y el desplegable con el reloj.
-fn campo_hora(
+/// Lo fijo de cada campo de hora de «Regla del día».
+struct CampoHora {
     id: &'static str,
     etiqueta: &'static str,
-    valor: u32,
     rango: (u32, u32),
     cual: Desplegable,
-    medida: &Medida,
-    tema: &Tema,
-    cx: &Context<PantallaAjustes>,
-) -> Div {
-    let opciones = horas(rango);
-    let elegida = if opciones.contains(&valor) { valor } else { rango.0 };
-    let campo = desplegable::campo(id, &Opcion::texto(texto_hora(elegida)).fuerte(), Some(i::SCHEDULE_ROUNDED), medida, tema)
+}
+
+const CAMPO_FIN: CampoHora = CampoHora { id: "hora-fin-dia", etiqueta: "El día termina a las", rango: HORAS_FIN, cual: Desplegable::FinDelDia };
+const CAMPO_SIGUIENTE: CampoHora =
+    CampoHora { id: "hora-siguiente-dia", etiqueta: "Adelantar el próximo día desde", rango: HORAS_SIGUIENTE, cual: Desplegable::SiguienteDia };
+
+/// `_SettingsHourField`: etiqueta en negrita y el desplegable con el reloj.
+fn campo_hora(c: &CampoHora, valor: u32, medida: &Medida, tema: &Tema, cx: &Context<PantallaAjustes>) -> Div {
+    let opciones = horas(c.rango);
+    let elegida = if opciones.contains(&valor) { valor } else { c.rango.0 };
+    let cual = c.cual;
+    let campo = desplegable::campo(c.id, &Opcion::texto(texto_hora(elegida)).fuerte(), Some(i::SCHEDULE_ROUNDED), medida, tema)
         .on_click(cx.listener(move |p, _, _, cx| p.abrir_desplegable(cual, cx)));
-    div().flex_1().min_w_0().flex().flex_col().child(Texto::new(etiqueta, tema.texto_fuerte).tam(15.0).peso(700)).child(div().h(px(10.0))).child(campo)
+    div().flex_1().min_w_0().flex().flex_col().child(Texto::new(c.etiqueta, tema.texto_fuerte).tam(15.0).peso(700)).child(div().h(px(10.0))).child(campo)
 }
 
 pub fn regla(p: &PantallaAjustes, tema: &Tema, cx: &mut Context<PantallaAjustes>) -> AnyElement {
     let espacio = &p.datos.read(cx).espacio;
     let ajustes = espacio.estado.ajustes_dia.clone();
     let manual = espacio.tiene_dia_manual();
-    let fin = campo_hora("hora-fin-dia", "El día termina a las", ajustes.fin_del_dia, HORAS_FIN, Desplegable::FinDelDia, &p.medida_fin, tema, cx);
-    let siguiente = campo_hora(
-        "hora-siguiente-dia",
-        "Adelantar el próximo día desde",
-        ajustes.siguiente_dia_visible,
-        HORAS_SIGUIENTE,
-        Desplegable::SiguienteDia,
-        &p.medida_siguiente,
-        tema,
-        cx,
-    );
+    let fin = campo_hora(&CAMPO_FIN, ajustes.fin_del_dia, &p.medida_fin, tema, cx);
+    let siguiente = campo_hora(&CAMPO_SIGUIENTE, ajustes.siguiente_dia_visible, &p.medida_siguiente, tema, cx);
     let anterior = boton::contorno_con_icono("dia-anterior", i::SKIP_PREVIOUS_ROUNDED, "Día anterior", tema)
         .on_click(cx.listener(|p, _, _, cx| p.cambiar(cx, |e| e.dia_anterior())));
     let automatico = manual.then(|| {

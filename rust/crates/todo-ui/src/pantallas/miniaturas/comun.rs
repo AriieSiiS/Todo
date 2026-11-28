@@ -2,10 +2,11 @@
 //! de pintura, el chip de estado, el anillo de avance, la barra de figuras,
 //! los botones de cristal y las imágenes de la carpeta `miniatures`.
 
-use gpui_kit::{canvas, div, img, point, prelude::*, px, AnyElement, Bounds, BoxShadow, Div, ObjectFit, PathBuilder, Pixels, Rgba, SharedString, Stateful};
+use gpui_kit::{canvas, div, img, point, prelude::*, px, AnyElement, Bounds, BoxShadow, Div, ObjectFit, Pixels, Rgba, SharedString, Stateful};
 use todo_almacen::rutas::archivo_de;
 use todo_dominio::miniaturas::{CajaMiniaturas, EstadoMiniatura};
 use todo_ui_kit::icono::Icono;
+use todo_ui_kit::progreso::arco;
 use todo_ui_kit::tema::{argb, con_alfa, hsla};
 use todo_ui_kit::texto::Texto;
 use todo_ui_kit::{iconos as i, Tema};
@@ -139,18 +140,9 @@ pub fn muestra_de_pintura(caja: &CajaMiniaturas, nombre: &str, tam: f32) -> Div 
     muestra(color_hex(color), tam, pintura_metalica(nombre))
 }
 
-/// `_SoftChip`: píldora con el color al 14 % (o `panelAlt`).
+/// `_SoftChip` (está en el kit).
 pub fn chip_suave(texto: impl Into<SharedString>, icono: Option<char>, color: Option<Rgba>, tema: &Tema) -> Div {
-    div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .px(px(10.0))
-        .py(px(7.0))
-        .rounded_full()
-        .bg(color.map_or(tema.panel_alt, |c| con_alfa(c, 0.14)))
-        .when_some(icono, |d, icono| d.child(Icono::new(icono, color.unwrap_or(tema.texto_suave)).tam(15.0)).child(div().w(px(6.0))))
-        .child(Texto::new(texto, tema.texto_fuerte).espaciado(0.0).una_linea())
+    todo_ui_kit::chip::suave(texto, icono, color, tema)
 }
 
 /// `_MiniStatusChip(onDark: true)`: sobre las fotos.
@@ -193,26 +185,6 @@ pub fn anillo(valor: f32, texto: String) -> Div {
     let caja =
         div().relative().size_full().flex().items_center().justify_center().child(dibujo).child(Texto::new(texto, BLANCO).tam(12.0).peso(800).una_linea());
     div().size(px(52.0)).p(px(4.0)).rounded_full().bg(con_alfa(NEGRO, 0.45)).child(caja)
-}
-
-/// Trazo de circunferencia desde `inicio` (en vueltas, 0 = arriba), en el
-/// sentido de las agujas, de la fracción `parte` (1 = entera).
-fn arco((cx, cy): (f32, f32), radio: f32, inicio: f32, parte: f32, grosor: f32) -> Option<gpui_kit::Path> {
-    if parte <= 0.0 {
-        return None;
-    }
-    let mut trazo = PathBuilder::stroke(px(grosor));
-    let giro = std::f32::consts::TAU * inicio;
-    let punto_en = |a: f32| point(px(cx + radio * (a + giro).sin()), px(cy - radio * (a + giro).cos()));
-    let pasos = (parte * 64.0).ceil().max(1.0) as usize;
-    trazo.move_to(punto_en(0.0));
-    for k in 1..=pasos {
-        trazo.line_to(punto_en(std::f32::consts::TAU * parte * k as f32 / pasos as f32));
-    }
-    if parte >= 1.0 {
-        trazo.close();
-    }
-    trazo.build().ok()
 }
 
 /// `CircularProgressIndicator` sin valor: un arco que gira.

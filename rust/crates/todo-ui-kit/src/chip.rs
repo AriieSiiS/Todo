@@ -8,7 +8,7 @@ use gpui_kit::{div, prelude::*, px, AnyElement, App, ClickEvent, Div, ElementId,
 
 use crate::icono::Icono;
 use crate::superficie::borde_de_color;
-use crate::tema::con_alfa;
+use crate::tema::{con_alfa, tinta_legible};
 use crate::texto::Texto;
 use crate::{iconos, Tema};
 
@@ -114,6 +114,32 @@ pub fn etiqueta(texto: &str, fondo: Rgba, tinta: Rgba, icono: Option<char>) -> D
         .bg(fondo)
         .when_some(icono, |d, icono| d.child(Icono::new(icono, tinta).tam(14.0)).child(div().w(px(5.0))))
         .child(Texto::new(SharedString::from(texto.to_owned()), tinta).tam(13.0).peso(600))
+}
+
+/// `_SoftChip`: píldora con el color al 14 % (o `panelAlt`).
+pub fn suave(texto: impl Into<SharedString>, icono: Option<char>, color: Option<Rgba>, tema: &Tema) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .px(px(10.0))
+        .py(px(7.0))
+        .rounded_full()
+        .bg(color.map_or(tema.panel_alt, |c| con_alfa(c, 0.14)))
+        .when_some(icono, |d, icono| d.child(Icono::new(icono, color.unwrap_or(tema.texto_suave)).tam(15.0)).child(div().w(px(6.0))))
+        .child(Texto::new(texto, tema.texto_fuerte).espaciado(0.0).una_linea())
+}
+
+/// `_miniBadge`: pastilla de 12 px con la tinta legible sobre su fondo.
+pub fn insignia(texto: impl Into<SharedString>, fondo: Rgba, tinta: Rgba, tema: &Tema) -> Div {
+    div()
+        .flex_none()
+        .min_w_0()
+        .px(px(8.0))
+        .py(px(4.0))
+        .rounded_full()
+        .bg(fondo)
+        .child(Texto::new(texto, tinta_legible(tema, fondo, tinta)).tam(12.0).una_linea())
 }
 
 /// `Chip` sin acción (p. ej. las etiquetas de una prenda): borde fino y radio 8.

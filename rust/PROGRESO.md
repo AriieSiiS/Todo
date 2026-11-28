@@ -103,6 +103,18 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
       las notificaciones guardan los ajustes pero aún no programan avisos.
       Ojo con el patrón: un `Container` de Flutter con `padding` y `Border.all`
       suma 1 px de borde al relleno (aquí el borde es una capa encima).
+- [x] Completadas (desde Ajustes): resumen con cifras y anillo semanal,
+      Hoy / Esta semana / Más antiguas de 10 en 10, reabrir con el círculo o
+      con «⋮ › Recuperar tarea», «Estadísticas rápidas» (también en diálogo),
+      «Recuperar una tarea» y «Resumen semanal» con sus flechas y «Copiar».
+      El resumen sigue contando gastos, enfoque, diario y viajes aunque esas
+      pantallas no se migren (se leen del JSON tal cual).
+      Diferencia: el texto del resumen no se puede seleccionar con el ratón;
+      se copia entero con «Copiar».
+      Ojo: en escritorio Flutter usa densidad compacta, así que los botones
+      que piden 38 de alto miden 30 y el `IconButton` de 34 mide 26.
+- [x] Esc cierra el diálogo o menú de encima en todas las pantallas (antes
+      solo salía de pantalla completa), como en Flutter.
 
 ## Pendiente
 
@@ -111,4 +123,4 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
   menú): se hace con la pantalla Notas; mientras tanto «Editar nota» abre Notas.
 - Categorías: comprobar la disposición estrecha (ventana < 1260 px).
 - Calendario: repetir las capturas de agenda, evento y bloque.
-- Resto de pantallas: Completadas, Notas y Biblioteca.
+- Resto de pantallas: Notas y Biblioteca.

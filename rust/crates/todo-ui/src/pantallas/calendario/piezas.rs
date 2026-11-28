@@ -89,16 +89,9 @@ pub(super) fn punto(tam: f32, color: u32) -> Div {
     div().size(px(tam)).flex_none().rounded_full().bg(argb(color))
 }
 
-/// `_miniBadge`: pastilla de 12 px con la tinta legible sobre su fondo.
+/// `_miniBadge` (está en el kit).
 pub(super) fn insignia(texto: impl Into<SharedString>, fondo: gpui_kit::Rgba, tinta: gpui_kit::Rgba, tema: &Tema) -> Div {
-    div()
-        .flex_none()
-        .min_w_0()
-        .px(px(8.0))
-        .py(px(4.0))
-        .rounded_full()
-        .bg(fondo)
-        .child(Texto::new(texto, tinta_legible(tema, fondo, tinta)).tam(12.0).una_linea())
+    todo_ui_kit::chip::insignia(texto, fondo, tinta, tema)
 }
 
 /// Insignia de la categoría de una entrada, si tiene.

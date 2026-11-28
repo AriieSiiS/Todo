@@ -169,6 +169,7 @@ impl RenderOnce for Menu {
         let ventana = window.viewport_size();
         let (posicion, esquina) = self.colocacion(ventana);
         let cerrar = self.cerrar.clone();
+        crate::dialogo::registrar_escape(self.capa + 2, self.cerrar.clone(), cx);
         let barrera = div()
             .id("barrera-menu")
             .w(ventana.width)

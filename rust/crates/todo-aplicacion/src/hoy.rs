@@ -16,6 +16,8 @@ pub struct Completada<'a> {
     pub id: String,
     pub tarea: &'a Tarea,
     pub momento: Option<FechaHora>,
+    /// `scheduledAt`: la fecha de la tarea o el día de la ocurrencia.
+    pub programada: Option<NaiveDateTime>,
 }
 
 impl Espacio {
@@ -66,7 +68,8 @@ impl Espacio {
         for tarea in self.estado.tareas.iter().filter(|t| !t.es_subtarea()) {
             if tarea.estado == EstadoTarea::Completada {
                 let momento = tarea.completada_en.clone().or_else(|| tarea.programada.clone());
-                lista.push(Completada { id: tarea.id.clone(), tarea, momento });
+                let programada = tarea.programada.as_ref().map(FechaHora::componentes);
+                lista.push(Completada { id: tarea.id.clone(), tarea, momento, programada });
             }
             if tarea.recurrencia.es_recurrente() {
                 lista.extend(ocurrencias(tarea));
@@ -200,11 +203,12 @@ pub fn tarde(tarea: &Tarea, hoy: NaiveDate) -> bool {
     }
 }
 
-fn ocurrencias(tarea: &Tarea) -> impl Iterator<Item = Completada<'_>> {
-    tarea.ocurrencias_completadas.iter().map(move |(clave, valor)| Completada {
-        id: format!("{}::{clave}", tarea.id),
-        tarea,
-        momento: valor.as_str().and_then(FechaHora::leer),
+pub(crate) fn ocurrencias(tarea: &Tarea) -> impl Iterator<Item = Completada<'_>> {
+    tarea.ocurrencias_completadas.iter().map(move |(clave, valor)| {
+        let momento = valor.as_str().and_then(FechaHora::leer);
+        // `DateTime.tryParse(clave) ?? valor`, como `_completedRecurringOccurrences`.
+        let programada = FechaHora::leer(clave).or_else(|| momento.clone()).map(|f| f.componentes());
+        Completada { id: format!("{}::{clave}", tarea.id), tarea, momento, programada }
     })
 }
 
