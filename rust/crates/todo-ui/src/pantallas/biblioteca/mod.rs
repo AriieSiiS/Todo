@@ -6,12 +6,14 @@
 //! - `portadas`: rejilla de portadas y su tarjeta.
 //! - `lateral`: Recientes, Años y Totales.
 //! - `comun`: icono y color de cada tipo, portada y miniatura.
+//! - `colecciones`: la pestaña Colecciones, sus sagas y sus obras.
 
 mod acciones;
 mod anual;
 mod barra;
 mod cabecera;
 mod citas_cabecera;
+mod colecciones;
 mod columnas;
 mod comun;
 mod editor;
@@ -35,7 +37,6 @@ use todo_dominio::enumerados::{EstadoBiblioteca, Seccion, TipoBiblioteca};
 use todo_ui_kit::aviso::Aviso;
 use todo_ui_kit::campo::{Campo, Estilo, EventoCampo};
 use todo_ui_kit::menu::{Ancla, Medida};
-use todo_ui_kit::texto::Texto;
 use todo_ui_kit::Tema;
 
 use crate::datos::Datos;
@@ -126,6 +127,7 @@ pub struct PantallaBiblioteca {
     citas_cabecera: Option<citas_cabecera::CitasCabecera>,
     /// «Tu año de lectura», si está abierto.
     anual: Option<anual::EstadoAnual>,
+    colecciones: colecciones::EstadoColecciones,
     foco_ficha: FocusHandle,
     /// Hueco de los controles de la derecha de la barra y de la rejilla.
     medida_barra: Medida,
@@ -135,6 +137,7 @@ pub struct PantallaBiblioteca {
 impl PantallaBiblioteca {
     pub fn new(datos: Entity<Datos>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         cx.observe(&datos, |_, _, cx| cx.notify()).detach();
+        let busquedas = [0, 1, 2, 3].map(|_| buscador(window, cx));
         let espacio = &datos.read(cx).espacio;
         let anio = espacio.ahora().year();
         let texto = |clave: &str| espacio.biblioteca_vista(clave).map(str::to_owned);
@@ -148,9 +151,9 @@ impl PantallaBiblioteca {
         };
         let propositos = Filtros { anio, propositos: true, ..Filtros::default() };
         let area = texto("libraryAreaView").and_then(|t| Area::de_id(&t)).unwrap_or(Area::Biblioteca);
-        let logros = logros_guardados(espacio);
-        let busquedas = [0, 1, 2, 3].map(|_| buscador(window, cx));
         Self {
+            logros: logros_guardados(espacio),
+            colecciones: colecciones::EstadoColecciones::new(&datos, window, cx),
             datos,
             area,
             filtros: [biblioteca, propositos],
@@ -158,7 +161,6 @@ impl PantallaBiblioteca {
             modos: [Modo::Portadas; 2],
             busquedas,
             menu: None,
-            logros,
             ver_recientes: false,
             ver_anios: false,
             aviso: None,
@@ -319,8 +321,7 @@ impl PantallaBiblioteca {
 
     fn cuerpo(&mut self, tema: &Tema, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         if self.area == Area::Colecciones {
-            let texto = Texto::cuerpo("Colecciones todavía no está en la versión nueva.", tema.texto_suave);
-            return div().size_full().flex().items_center().justify_center().child(texto).into_any_element();
+            return colecciones::vista(self, tema, window, cx);
         }
         let columnas = self.filtros[self.cual()].tipo.is_none() && self.modos[self.cual()] == Modo::Columnas;
         let vista = if columnas { columnas::columnas(self, tema, cx) } else { portadas::rejilla(self, tema, cx) };
@@ -365,6 +366,7 @@ impl Render for PantallaBiblioteca {
             .children(lista_tipo::dialogo(self, window, cx))
             .children(citas_cabecera::capas(self, window, cx))
             .children(anual::capas(self, window, cx))
+            .children(colecciones::capas(self, window, cx))
             .children(ficha_ui::capas(self, window, cx))
             .children(acciones::capas(self, window, cx))
             .children(self.editor.clone())

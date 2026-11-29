@@ -52,7 +52,7 @@ pub fn pie(f: &Ficha, e: &ElementoBiblioteca, tema: &Tema, cx: &Context<Pantalla
 /// `_libraryDetailSecondaryButtonStyle`: 48 de alto, 100 de ancho mínimo,
 /// fondo del panel, borde fino y radio 8. Con icono delante, 16 y 24 a los
 /// lados (`OutlinedButton.icon`); si no, 24.
-fn secundario(id: &'static str, (antes, despues): (ConIcono, ConIcono), texto: impl Into<SharedString>, tema: &Tema) -> Stateful<Div> {
+pub(super) fn secundario(id: &'static str, (antes, despues): (ConIcono, ConIcono), texto: impl Into<SharedString>, tema: &Tema) -> Stateful<Div> {
     let tinta = tema.texto_fuerte;
     let encima = mezclar(con_alfa(tinta, 0.08), tema.panel);
     let icono = |(c, t): (char, f32)| Icono::new(c, tinta).tam(t);
@@ -80,9 +80,14 @@ fn secundario(id: &'static str, (antes, despues): (ConIcono, ConIcono), texto: i
 
 /// Editar: verde, texto blanco, 124 × 48 y radio 8.
 fn editar() -> Stateful<Div> {
+    verde("ficha-editar", i::EDIT_OUTLINED, "Editar")
+}
+
+/// `FilledButton.icon` verde de la ficha: texto blanco, 124 × 48 y radio 8.
+pub(super) fn verde(id: &'static str, icono: char, texto: &'static str) -> Stateful<Div> {
     let blanco = argb(0xFFFF_FFFF);
     div()
-        .id("ficha-editar")
+        .id(id)
         .h(px(48.0))
         .min_w(px(124.0))
         .pl(px(16.0))
@@ -94,6 +99,6 @@ fn editar() -> Stateful<Div> {
         .rounded(px(8.0))
         .bg(argb(0xFF60_7A4D))
         .cursor_pointer()
-        .child(Icono::new(i::EDIT_OUTLINED, blanco).tam(18.0))
-        .child(Texto::boton("Editar", blanco))
+        .child(Icono::new(icono, blanco).tam(18.0))
+        .child(Texto::boton(texto, blanco))
 }

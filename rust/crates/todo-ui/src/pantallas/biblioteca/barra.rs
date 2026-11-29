@@ -91,7 +91,7 @@ fn derecha(p: &PantallaBiblioteca, controles: Vec<(AnyElement, Medidas)>, final_
 }
 
 /// Todas, Juegos, Libros y Pelis y series (`_LibraryTypeFilters`).
-fn chips(elegido: Option<TipoBiblioteca>, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div {
+pub(super) fn chips(elegido: Option<TipoBiblioteca>, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div {
     let mut fila = div().flex().flex_none().items_center();
     let opciones = std::iter::once(None).chain(TipoBiblioteca::TODOS.iter().copied().map(Some));
     for (n, tipo) in opciones.enumerate() {

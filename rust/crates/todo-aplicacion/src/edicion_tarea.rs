@@ -130,6 +130,18 @@ impl Espacio {
         id
     }
 
+    /// `createTask` con solo título, descripción y fecha: sin categorías ni
+    /// avisos (p. ej. «Avisarme ese día» de una obra que va a salir).
+    pub fn crear_tarea_simple(&mut self, titulo: &str, descripcion: &str, programada: chrono::NaiveDateTime) -> String {
+        let orden = self.siguiente_orden(None);
+        let mut tarea = Tarea::nueva(nuevo_id("task"), titulo.trim(), orden);
+        tarea.descripcion = notas(descripcion);
+        tarea.programada = Some(FechaHora::local(programada));
+        let id = tarea.id.clone();
+        self.estado.tareas.push(tarea);
+        id
+    }
+
     /// Guarda los cambios de una tarea (`updateTask` + `replaceTaskSubtasks`).
     pub fn guardar_tarea(&mut self, id: &str, datos: &DatosTarea) {
         let categorias = self.categorias_efectivas(&datos.categorias);

@@ -15,6 +15,7 @@ use todo_dominio::biblioteca::ElementoBiblioteca;
 use todo_dominio::enumerados::{EstadoBiblioteca, TipoBiblioteca};
 
 pub use biblioteca::{dia_de_salida, estado_en_plural, estado_obra, estado_tomo, obra_en_biblioteca, Portadas};
+pub use visibilidad::PortadaElegida;
 
 /// Parte de una saga, como «Saga principal» o «Spin-offs».
 #[derive(Clone, Debug, Default)]

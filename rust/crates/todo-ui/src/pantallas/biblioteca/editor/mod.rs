@@ -14,6 +14,7 @@ use chrono::{Datelike, NaiveDate, NaiveTime};
 use gpui_kit::{div, prelude::*, App, AppContext, Context, Entity, EventEmitter, FocusHandle, ScrollHandle, Window};
 use todo_aplicacion::biblioteca::editor::DatosObra;
 use todo_aplicacion::biblioteca::textos;
+use todo_dominio::biblioteca::ElementoBiblioteca;
 use todo_dominio::enumerados::{EstadoBiblioteca, TipoBiblioteca};
 use todo_dominio::fecha::FechaHora;
 use todo_ui_kit::aviso::Aviso as AvisoKit;
@@ -37,6 +38,9 @@ pub enum Modo {
     Obra(Option<String>),
     /// Un propósito nuevo.
     Proposito,
+    /// Una obra de una colección que no está en Biblioteca: los cambios se
+    /// guardan aparte, con su clave (`onCatalogSave`).
+    Catalogo { clave: String, obra: Box<ElementoBiblioteca> },
 }
 
 /// Obra guardada; si se acaba de completar, se pide la nota.
@@ -138,7 +142,9 @@ fn estilo(modo: &Modo, tema: &Tema) -> Estilo {
     let base = Estilo::campo(tema);
     match modo {
         Modo::Proposito => Estilo { color: tema.texto_fuerte, pista: con_alfa(tema.texto_suave, 0.72), ..base },
-        Modo::Obra(_) => Estilo { tam: 14.0, peso: 600, peso_pista: Some(400), color: tema.texto_fuerte, pista: con_alfa(tema.texto_suave, 0.72), ..base },
+        Modo::Obra(_) | Modo::Catalogo { .. } => {
+            Estilo { tam: 14.0, peso: 600, peso_pista: Some(400), color: tema.texto_fuerte, pista: con_alfa(tema.texto_suave, 0.72), ..base }
+        }
     }
 }
 
@@ -202,6 +208,7 @@ impl EditorObra {
         let (tipo, estado, anio) = inicio;
         let obra = match &modo {
             Modo::Obra(Some(id)) => datos.read(cx).espacio.obra(id).cloned(),
+            Modo::Catalogo { obra, .. } => Some((**obra).clone()),
             _ => None,
         };
         let mut d = obra.as_ref().map_or_else(|| DatosObra::nuevo(tipo, estado), DatosObra::de);
@@ -284,7 +291,12 @@ impl EditorObra {
     }
 
     fn editando(&self) -> bool {
-        matches!(self.modo, Modo::Obra(Some(_)))
+        matches!(self.modo, Modo::Obra(Some(_)) | Modo::Catalogo { .. })
+    }
+
+    /// Obra del catálogo: sin estado ni página de la edición.
+    fn catalogo(&self) -> bool {
+        matches!(self.modo, Modo::Catalogo { .. })
     }
 
     fn cerrar(&mut self, cx: &mut Context<Self>) {
@@ -422,6 +434,12 @@ impl EditorObra {
                 resultado = match &modo {
                     Modo::Obra(Some(id)) => e.editar_obra(id, &d).map(|nueva| Some((id.clone(), nueva))),
                     Modo::Obra(None) => Ok(Some((e.crear_obra(&d), true))),
+                    Modo::Catalogo { clave, obra } => {
+                        let mut editada = (**obra).clone();
+                        d.aplicar(&mut editada);
+                        e.guardar_edicion_coleccion(clave, &editada);
+                        Ok(None)
+                    }
                     Modo::Proposito => {
                         e.crear_proposito(&d, anio);
                         Ok(None)

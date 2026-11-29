@@ -133,10 +133,10 @@ fn cabecera(e: &ElementoBiblioteca, chapas: Option<&progreso::Chapas>, pestana: 
     let titulo = Texto::new(e.titulo.clone(), tema.texto_fuerte).tam(23.0).alto(1.2).peso(800).max_lineas(2);
     let maximo = if e.tipo == TipoBiblioteca::Libro { 0.18 } else { 0.30 } * (ANCHO - 52.0);
     let chapas = chapas.map(|c| {
-        let universo = c.universo.as_deref().map(|u| comun::chapa_coleccion(u, e.tipo, false));
-        let entrega = c.entrega.as_deref().map(|n| comun::chapa_coleccion(n, e.tipo, false).flex_none());
+        let universo = c.universo.as_deref().map(|u| comun::chapa_coleccion(u, e.tipo, false, cx));
+        let entrega = c.entrega.as_deref().map(|n| comun::chapa_coleccion(n, e.tipo, false, cx).flex_none());
         let fila = div().flex().items_center().gap(px(5.0)).max_w(px(maximo)).min_w_0();
-        div().pl(px(16.0)).child(fila.children(universo).child(comun::chapa_coleccion(&c.saga, e.tipo, false)).children(entrega))
+        div().pl(px(16.0)).child(fila.children(universo).child(comun::chapa_coleccion(&c.saga, e.tipo, false, cx)).children(entrega))
     });
     let pestanas = (e.tipo != TipoBiblioteca::PeliSerie).then(|| div().pl(px(20.0)).child(pestanas(e, pestana, tema, cx)));
     div()
@@ -266,6 +266,11 @@ fn linea(etiqueta: &'static str, valor: String, estado: EstadoBiblioteca, tema: 
         "Notas" if largo => notas_largas(valor, tema, cx).into_any_element(),
         _ => Texto::new(if valor.is_empty() { "-".into() } else { valor }, tema.texto_fuerte).tam(14.0).peso(700).max_lineas(2).into_any_element(),
     };
+    linea_con(etiqueta, valor, tema)
+}
+
+/// La fila con su icono y etiqueta, y el valor ya hecho.
+pub(super) fn linea_con(etiqueta: &'static str, valor: AnyElement, tema: &Tema) -> Div {
     div()
         .relative()
         .px(px(10.0))

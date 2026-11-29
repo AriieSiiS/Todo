@@ -77,16 +77,27 @@ pub fn miniatura(e: &ElementoBiblioteca, pequena: bool) -> impl IntoElement {
 
 /// Chapa compacta de colección (`_LibraryCollectionChip`): sobre una portada,
 /// fondo blanco; en las listas, el color del tipo al 13 %.
-pub fn chapa_coleccion(texto: &str, tipo: TipoBiblioteca, sobre_oscuro: bool) -> gpui_kit::Div {
+///
+/// Si la saga o el universo tiene colección, el clic la abre.
+pub fn chapa_coleccion(texto: &str, tipo: TipoBiblioteca, sobre_oscuro: bool, cx: &Context<PantallaBiblioteca>) -> gpui_kit::Stateful<Div> {
     let color = color(tipo);
     let fondo = if sobre_oscuro { con_alfa(argb(0xFFFF_FFFF), 0.92) } else { con_alfa(color, 0.13) };
-    div()
+    let chapa = div()
+        .id(gpui_kit::SharedString::from(format!("coleccion-abrir-{texto}")))
         .min_w_0()
         .px(px(8.0))
         .py(px(3.0))
         .rounded_full()
         .bg(fondo)
-        .child(todo_ui_kit::texto::Texto::new(texto.to_owned(), color).tam(10.5).peso(700).una_linea())
+        .child(todo_ui_kit::texto::Texto::new(texto.to_owned(), color).tam(10.5).peso(700).una_linea());
+    if super::colecciones::catalogo().por_nombre(texto).is_none() {
+        return chapa;
+    }
+    let nombre = texto.to_owned();
+    chapa.cursor_pointer().on_click(cx.listener(move |p, _, _, cx| {
+        cx.stop_propagation();
+        p.abrir_coleccion_de(&nombre, cx);
+    }))
 }
 
 /// Clic derecho sobre una obra: abre su menú junto al ratón.

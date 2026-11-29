@@ -191,7 +191,9 @@ pub fn capas(p: &PantallaBiblioteca, window: &Window, cx: &Context<PantallaBibli
     let espacio = &p.datos.read(cx).espacio;
     if let Some((id, ancla)) = &p.menu_obra {
         if let Some(e) = espacio.obra(id) {
-            let tipos: Vec<TipoBiblioteca> = p.filtros[p.cual()].tipo.map_or_else(|| TipoBiblioteca::TODOS.to_vec(), |t| vec![t]);
+            // Desde una saga abierta no se ofrece añadir otras obras.
+            let tipos: Vec<TipoBiblioteca> =
+                if p.colecciones.detalle.is_some() { Vec::new() } else { p.filtros[p.cual()].tipo.map_or_else(|| TipoBiblioteca::TODOS.to_vec(), |t| vec![t]) };
             let cerrar = cerrar(&yo, |p| p.menu_obra = None);
             capas.push(Menu::new(opciones(e, &tipos, &yo), *ancla, cerrar).sobre(PRIORIDAD).into_any_element());
         }
@@ -313,7 +315,7 @@ impl PantallaBiblioteca {
         self.abrir_editor(modo, (tipo.unwrap_or(TipoBiblioteca::Juego), estado), window, cx);
     }
 
-    fn abrir_editor(
+    pub(super) fn abrir_editor(
         &mut self,
         modo: Modo,
         (tipo, estado): (TipoBiblioteca, EstadoBiblioteca),

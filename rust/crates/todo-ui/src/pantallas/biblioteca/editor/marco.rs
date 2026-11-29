@@ -34,7 +34,7 @@ pub(super) fn panel(e: &EditorObra, tema: &Tema, window: &Window, cx: &Context<E
 /// Icono del tipo, título, subtítulo y la cruz.
 fn cabecera(e: &EditorObra, tema: &Tema, cx: &Context<EditorObra>) -> Div {
     let (titulo, subtitulo) = match &e.modo {
-        Modo::Obra(Some(_)) => (e.titulo.clone(), format!("{} · Edición", e.tipo_obra)),
+        Modo::Obra(Some(_)) | Modo::Catalogo { .. } => (e.titulo.clone(), format!("{} · Edición", e.tipo_obra)),
         Modo::Obra(None) => ("Añadir a la biblioteca".to_owned(), "Guarda algo pendiente, en curso o completado.".to_owned()),
         Modo::Proposito => ("Añadir propósito".to_owned(), "Registra algo que quieres completar este año.".to_owned()),
     };

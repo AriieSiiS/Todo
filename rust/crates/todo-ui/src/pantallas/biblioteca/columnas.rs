@@ -116,7 +116,7 @@ pub(super) fn fila_elemento(
 ) -> impl IntoElement {
     let id = e.id.clone();
     let mut texto = div().flex_1().min_w_0().flex().flex_col().child(Texto::cuerpo(e.titulo.clone(), tema.texto_fuerte).peso(600).una_linea());
-    if let Some(fila) = chapas_de_fila(e, chapas.as_ref()) {
+    if let Some(fila) = chapas_de_fila(e, chapas.as_ref(), cx) {
         texto = texto.child(div().h(px(6.0))).child(fila);
     }
     let fila = div()
@@ -137,7 +137,7 @@ pub(super) fn fila_elemento(
 }
 
 /// Saga y entrega, veces vista y temporadas, separadas 5.
-fn chapas_de_fila(e: &ElementoBiblioteca, chapas: Option<&Chapas>) -> Option<Div> {
+fn chapas_de_fila(e: &ElementoBiblioteca, chapas: Option<&Chapas>, cx: &Context<PantallaBiblioteca>) -> Option<Div> {
     let veces = progreso::veces_vista(e);
     let temporadas = e.temporadas.filter(|_| e.tipo == TipoBiblioteca::PeliSerie && e.ficha.medio == Some(TipoMedio::Serie));
     if chapas.is_none() && veces <= 1 && temporadas.is_none() {
@@ -145,8 +145,8 @@ fn chapas_de_fila(e: &ElementoBiblioteca, chapas: Option<&Chapas>) -> Option<Div
     }
     let mut fila = div().flex().items_center().gap(px(5.0)).min_w_0();
     if let Some(c) = chapas {
-        let entrega = c.entrega.as_deref().map(|n| comun::chapa_coleccion(n, e.tipo, false).flex_none());
-        fila = fila.child(div().flex().min_w_0().gap(px(5.0)).child(comun::chapa_coleccion(&c.saga, e.tipo, false)).children(entrega));
+        let entrega = c.entrega.as_deref().map(|n| comun::chapa_coleccion(n, e.tipo, false, cx).flex_none());
+        fila = fila.child(div().flex().min_w_0().gap(px(5.0)).child(comun::chapa_coleccion(&c.saga, e.tipo, false, cx)).children(entrega));
     }
     if veces > 1 {
         let verde = argb(0xFF60_7A4D);

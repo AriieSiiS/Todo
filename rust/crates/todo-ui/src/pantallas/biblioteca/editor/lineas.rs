@@ -140,6 +140,9 @@ fn cabeza(f: &mut Filas) {
 
 /// Estado y, si está completado, la fecha.
 fn estado(f: &mut Filas, fecha: &'static str) {
+    if f.e.catalogo() {
+        return;
+    }
     let estado = f.e.d.estado;
     let contenido = div()
         .flex()
@@ -192,7 +195,7 @@ fn libro(f: &mut Filas) {
         f.texto(Clave::ProgresoTotal, "Total de capítulos");
     });
     f.texto(Clave::Paginas, "Páginas / Volúmenes");
-    let editando = f.e.editando();
+    let editando = f.e.editando() && !f.e.catalogo();
     f.si(editando, |f| f.texto(Clave::Pagina, "Página de la edición (manual)"));
 }
 

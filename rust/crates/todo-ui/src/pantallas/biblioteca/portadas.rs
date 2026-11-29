@@ -130,7 +130,7 @@ impl Tarjeta<'_> {
             .child(div().absolute().inset_0().rounded(px(7.0)).overflow_hidden().child(comun::portada(e, 44.0)))
             .child(velo())
             .children(chapas_derecha(e, platino))
-            .child(rotulo(e, self.chapas.as_ref(), franja.is_some()))
+            .child(rotulo(e, self.chapas.as_ref(), franja.is_some(), cx))
             .children(franja.map(barra_progreso))
             .child(div().absolute().top(px(8.0)).left(px(8.0)).child(chapa_tipo(e)));
         if let Some(color) = borde {
@@ -165,7 +165,7 @@ fn sombras(estado: EstadoBiblioteca, platino: bool, encima: bool) -> Vec<BoxShad
 
 /// Degradado oscuro de abajo que aparece al pasar el ratón (paradas 0,42,
 /// 0,72 y 1, hechas con dos tramos).
-fn velo() -> Div {
+pub(super) fn velo() -> Div {
     let negro = |alfa: u32| argb(alfa << 24);
     let tramo = |desde: u32, hasta: u32, alto: f32| {
         div().w_full().h(relative(alto)).bg(linear_gradient(180.0, linear_color_stop(negro(desde), 0.0), linear_color_stop(negro(hasta), 1.0)))
@@ -232,7 +232,7 @@ fn chapas_derecha(e: &ElementoBiblioteca, platino: bool) -> Option<Div> {
 }
 
 /// Título, chapas de colección y fecha, que suben y aparecen con el ratón.
-fn rotulo(e: &ElementoBiblioteca, chapas: Option<&Chapas>, con_franja: bool) -> Div {
+fn rotulo(e: &ElementoBiblioteca, chapas: Option<&Chapas>, con_franja: bool, cx: &Context<PantallaBiblioteca>) -> Div {
     let (abajo, abajo_encima) = if con_franja { (66.0, 78.0) } else { (8.0, 14.0) };
     let fecha = e
         .completado
@@ -250,13 +250,13 @@ fn rotulo(e: &ElementoBiblioteca, chapas: Option<&Chapas>, con_franja: bool) -> 
         .opacity(0.0)
         .group_hover("portada", |s| s.opacity(1.0).bottom(px(abajo_encima)))
         .child(div().w_full().child(Texto::new(e.titulo.clone(), BLANCO).tam(13.0).peso(800).una_linea().centrado()))
-        .children(chapas.map(|c| div().pt(px(6.0)).child(chapas_coleccion(e, c))))
+        .children(chapas.map(|c| div().pt(px(6.0)).child(chapas_coleccion(e, c, cx))))
         .children(fecha)
 }
 
 /// Chapas compactas sobre fondo oscuro: universo encima y saga con entrega.
-fn chapas_coleccion(e: &ElementoBiblioteca, c: &Chapas) -> Div {
-    let chapa = |texto: &str| comun::chapa_coleccion(texto, e.tipo, true);
+fn chapas_coleccion(e: &ElementoBiblioteca, c: &Chapas, cx: &Context<PantallaBiblioteca>) -> Div {
+    let chapa = |texto: &str| comun::chapa_coleccion(texto, e.tipo, true, cx);
     let fila = div().flex().max_w_full().gap(px(5.0)).child(chapa(&c.saga)).children(c.entrega.as_deref().map(|n| chapa(n).flex_none()));
     let columna = div().flex().flex_col().items_center().max_w_full();
     match &c.universo {
@@ -266,7 +266,7 @@ fn chapas_coleccion(e: &ElementoBiblioteca, c: &Chapas) -> Div {
 }
 
 /// Franja degradada con el texto, el porcentaje y la barra.
-fn barra_progreso(franja: Franja) -> Div {
+pub(super) fn barra_progreso(franja: Franja) -> Div {
     let porcentaje = franja.porcentaje().map(|n| div().pl(px(6.0)).flex_none().child(Texto::new(format!("{n} %"), argb(0xFFF3_C77A)).tam(12.0).peso(800)));
     let texto = div().flex_1().min_w_0().child(Texto::new(franja.texto.clone(), BLANCO).tam(12.0).peso(700).una_linea());
     let barra = franja.fraccion.map(|f| {

@@ -3,11 +3,23 @@
 //! cambios hechos a las obras del catálogo (`collectionWorkEdits`).
 
 use serde_json::{Map, Value};
+use todo_dominio::biblioteca::ElementoBiblioteca;
 
+use super::{clave_portada, Coleccion};
 use crate::Espacio;
 
 const OCULTAS: &str = "hiddenCollectionWorks";
 const EDICIONES: &str = "collectionWorkEdits";
+
+/// Portada elegida para la tarjeta de una saga.
+pub enum PortadaElegida {
+    /// La de una de sus obras, por su clave.
+    Obra(String),
+    /// Una imagen ya copiada a las portadas.
+    Imagen(String),
+    /// Ninguna: el mosaico de las primeras obras.
+    Primeras,
+}
 
 impl Espacio {
     /// Entradas de `hiddenCollectionWorks`.
@@ -85,5 +97,34 @@ impl Espacio {
             }
         }
         self.marcar_cambio();
+    }
+
+    /// `onCatalogSave`: guarda la obra editada sin id, estado ni fechas.
+    pub fn guardar_edicion_coleccion(&mut self, clave: &str, obra: &ElementoBiblioteca) {
+        let mut campos = match serde_json::to_value(obra) {
+            Ok(Value::Object(m)) => m,
+            _ => Map::new(),
+        };
+        for quitar in ["id", "status", "completedDate", "yearGroup", "createdAt", "updatedAt"] {
+            campos.remove(quitar);
+        }
+        self.poner_edicion_coleccion(clave, Some(campos));
+    }
+
+    /// Portada elegida a mano: `None` si no hay; si la hay, la clave de su
+    /// obra (o `None` si es una imagen propia).
+    pub fn portada_elegida(&self, c: &Coleccion) -> Option<Option<String>> {
+        let seleccion = self.edicion_coleccion(&clave_portada(c))?;
+        Some(seleccion.get("workKey").and_then(Value::as_str).map(str::to_owned))
+    }
+
+    pub fn poner_portada_coleccion(&mut self, c: &Coleccion, elegida: PortadaElegida) {
+        let valor = |clave: &str, v: String| Some(Map::from_iter([(clave.to_owned(), Value::String(v))]));
+        let campos = match elegida {
+            PortadaElegida::Obra(k) => valor("workKey", k),
+            PortadaElegida::Imagen(r) => valor("coverUrl", r),
+            PortadaElegida::Primeras => None,
+        };
+        self.poner_edicion_coleccion(&clave_portada(c), campos);
     }
 }
