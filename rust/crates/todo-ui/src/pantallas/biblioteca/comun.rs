@@ -51,7 +51,8 @@ pub fn color_borde(estado: EstadoBiblioteca) -> Option<Rgba> {
 /// Ruta local de la portada (las de la app son rutas absolutas de Windows).
 fn ruta(portada: Option<&str>) -> Option<PathBuf> {
     let valor = portada?.trim();
-    (!valor.is_empty()).then(|| PathBuf::from(valor)).filter(|r| r.is_file())
+    let ruta = if valor.starts_with("assets/") { todo_almacen::rutas::recurso(valor) } else { PathBuf::from(valor) };
+    (!valor.is_empty()).then_some(ruta).filter(|r| r.is_file())
 }
 
 /// Portada a todo el hueco (`BoxFit.cover`) o el icono del tipo si falta.

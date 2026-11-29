@@ -4,6 +4,7 @@ pub mod alta;
 pub mod anual;
 pub mod cambios;
 pub mod citas;
+pub mod colecciones;
 pub mod consulta;
 pub mod editor;
 pub mod estadisticas;

@@ -64,3 +64,9 @@ fn documentos() -> PathBuf {
     let perfil = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).unwrap_or_default();
     PathBuf::from(perfil).join("Documents")
 }
+
+/// Archivo de `assets/` del repositorio (catálogo y portadas de
+/// Colecciones), como los `rootBundle` de Flutter.
+pub fn recurso(relativa: &str) -> PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join("..").join(relativa.trim_start_matches('/'))
+}

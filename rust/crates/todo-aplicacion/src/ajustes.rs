@@ -82,7 +82,7 @@ fn objeto(valor: &mut Value) -> &mut Map<String, Value> {
 impl Espacio {
     // --- Visibilidad --------------------------------------------------
 
-    fn visibilidad_mut(&mut self) -> &mut Map<String, Value> {
+    pub(crate) fn visibilidad_mut(&mut self) -> &mut Map<String, Value> {
         if !self.estado.visibilidad.is_object() {
             self.estado.visibilidad = json!({"hiddenSections": [], "hiddenTabs": {}, "hiddenCollectionWorks": []});
         }

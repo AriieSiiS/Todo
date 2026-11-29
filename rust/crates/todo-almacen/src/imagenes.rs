@@ -104,3 +104,12 @@ pub fn guardar_portada(bytes: &[u8]) -> Result<std::path::PathBuf, String> {
     escribir(&ruta, bytes).map_err(|e| e.to_string())?;
     Ok(ruta)
 }
+
+/// `_portadaDeTomo`: copia una portada con ese nombre solo si aún no está.
+pub fn guardar_portada_con_nombre(bytes: &[u8], nombre: &str) -> Result<std::path::PathBuf, String> {
+    let ruta = carpeta_rust("library_covers").join(nombre);
+    if !ruta.exists() {
+        escribir(&ruta, bytes).map_err(|e| e.to_string())?;
+    }
+    Ok(ruta)
+}
