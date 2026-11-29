@@ -20,6 +20,7 @@ pub mod globo;
 pub mod icono;
 pub mod iconos;
 pub mod iconos_mdi;
+pub mod imagen;
 pub mod interruptor;
 pub mod lista;
 pub mod marco;

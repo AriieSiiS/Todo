@@ -3,9 +3,10 @@
 //! de 1 a 6 y arrastre; clic fuera cierra. Las fotos propias se pueden
 //! titular y borrar; las de montaje llevan su texto a la derecha.
 
-use gpui_kit::{anchored, deferred, div, img, point, prelude::*, px, relative, AnyElement, ClickEvent, Context, Div, KeyDownEvent, MouseButton, Window};
+use gpui_kit::{anchored, deferred, div, point, prelude::*, px, relative, AnyElement, ClickEvent, Context, Div, KeyDownEvent, MouseButton, Window};
 use todo_dominio::miniaturas::CajaMiniaturas;
 use todo_ui_kit::icono::Icono;
+use todo_ui_kit::imagen::nitida;
 use todo_ui_kit::tema::{argb, con_alfa};
 use todo_ui_kit::texto::Texto;
 use todo_ui_kit::visor::Visor;
@@ -202,7 +203,7 @@ fn imagen_ajustada(relativa: &str, (ancho, alto): (f32, f32), zoom: &Visor, cx: 
         .top(relative(y / alto))
         .w(relative(iw / ancho))
         .h(relative(ih / alto))
-        .child(img(ruta).size_full())
+        .child(nitida(ruta))
         .on_click(cx.listener(move |_, ev: &ClickEvent, window, cx| {
             cx.stop_propagation();
             zoom.alternar(AUMENTO, ev.position());

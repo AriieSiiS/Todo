@@ -115,12 +115,36 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
       que piden 38 de alto miden 30 y el `IconButton` de 34 mide 26.
 - [x] Esc cierra el diálogo o menú de encima en todas las pantallas (antes
       solo salía de pantalla completa), como en Flutter.
+- [x] Notas: lista y cuadrícula ordenables (fijadas aparte), ficha con
+      editor de bloques que guarda al dejar de escribir, «Nueva nota» con
+      plantillas, emoji, categorías e imágenes, archivadas y nota rápida desde
+      Hoy (también con Ctrl+Mayús+N).
+- [x] Biblioteca: portadas, columnas y panel de un tipo con sus filtros;
+      panel lateral (Recientes, Años y Totales); menú del clic derecho,
+      borrar, progreso y valoración al completar; editor de obras y de
+      propósitos; ficha con Información, Citas, Estadísticas y Logros; lista
+      entera de un tipo; citas de la cabecera y «Tu año de lectura» (todas
+      sus pestañas y vistas).
+- [x] Colecciones: secciones plegables con sus tarjetas y búsqueda; la saga
+      abierta (Ver, «Añadir todas»/seleccionar con confirmación, quitadas,
+      apartados plegables); portadas con quitar/añadir; ficha de la obra del
+      catálogo (estado, «Avisarme ese día», Anterior/Siguiente con flechas);
+      menús del clic derecho; portada de la tarjeta (obra, pegar o archivo);
+      borrar colección; editor de obras del catálogo. Las chapas de saga y
+      universo abren su colección.
+      Diferencias: las tarjetas no crecen al pasar el ratón y la saga sin
+      imagen de fondo no usa la portada desenfocada (GPUI no escala ni
+      desenfoca); «Ver» usa marcas en vez de casillas; al abrir una saga desde
+      una chapa se cierra la ficha (Flutter la dejaba debajo); aún no se
+      reordenan portadas ni apartados arrastrando.
+      Otras de Biblioteca: el globo de ayuda sale sin retraso, el texto de
+      las citas no se selecciona con el ratón y los degradados de las
+      gráficas van relativos al trazo.
 
 ## Pendiente
 
-- Hoy: Ctrl+Mayús+N (nota rápida) con el editor de notas.
-- Editor de notas («Escribir nota», el botón de abrir y «Editar nota» del
-  menú): se hace con la pantalla Notas; mientras tanto «Editar nota» abre Notas.
 - Categorías: comprobar la disposición estrecha (ventana < 1260 px).
 - Calendario: repetir las capturas de agenda, evento y bloque.
-- Resto de pantallas: Notas y Biblioteca.
+- Colecciones: reordenar portadas y apartados arrastrando (con
+  `componentes/rejilla.rs`).
+- Notas: separación de los títulos de bloque (falta la captura de Flutter).

@@ -4,6 +4,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use todo_ui_kit::imagen::nitida;
 
 use gpui_kit::{div, linear_color_stop, linear_gradient, prelude::*, px, relative, AnyElement, Context, Div, ObjectFit, SharedString, Window};
 use todo_aplicacion::biblioteca::colecciones::{self as col, clave_grupo, clave_obra, es_tomo, estado_obra, obra_en_biblioteca, Catalogo, Coleccion};
@@ -151,8 +152,7 @@ fn fondo(c: &Coleccion, tema: &Tema) -> Option<Div> {
     let ruta = todo_almacen::rutas::recurso(c.fondo.as_deref()?);
     let base = tema.m3_dialogo;
     let opacidad = if tema.oscuro { 0.42 } else { 0.5 };
-    let imagen =
-        div().absolute().top_0().right_0().h_full().w(relative(0.72)).opacity(opacidad).child(gpui_kit::img(ruta).size_full().object_fit(ObjectFit::Cover));
+    let imagen = div().absolute().top_0().right_0().h_full().w(relative(0.72)).opacity(opacidad).child(nitida(ruta).object_fit(ObjectFit::Cover));
     let (medio, final_) = if tema.oscuro { (0.55, 0.25) } else { (0.5, 0.3) };
     let tramo = |a: f32, b: f32, ancho: f32| {
         div().h_full().w(relative(ancho)).bg(linear_gradient(90.0, linear_color_stop(con_alfa(base, a), 0.0), linear_color_stop(con_alfa(base, b), 1.0)))

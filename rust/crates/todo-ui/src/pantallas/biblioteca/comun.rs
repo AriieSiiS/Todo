@@ -2,8 +2,9 @@
 //! miniatura (`_libraryIcon`, `_libraryColor`, `_LibraryCoverImage`).
 
 use std::path::PathBuf;
+use todo_ui_kit::imagen::nitida;
 
-use gpui_kit::{div, img, prelude::*, px, AnyElement, Context, Div, MouseButton, MouseDownEvent, ObjectFit, Rgba};
+use gpui_kit::{div, prelude::*, px, AnyElement, Context, Corners, Div, MouseButton, MouseDownEvent, ObjectFit, Pixels, Rgba};
 use todo_dominio::biblioteca::ElementoBiblioteca;
 use todo_dominio::enumerados::{EstadoBiblioteca, TipoBiblioteca};
 use todo_ui_kit::icono::Icono;
@@ -55,16 +56,22 @@ fn ruta(portada: Option<&str>) -> Option<PathBuf> {
     (!valor.is_empty()).then_some(ruta).filter(|r| r.is_file())
 }
 
-/// Portada a todo el hueco (`BoxFit.cover`) o el icono del tipo si falta.
-pub fn portada(e: &ElementoBiblioteca, tam_icono: f32) -> AnyElement {
-    portada_de(e.portada.as_deref(), e.tipo, tam_icono)
+/// Portada a todo el hueco (`BoxFit.cover`) o el icono del tipo si falta,
+/// con las esquinas del hueco que la recorta (`ClipRRect`).
+pub fn portada(e: &ElementoBiblioteca, tam_icono: f32, radio: f32) -> AnyElement {
+    portada_de(e.portada.as_deref(), e.tipo, tam_icono, radio)
 }
 
 /// Portada de una ruta cualquiera (el editor, antes de guardar).
-pub fn portada_de(fuente: Option<&str>, tipo: TipoBiblioteca, tam_icono: f32) -> AnyElement {
+pub fn portada_de(fuente: Option<&str>, tipo: TipoBiblioteca, tam_icono: f32, radio: f32) -> AnyElement {
+    portada_esquinas(fuente, tipo, tam_icono, Corners::all(px(radio)))
+}
+
+/// Como `portada_de`, con un radio para cada esquina (los mosaicos).
+pub fn portada_esquinas(fuente: Option<&str>, tipo: TipoBiblioteca, tam_icono: f32, esquinas: Corners<Pixels>) -> AnyElement {
     let reserva = move |tipo| div().size_full().flex().items_center().justify_center().child(Icono::new(icono(tipo), color(tipo)).tam(tam_icono));
     match ruta(fuente) {
-        Some(r) => img(r).size_full().object_fit(ObjectFit::Cover).with_fallback(move || reserva(tipo).into_any_element()).into_any_element(),
+        Some(r) => nitida(r).object_fit(ObjectFit::Cover).esquinas(esquinas).with_fallback(move || reserva(tipo).into_any_element()).into_any_element(),
         None => reserva(tipo).into_any_element(),
     }
 }
@@ -72,7 +79,7 @@ pub fn portada_de(fuente: Option<&str>, tipo: TipoBiblioteca, tam_icono: f32) ->
 /// Miniatura cuadrada (`_LibraryThumbnail`): 34 con radio 10 o 52 con 12.
 pub fn miniatura(e: &ElementoBiblioteca, pequena: bool) -> impl IntoElement {
     let (lado, radio, icono) = if pequena { (34.0, 10.0, 18.0) } else { (52.0, 12.0, 24.0) };
-    div().size(px(lado)).flex_none().rounded(px(radio)).overflow_hidden().bg(con_alfa(color(e.tipo), 0.14)).child(portada(e, icono))
+    div().size(px(lado)).flex_none().rounded(px(radio)).overflow_hidden().bg(con_alfa(color(e.tipo), 0.14)).child(portada(e, icono, radio))
 }
 
 /// Chapa compacta de colección (`_LibraryCollectionChip`): sobre una portada,

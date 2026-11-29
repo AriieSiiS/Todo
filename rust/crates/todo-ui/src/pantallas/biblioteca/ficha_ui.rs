@@ -244,7 +244,7 @@ fn portada(e: &ElementoBiblioteca, tema: &Tema) -> Div {
             .right(px(12.0))
             .child(circulo.child(div().absolute().inset_0().rounded_full().border_1().border_color(con_alfa(argb(0xFFFF_FFFF), 0.18))).child(texto))
     });
-    let dentro = div().absolute().inset_0().rounded(px(10.0)).overflow_hidden().child(comun::portada(e, 34.0));
+    let dentro = div().absolute().inset_0().rounded(px(10.0)).overflow_hidden().child(comun::portada(e, 34.0, 10.0));
     div()
         .relative()
         .w(px(244.0))

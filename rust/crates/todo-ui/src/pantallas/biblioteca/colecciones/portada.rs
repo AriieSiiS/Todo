@@ -91,7 +91,7 @@ fn rejilla(p: &PantallaBiblioteca, c: &'static Coleccion, tema: &Tema, cx: &Cont
             .overflow_hidden()
             .cursor_pointer()
             .tooltip(globo::de(obra.titulo.clone()))
-            .child(comun::portada_de(obra.portada.as_deref(), obra.tipo, 44.0))
+            .child(comun::portada_de(obra.portada.as_deref(), obra.tipo, 44.0, 8.0 - grosor))
             .on_click(cx.listener(move |p, _, _, cx| p.usar_portada(PortadaElegida::Obra(clave.clone()), cx)))
     };
     let filas = candidatas.chunks(columnas).map(|fila| div().flex().gap(px(10.0)).children(fila.iter().map(celda)));

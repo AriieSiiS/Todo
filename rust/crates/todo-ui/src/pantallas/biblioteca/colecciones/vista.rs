@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use gpui_kit::{div, prelude::*, px, relative, AnyElement, Context, Div, MouseButton, MouseDownEvent, SharedString, Window};
+use gpui_kit::{div, prelude::*, px, relative, AnyElement, Context, Corners, Div, MouseButton, MouseDownEvent, SharedString, Window};
 use todo_aplicacion::biblioteca::colecciones::{clave_obra, clave_seccion, es_tomo, estado_obra, unidad, Catalogo, Coleccion};
 use todo_aplicacion::biblioteca::textos;
 use todo_aplicacion::busqueda::normalizar;
@@ -21,6 +21,8 @@ use super::catalogo;
 
 /// Verde del progreso y del borde al pasar el ratón.
 pub const VERDE: u32 = 0xFF5F_7F49;
+/// Radio de la portada de la tarjeta.
+const RADIO: f32 = 12.0;
 
 /// Lo que comparten las tarjetas.
 struct Contexto<'a> {
@@ -133,15 +135,26 @@ fn mosaico(x: &Contexto, c: &Coleccion, visibles: &[(usize, ElementoBiblioteca)]
     let fuente = if orden.is_empty() { c.obras() } else { orden };
     let portadas: Vec<ElementoBiblioteca> = fuente.iter().take(4).map(|&i| x.cat.editada(x.e, c, i, &x.portadas)).collect();
     let Some(primera) = portadas.first() else { return div().into_any_element() };
-    let imagen = |o: &ElementoBiblioteca| div().flex_1().min_w_0().h_full().overflow_hidden().child(comun::portada_de(o.portada.as_deref(), o.tipo, 34.0));
     if let Some(propia) = x.cat.portada_coleccion(x.e, c) {
-        return comun::portada_de(Some(&propia), primera.tipo, 34.0);
+        return comun::portada_de(Some(&propia), primera.tipo, 34.0, RADIO);
     }
     if portadas.len() < 4 {
-        return comun::portada_de(primera.portada.as_deref(), primera.tipo, 34.0);
+        return comun::portada_de(primera.portada.as_deref(), primera.tipo, 34.0, RADIO);
     }
-    let fila = |a: &ElementoBiblioteca, b: &ElementoBiblioteca| div().flex_1().min_h_0().w_full().flex().child(imagen(a)).child(imagen(b));
-    div().size_full().flex().flex_col().child(fila(&portadas[0], &portadas[1])).child(fila(&portadas[2], &portadas[3])).into_any_element()
+    // Cada cuarto redondea solo su esquina de fuera.
+    let cuarto = |o: &ElementoBiblioteca, n: usize| {
+        let r = px(RADIO);
+        let mut esquinas = Corners::default();
+        match n {
+            0 => esquinas.top_left = r,
+            1 => esquinas.top_right = r,
+            2 => esquinas.bottom_left = r,
+            _ => esquinas.bottom_right = r,
+        }
+        div().flex_1().min_w_0().h_full().child(comun::portada_esquinas(o.portada.as_deref(), o.tipo, 34.0, esquinas))
+    };
+    let fila = |n: usize| div().flex_1().min_h_0().w_full().flex().child(cuarto(&portadas[n], n)).child(cuarto(&portadas[n + 1], n + 1));
+    div().size_full().flex().flex_col().child(fila(0)).child(fila(2)).into_any_element()
 }
 
 /// `_ColeccionTarjeta`: mosaico, nombre, cuántas hay y el progreso.

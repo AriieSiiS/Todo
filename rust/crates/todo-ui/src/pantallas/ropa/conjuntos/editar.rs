@@ -1,9 +1,7 @@
 //! «Editar conjunto» (`_showEditOutfit`): nombre, ocasión, etiquetas, la
 //! tira de prendas elegidas y la rejilla para añadir más.
 
-use gpui_kit::{
-    div, img, prelude::*, px, AnyElement, App, AppContext, Context, Div, Entity, EventEmitter, ObjectFit, StyledImage, UniformListScrollHandle, Window,
-};
+use gpui_kit::{div, prelude::*, px, AnyElement, App, AppContext, Context, Div, Entity, EventEmitter, ObjectFit, UniformListScrollHandle, Window};
 use todo_almacen::ropa_imagenes;
 use todo_almacen::rutas::imagen_ropa;
 use todo_aplicacion::ropa_cambios::separar_etiquetas;
@@ -11,6 +9,7 @@ use todo_dominio::ropa::Prenda;
 use todo_ui_kit::campo::{Campo, Estilo, EventoCampo};
 use todo_ui_kit::dialogo::Dialogo;
 use todo_ui_kit::icono::Icono;
+use todo_ui_kit::imagen::nitida;
 use todo_ui_kit::menu::Medida;
 use todo_ui_kit::superficie::borde_de_color;
 use todo_ui_kit::tema::argb;
@@ -225,7 +224,7 @@ fn tira(e: &EditarConjunto, tema: &Tema, cx: &Context<EditarConjunto>) -> AnyEle
 /// `_OutfitPickerImage`: 48 × 58.
 fn miniatura(p: &Prenda, tema: &Tema) -> Div {
     let contenido = match imagen_ropa(p.ruta_miniatura()) {
-        Some(ruta) => en_hueco(img(ruta).object_fit(ObjectFit::Contain)).into_any_element(),
+        Some(ruta) => en_hueco(nitida(ruta).object_fit(ObjectFit::Contain).into_element()).into_any_element(),
         None => div().size_full().flex().items_center().justify_center().child(Icono::new(i::CHECKROOM_OUTLINED, tema.m3_icono)).into_any_element(),
     };
     div().w(px(48.0)).h(px(58.0)).flex_none().child(contenido)

@@ -127,7 +127,7 @@ impl Tarjeta<'_> {
             .cursor_pointer()
             .shadow(sombras(e.estado, platino, false))
             .hover(|s| s.shadow(sombras(e.estado, platino, true)))
-            .child(div().absolute().inset_0().rounded(px(7.0)).overflow_hidden().child(comun::portada(e, 44.0)))
+            .child(div().absolute().inset_0().rounded(px(7.0)).overflow_hidden().child(comun::portada(e, 44.0, 7.0)))
             .child(velo())
             .children(chapas_derecha(e, platino))
             .child(rotulo(e, self.chapas.as_ref(), franja.is_some(), cx))

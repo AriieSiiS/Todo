@@ -1,9 +1,10 @@
 //! Imágenes de Hogar: la ruta en disco y el dibujo con su reserva
 //! (`_MissingHouseholdImage`).
 
-use gpui_kit::{div, img, prelude::*, px, AnyElement, Div, ObjectFit, StyledImage};
+use gpui_kit::{div, prelude::*, px, AnyElement, Div, ObjectFit};
 use todo_almacen::rutas::archivo_de;
 use todo_ui_kit::icono::Icono;
+use todo_ui_kit::imagen::nitida;
 use todo_ui_kit::texto::Texto;
 use todo_ui_kit::{iconos as i, Tema};
 
@@ -17,7 +18,7 @@ pub fn contenida(relativa: &str, tema: &Tema) -> AnyElement {
         return pendiente(tema).into_any_element();
     };
     let reserva = *tema;
-    en_hueco(img(ruta).object_fit(ObjectFit::Contain).with_fallback(move || pendiente(&reserva).into_any_element())).into_any_element()
+    en_hueco(nitida(ruta).object_fit(ObjectFit::Contain).with_fallback(move || pendiente(&reserva).into_any_element()).into_element()).into_any_element()
 }
 
 /// Si la imagen está en disco.

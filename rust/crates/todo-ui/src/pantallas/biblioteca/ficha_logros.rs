@@ -3,9 +3,10 @@
 
 use std::collections::HashSet;
 use std::rc::Rc;
+use todo_ui_kit::imagen::nitida;
 
 use gpui_kit::{
-    div, img, prelude::*, px, AnyElement, App, AppContext, Context, Div, Entity, MouseButton, MouseDownEvent, ObjectFit, SharedString, WeakEntity, Window,
+    div, prelude::*, px, AnyElement, App, AppContext, Context, Div, Entity, MouseButton, MouseDownEvent, ObjectFit, SharedString, WeakEntity, Window,
 };
 use todo_almacen::steam::{self, Logro, Logros};
 use todo_ui_kit::campo::{Campo, Estilo, EventoCampo};
@@ -241,7 +242,7 @@ fn icono_logro(l: &Logro, hecho: bool, tema: &Tema) -> Div {
         }
     };
     let imagen: AnyElement = match &l.icono {
-        Some(r) => img(r.clone()).size_full().object_fit(ObjectFit::Cover).with_fallback(move || reserva().into_any_element()).into_any_element(),
+        Some(r) => nitida(r.clone()).object_fit(ObjectFit::Cover).with_fallback(move || reserva().into_any_element()).into_any_element(),
         None => div()
             .size_full()
             .bg(tema.m3_contenedor_maximo)

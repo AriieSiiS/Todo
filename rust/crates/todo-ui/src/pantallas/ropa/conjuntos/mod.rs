@@ -8,14 +8,13 @@ pub(super) mod editar;
 pub(super) mod nuevo;
 pub(super) mod ver;
 
-use gpui_kit::{
-    div, img, linear_color_stop, linear_gradient, prelude::*, px, AnyElement, Context, Div, ObjectFit, SharedString, Stateful, StyledImage, Window,
-};
+use gpui_kit::{div, linear_color_stop, linear_gradient, prelude::*, px, AnyElement, Context, Div, ObjectFit, SharedString, Stateful, Window};
 use todo_almacen::rutas::imagen_ropa;
 use todo_aplicacion::ropa::{es_corta, rol_visual, Rol};
 use todo_aplicacion::Espacio;
 use todo_dominio::ropa::{Conjunto, Prenda};
 use todo_ui_kit::icono::Icono;
+use todo_ui_kit::imagen::nitida;
 use todo_ui_kit::superficie::borde_de_color;
 use todo_ui_kit::tema::{argb, con_alfa};
 use todo_ui_kit::texto::Texto;
@@ -137,7 +136,7 @@ pub(super) fn dibujo(espacio: &Espacio, c: &Conjunto, tam: (f32, f32), tema: &Te
     match imagen_ropa(&c.render) {
         Some(ruta) => {
             let tema = *tema;
-            en_hueco(img(ruta).object_fit(ObjectFit::Cover).with_fallback(move || composicion(&prendas, tam, &tema))).into_any_element()
+            en_hueco(nitida(ruta).object_fit(ObjectFit::Cover).with_fallback(move || composicion(&prendas, tam, &tema)).into_element()).into_any_element()
         }
         None => composicion(&prendas, tam, tema),
     }
@@ -172,7 +171,7 @@ fn franja(prendas: &[&Prenda], (ancho, alto): (f32, f32), factor: f32, tema: &Te
     let ancho_columna = ancho / n as f32;
     let columnas = prendas.iter().take(3).map(|p| {
         let contenido = match imagen_ropa(p.ruta_miniatura()) {
-            Some(ruta) => en_hueco(img(ruta).object_fit(ObjectFit::Contain)).into_any_element(),
+            Some(ruta) => en_hueco(nitida(ruta).object_fit(ObjectFit::Contain).into_element()).into_any_element(),
             None => {
                 div().size_full().flex().items_center().justify_center().child(Icono::new(i::CHECKROOM_OUTLINED, tema.m3_icono).tam(42.0)).into_any_element()
             }

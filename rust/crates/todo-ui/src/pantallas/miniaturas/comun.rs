@@ -6,6 +6,7 @@ use gpui_kit::{canvas, div, img, point, prelude::*, px, AnyElement, Bounds, BoxS
 use todo_almacen::rutas::archivo_de;
 use todo_dominio::miniaturas::{CajaMiniaturas, EstadoMiniatura};
 use todo_ui_kit::icono::Icono;
+use todo_ui_kit::imagen::nitida;
 use todo_ui_kit::progreso::arco;
 use todo_ui_kit::tema::{argb, con_alfa, hsla};
 use todo_ui_kit::texto::Texto;
@@ -254,8 +255,8 @@ pub fn imagen(relativa: &str, ajuste: ObjectFit) -> AnyElement {
     let Some(ruta) = (!relativa.is_empty()).then(|| archivo_de(SECCION, relativa)).flatten() else {
         return hueco_imagen().into_any_element();
     };
-    let dibujo = img(ruta).object_fit(ajuste).with_fallback(|| hueco_imagen().into_any_element());
-    div().relative().size_full().child(dibujo.absolute().top_0().left_0().size_full()).into_any_element()
+    let dibujo = nitida(ruta).object_fit(ajuste).with_fallback(|| hueco_imagen().into_any_element()).into_element();
+    div().relative().size_full().child(dibujo.absolute().top_0().left_0()).into_any_element()
 }
 
 thread_local! {

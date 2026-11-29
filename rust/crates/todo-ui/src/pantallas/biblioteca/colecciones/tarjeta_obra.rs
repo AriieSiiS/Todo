@@ -109,7 +109,7 @@ pub fn tarjeta(x: &Contexto, obra: &ElementoBiblioteca, (ancho, alto): (f32, f32
         .cursor_pointer()
         .shadow(vec![sombra(0.18, (8.0, 16.0))])
         .hover(|s| s.shadow(vec![sombra(0.26, (11.0, 22.0))]))
-        .child(div().absolute().inset_0().rounded(px(7.0)).overflow_hidden().child(comun::portada_de(obra.portada.as_deref(), obra.tipo, 44.0)))
+        .child(div().absolute().inset_0().rounded(px(7.0)).overflow_hidden().child(comun::portada_de(obra.portada.as_deref(), obra.tipo, 44.0, 7.0)))
         .child(portadas::velo())
         .child(rotulo(obra, fecha(obra, estado, ficha), franja.is_some()))
         .children(franja.map(portadas::barra_progreso));

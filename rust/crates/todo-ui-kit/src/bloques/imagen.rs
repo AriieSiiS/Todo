@@ -23,7 +23,7 @@ pub(super) fn bloque(fuente: &str, tema: &Tema) -> AnyElement {
     } else if let Some(imagen) = de_base64(fuente) {
         Some(img(imagen).size_full().object_fit(AJUSTE).into_any_element())
     } else {
-        Some(img(PathBuf::from(fuente)).size_full().object_fit(AJUSTE).into_any_element())
+        Some(crate::imagen::nitida(PathBuf::from(fuente)).object_fit(AJUSTE).into_any_element())
     };
     match dibujo {
         Some(d) => div().w_full().h(px(320.0)).flex().justify_center().child(div().size_full().child(d)).into_any_element(),

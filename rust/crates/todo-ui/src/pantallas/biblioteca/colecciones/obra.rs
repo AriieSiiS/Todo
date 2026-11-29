@@ -106,7 +106,7 @@ fn cabecera(obra: &ElementoBiblioteca, tema: &Tema, cx: &Context<PantallaBibliot
 fn cuerpo(obra: &ElementoBiblioteca, e: &Espacio, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> AnyElement {
     let enlazada = (!es_tomo(obra)).then(|| obra_en_biblioteca(e, obra)).flatten();
     let fuente = enlazada.and_then(|f| f.portada.as_deref()).or(obra.portada.as_deref());
-    let portada = div().w(px(244.0)).h(px(366.0)).flex_none().rounded(px(10.0)).overflow_hidden().child(comun::portada_de(fuente, obra.tipo, 34.0));
+    let portada = div().w(px(244.0)).h(px(366.0)).flex_none().rounded(px(10.0)).overflow_hidden().child(comun::portada_de(fuente, obra.tipo, 34.0, 10.0));
     let mut columna = div().flex_1().min_w_0().flex().flex_col();
     for (etiqueta, valor) in ficha::campos(obra, None).into_iter().filter(|(c, _)| *c != "Progreso" && *c != "Capítulos") {
         let valor = if etiqueta == "Estado" { selector_estado(obra, estado_obra(e, obra), cx).into_any_element() } else { texto(valor, tema) };

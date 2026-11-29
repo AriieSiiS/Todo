@@ -2,8 +2,9 @@
 //! y, a la derecha, sus prendas, «Registrar uso hoy», el render y borrar.
 
 use std::rc::Rc;
+use todo_ui_kit::imagen::nitida;
 
-use gpui_kit::{div, img, prelude::*, px, AnyElement, Context, Div, ObjectFit, StyledImage, Window};
+use gpui_kit::{div, prelude::*, px, AnyElement, Context, Div, ObjectFit, Window};
 use todo_almacen::rutas::imagen_ropa;
 use todo_dominio::ropa::{Conjunto, Prenda};
 use todo_ui_kit::icono::Icono;
@@ -64,7 +65,7 @@ fn lado(c: &Conjunto, prendas: &[&Prenda], tema: &Tema, cx: &Context<PantallaRop
 /// `_OutfitItemRow`: miniatura de 58, nombre y categoría.
 fn fila(p: &Prenda, tema: &Tema) -> Div {
     let foto = match imagen_ropa(p.ruta_miniatura()) {
-        Some(ruta) => en_hueco(img(ruta).object_fit(ObjectFit::Contain)).into_any_element(),
+        Some(ruta) => en_hueco(nitida(ruta).object_fit(ObjectFit::Contain).into_element()).into_any_element(),
         None => div().size_full().flex().items_center().justify_center().child(Icono::new(i::CHECKROOM_OUTLINED, tema.m3_icono)).into_any_element(),
     };
     let textos = div()

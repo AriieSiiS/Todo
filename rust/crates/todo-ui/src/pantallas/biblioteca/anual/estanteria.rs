@@ -67,7 +67,7 @@ fn terminados(datos: &Anual, ancho: f32, tema: &Tema, cx: &Context<PantallaBibli
     let lado = (ancho - 10.0 * (columnas as f32 - 1.0)) / columnas as f32;
     let portada = |e: &&ElementoBiblioteca| {
         let fecha = e.completado.as_ref().map(|f| est::fecha(f.dia())).unwrap_or_default();
-        let imagen = comun::portada_de(e.portada.as_deref(), TipoBiblioteca::Libro, 24.0);
+        let imagen = comun::portada_de(e.portada.as_deref(), TipoBiblioteca::Libro, 24.0, 6.0);
         let caja = div().w(px(lado)).h(px(lado * 1.5)).rounded(px(6.0)).overflow_hidden().bg(con_alfa(tema.m3_primario, 0.10)).child(imagen);
         enlace(&e.id, format!("terminado-{}", e.id), format!("{} · {fecha}", e.titulo), cx).child(caja)
     };
@@ -118,6 +118,7 @@ fn fila_ritmo(r: &RitmoLibro, primero: f64, tema: &Tema, cx: &Context<PantallaBi
         r.portada.as_deref(),
         TipoBiblioteca::Libro,
         20.0,
+        5.0,
     ));
     let paginas = format!("{} {}", anual::numero(r.paginas), if r.paginas == 1 { "página" } else { "páginas" });
     let mapa = if r.con_mapa == r.total { String::new() } else { format!(" · {} con mapa de páginas", est::duracion(r.con_mapa)) };

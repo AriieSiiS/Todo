@@ -136,7 +136,7 @@ fn portada(e: &EditorObra, tema: &Tema, cx: &Context<EditorObra>) -> Div {
     let vista = if e.d.portada.trim().is_empty() {
         vacia(e.d.tipo, tema).into_any_element()
     } else {
-        div().size_full().rounded(px(8.0)).overflow_hidden().child(comun::portada_de(Some(&e.d.portada), e.d.tipo, 34.0)).into_any_element()
+        div().size_full().rounded(px(8.0)).overflow_hidden().child(comun::portada_de(Some(&e.d.portada), e.d.tipo, 34.0, 8.0)).into_any_element()
     };
     let zona: Stateful<Div> = div()
         .id("portada-editor-biblioteca")

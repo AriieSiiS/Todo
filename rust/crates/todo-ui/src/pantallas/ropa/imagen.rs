@@ -1,9 +1,10 @@
 //! Imágenes de Ropa: la ruta en disco, el dibujo con su reserva y las
 //! imágenes nuevas (elegidas o pegadas).
 
-use gpui_kit::{div, img, prelude::*, px, AnyElement, Div, Img, ObjectFit, StyledImage};
+use gpui_kit::{div, prelude::*, px, AnyElement, Div, ObjectFit};
 use todo_almacen::rutas::imagen_ropa;
 use todo_ui_kit::icono::Icono;
+use todo_ui_kit::imagen::nitida;
 use todo_ui_kit::texto::Texto;
 use todo_ui_kit::Tema;
 
@@ -13,13 +14,13 @@ pub fn contenida(relativa: &str, tema: &Tema) -> AnyElement {
         return no_disponible(tema).into_any_element();
     };
     let reserva = *tema;
-    en_hueco(img(ruta).object_fit(ObjectFit::Contain).with_fallback(move || no_disponible(&reserva).into_any_element())).into_any_element()
+    en_hueco(nitida(ruta).object_fit(ObjectFit::Contain).with_fallback(move || no_disponible(&reserva).into_any_element()).into_element()).into_any_element()
 }
 
 /// Una `img` con `size_full` en un hueco cuyo alto sale del flex se mide con
 /// su proporción y se sale del hueco; colocada en absoluto ocupa justo el
 /// hueco y `object_fit` funciona como en Flutter.
-pub fn en_hueco(imagen: Img) -> Div {
+pub fn en_hueco<E: Styled + IntoElement>(imagen: E) -> Div {
     div().relative().size_full().child(imagen.absolute().top_0().left_0().size_full())
 }
 
