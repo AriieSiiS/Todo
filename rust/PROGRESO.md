@@ -17,8 +17,10 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
   todo-app` (`target\release\todo-rust.exe`). La de desarrollo es bastante
   más lenta.
 - Imágenes (`todo-ui-kit/src/imagen.rs`): se reducen en la CPU al tamaño del
-  hueco, redondeado, y se reutilizan mientras valgan; la copia reducida se
-  guarda en `%LOCALAPPDATA%\todo-rust\miniaturas` (se puede borrar).
+  hueco, redondeado, y se reutilizan mientras valgan. De cada imagen grande
+  se guarda una copia mediana (480×720 como mucho) en
+  `%LOCALAPPDATA%\todo-rust\miniaturas` (se puede borrar); al arrancar se
+  preparan en segundo plano las de las portadas.
 - Iconos: `rust/tooling/generar_iconos.py` genera `todo-ui-kit/src/iconos.rs`
   a partir de los iconos de Flutter (fuente `MaterialIcons-Regular.otf`).
 

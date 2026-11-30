@@ -6,12 +6,13 @@
 //! en la CPU, con Lanczos y el alfa premultiplicado, al tamaño en píxeles
 //! del hueco (redondeado hacia arriba para no repetirlo a cada píxel), y la
 //! GPU la pinta casi 1:1. Mientras se prepara otro tamaño se sigue viendo el
-//! anterior, y un tamaño ya listo se reutiliza mientras valga.
+//! anterior, y un tamaño ya listo se reutiliza mientras valga. Las imágenes
+//! grandes se reducen desde una copia mediana guardada en disco (`disco`).
 
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::io::{self, Cursor};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -94,46 +95,82 @@ thread_local! {
     static ULTIMAS: RefCell<HashMap<(PathBuf, Encaje), Lista>> = RefCell::new(HashMap::new());
 }
 
-/// La imagen al tamaño pedido, de la copia en disco o del original; con los
-/// píxeles en BGRA, como los quiere GPUI.
+/// La imagen al tamaño pedido, con los píxeles en BGRA, como los quiere GPUI.
 fn reducir(p: &Pedido) -> io::Result<Lista> {
-    let copia = disco::copia(p);
-    let (mut datos, entera) = match copia.as_ref().and_then(disco::leer) {
-        Some(guardada) => guardada,
-        None => {
-            let (datos, entera) = reducir_original(p)?;
-            if let Some(copia) = &copia {
-                disco::guardar(copia, &datos, entera);
-            }
-            (datos, entera)
-        }
-    };
+    let (mut datos, entera) = reducir_original(p)?;
     for pixel in datos.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);
     }
     Ok(Lista { imagen: Arc::new(RenderImage::new(vec![Frame::new(datos)])), entera })
 }
 
-/// Lee el original (con su orientación EXIF, como GPUI) y lo reduce si hace
-/// falta; devuelve los píxeles en RGBA y si quedó entera.
+/// Lee el original (o su mediana, si basta) y lo reduce si hace falta;
+/// devuelve los píxeles en RGBA y si quedó entera.
 fn reducir_original(p: &Pedido) -> io::Result<(RgbaImage, bool)> {
-    let lector = ImageReader::new(Cursor::new(std::fs::read(&p.ruta)?)).with_guessed_format()?;
+    let origen = origen(p)?;
+    let destino = destino(p, (origen.width(), origen.height()));
+    let datos = match destino {
+        None => origen.into_rgba8(),
+        Some(tam) => redimensionar(&origen, tam)?,
+    };
+    Ok((datos, destino.is_none()))
+}
+
+/// La mediana, si basta para el pedido; si no, el original (y de paso se
+/// guarda su mediana, si es grande y aún no la tiene).
+fn origen(p: &Pedido) -> io::Result<DynamicImage> {
+    let mediana = disco::leer_mediana(&p.ruta).map(DynamicImage::ImageRgba8);
+    if let Some(m) = mediana.filter(|m| destino(p, (m.width(), m.height())).is_some()) {
+        return Ok(m);
+    }
+    let original = leer_original(&p.ruta)?;
+    guardar_mediana(&p.ruta, &original)?;
+    Ok(original)
+}
+
+/// El archivo con su orientación EXIF (como GPUI), en RGBA.
+fn leer_original(ruta: &Path) -> io::Result<DynamicImage> {
+    let lector = ImageReader::new(Cursor::new(std::fs::read(ruta)?)).with_guessed_format()?;
     let mut decodificador = lector.into_decoder().map_err(io::Error::other)?;
     let orientacion = decodificador.orientation().map_err(io::Error::other)?;
     let mut imagen = DynamicImage::from_decoder(decodificador).map_err(io::Error::other)?;
     imagen.apply_orientation(orientacion);
-    let origen = DynamicImage::ImageRgba8(imagen.into_rgba8());
-    let destino = destino(p, (origen.width(), origen.height()));
-    let datos = match destino {
-        None => origen.into_rgba8(),
-        Some((w, h)) => {
-            let mut reducida = DynamicImage::new_rgba8(w, h);
-            let opciones = ResizeOptions::new().resize_alg(ResizeAlg::Convolution(FilterType::Lanczos3));
-            Resizer::new().resize(&origen, &mut reducida, &opciones).map_err(io::Error::other)?;
-            reducida.into_rgba8()
+    Ok(DynamicImage::ImageRgba8(imagen.into_rgba8()))
+}
+
+fn redimensionar(origen: &DynamicImage, (ancho, alto): (u32, u32)) -> io::Result<RgbaImage> {
+    let mut reducida = DynamicImage::new_rgba8(ancho, alto);
+    let opciones = ResizeOptions::new().resize_alg(ResizeAlg::Convolution(FilterType::Lanczos3));
+    Resizer::new().resize(origen, &mut reducida, &opciones).map_err(io::Error::other)?;
+    Ok(reducida.into_rgba8())
+}
+
+/// Guarda la mediana de un original que no quepa en `MEDIANA` (si aún no
+/// la tiene).
+fn guardar_mediana(ruta: &Path, original: &DynamicImage) -> io::Result<()> {
+    let (ancho, alto) = (original.width(), original.height());
+    let escala = (disco::MEDIANA.0 as f32 / ancho as f32).min(disco::MEDIANA.1 as f32 / alto as f32);
+    if escala < 1.0 && !disco::hay_mediana(ruta) {
+        let tam = (((ancho as f32 * escala).round() as u32).max(1), ((alto as f32 * escala).round() as u32).max(1));
+        disco::guardar_mediana(ruta, &redimensionar(original, tam)?);
+    }
+    Ok(())
+}
+
+/// Prepara en un hilo aparte, de una en una, la mediana de cada imagen
+/// grande de estas carpetas que aún no la tenga, para que la primera vez
+/// que se vea no haya que leer el original.
+pub fn preparar_medianas(carpetas: Vec<PathBuf>) {
+    let preparar = move || {
+        let archivos = carpetas.iter().filter_map(|c| std::fs::read_dir(c).ok()).flatten().flatten().map(|e| e.path());
+        for ruta in archivos {
+            let grande = image::image_dimensions(&ruta).is_ok_and(|(w, h)| w.max(h) > disco::MEDIANA.0);
+            if grande && !disco::hay_mediana(&ruta) {
+                let _ = leer_original(&ruta).and_then(|original| guardar_mediana(&ruta, &original));
+            }
         }
     };
-    Ok((datos, destino.is_none()))
+    let _ = std::thread::Builder::new().name("medianas".into()).spawn(preparar);
 }
 
 /// Tamaño al que reducirla, o `None` si ya es tan pequeña como el hueco (la

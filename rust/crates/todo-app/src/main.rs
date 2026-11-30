@@ -9,6 +9,7 @@ mod arranque;
 mod fallos;
 
 use gpui_kit::{prelude::*, px, size, App, Bounds, TitlebarOptions, WindowBounds, WindowOptions};
+use todo_almacen::rutas;
 use todo_ui::datos::Datos;
 use todo_ui::Raiz;
 
@@ -30,6 +31,8 @@ fn main() {
             }
         };
         let datos = Datos::crear(espacio, ruta, cx);
+        let portadas = [rutas::carpeta_rust("library_covers"), rutas::carpeta_flutter("library_covers"), rutas::recurso("assets/colecciones/portadas")];
+        todo_ui_kit::imagen::preparar_medianas(portadas.into());
         let limites = Bounds::centered(None, size(px(1600.0), px(960.0)), cx);
         let opciones = WindowOptions {
             window_bounds: Some(WindowBounds::Maximized(limites)),
