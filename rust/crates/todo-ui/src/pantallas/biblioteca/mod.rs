@@ -27,6 +27,7 @@ mod graficas;
 mod lateral;
 mod lista_tipo;
 mod portadas;
+mod wrapped;
 
 use std::collections::HashMap;
 
@@ -131,6 +132,8 @@ pub struct PantallaBiblioteca {
     colecciones: colecciones::EstadoColecciones,
     /// Club de lectura, si está abierto.
     club: Option<club::EstadoClub>,
+    /// «Wrapped» o un Wrapped abierto.
+    wrapped: Option<wrapped::EstadoWrapped>,
     foco_ficha: FocusHandle,
     /// Hueco de los controles de la derecha de la barra y de la rejilla.
     medida_barra: Medida,
@@ -176,6 +179,7 @@ impl PantallaBiblioteca {
             citas_cabecera: None,
             anual: None,
             club: None,
+            wrapped: None,
             foco_ficha: cx.focus_handle(),
             medida_barra: Medida::default(),
             medida_rejilla: Medida::default(),
@@ -377,6 +381,7 @@ impl Render for PantallaBiblioteca {
             .children(anual::capas(self, window, cx))
             .children(colecciones::capas(self, window, cx))
             .children(club::capas(self, window, cx))
+            .children(wrapped::capas(self, window, cx))
             .children(ficha_ui::capas(self, window, cx))
             .children(acciones::capas(self, window, cx))
             .children(self.editor.clone())

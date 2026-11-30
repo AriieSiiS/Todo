@@ -24,6 +24,7 @@ pub mod ropa_lotes;
 pub mod rutas;
 pub mod sistema;
 pub mod steam;
+pub mod wrapped;
 
 use std::path::PathBuf;
 

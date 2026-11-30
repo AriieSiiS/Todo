@@ -177,6 +177,9 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
 
 ## Pendiente
 
+- Al acabar todas las pantallas: pasada de limpieza (clippy a cero) y
+  documentación final de cada pantalla, para que Ale las ordene por
+  importancia (vídeo de presentación y referencia).
 - Cambio final a los datos reales: probar entonces los avisos programados,
   pulsar un aviso y «Crear copia ahora» de verdad.
 - Categorías: comprobar la disposición estrecha (ventana < 1260 px); el

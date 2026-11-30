@@ -62,6 +62,11 @@ impl Texto {
         }
     }
 
+    /// Tamaño de letra actual.
+    pub fn tamano(&self) -> f32 {
+        self.tam
+    }
+
     pub fn tam(mut self, tam: f32) -> Self {
         self.tam = tam;
         self
@@ -87,6 +92,11 @@ impl Texto {
 
     pub fn peso(mut self, peso: u16) -> Self {
         self.peso = FontWeight(f32::from(peso));
+        self
+    }
+
+    pub fn color(mut self, color: Rgba) -> Self {
+        self.color = color;
         self
     }
 

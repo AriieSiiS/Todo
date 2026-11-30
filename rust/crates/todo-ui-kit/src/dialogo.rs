@@ -146,6 +146,12 @@ pub(crate) fn registrar_escape(prioridad: usize, cerrar: Accion, cx: &mut App) {
     cx.default_global::<Escapes>().0.push((prioridad, cerrar));
 }
 
+/// Elemento vacío que hace que Esc llame a `cerrar` mientras se dibuje
+/// (para capas propias que no son un diálogo).
+pub fn escape_de(prioridad: usize, cerrar: Accion) -> impl IntoElement {
+    canvas(move |_, _, cx| registrar_escape(prioridad, cerrar, cx), |_, _, _, _| {}).absolute().size_0()
+}
+
 /// Cierra el diálogo de más prioridad (el último si empatan). `false` si
 /// no había ninguno.
 pub fn escape(window: &mut Window, cx: &mut App) -> bool {

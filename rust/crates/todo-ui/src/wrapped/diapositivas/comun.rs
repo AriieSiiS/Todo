@@ -1,0 +1,187 @@
+//! Diapositivas comunes a todos los tipos (`wrapped_comun.dart`): portada,
+//! terminados, resumen final y «sin datos». El resto está en `comun2`.
+
+use gpui_kit::{div, prelude::*, AnyElement, Div, Window};
+use todo_aplicacion::wrapped::obras::Obra;
+use todo_aplicacion::wrapped::Resumen;
+
+use super::piezas::{ANCHO_UTIL, cifra, encoger, entero, etiqueta, marco, marca_agua, portada_obra, titular, Marca, MOV_CORTO};
+use super::{comun2, comun3, comun4, Lista, Pinta};
+use todo_aplicacion::wrapped::cifras::perfil;
+use crate::wrapped::lienzo::{blanco, Curva, Lienzo, Mov, BLANCO};
+use crate::wrapped::piezas::{insignia, Paleta};
+
+/// Paleta, dibujo y duración de una diapositiva común, si hay datos.
+pub(super) fn elegir(d: &mut Lista<'_>, r: &Resumen<'_>, id: &str) -> Option<(Paleta, Pinta, f32)> {
+    let c = r.comun();
+    let salida: (Paleta, Pinta, f32) = match id {
+        "inicio" => (d.paleta(c.portada), inicio, 0.9),
+        "terminados" if !c.terminados.is_empty() => (d.paleta(c.terminados.last().copied()), terminados, 1.0),
+        "meses" if c.terminados.len() >= 4 && c.terminados_por_mes.iter().filter(|n| **n > 0).count() >= 2 => (d.paleta(None), comun2::meses, 1.1),
+        "creador" if c.creadores.first().is_some_and(|a| a.obras.len() >= 2) => (d.paleta(c.creadores[0].obras.last().copied()), comun2::autor, 1.0),
+        "sagas" if c.sagas.first().is_some_and(|s| s.leidos.len() >= 2) => (d.paleta(c.sagas[0].leidos.last().copied()), comun2::sagas, 1.15),
+        "generos" if c.generos.len() >= 3 && c.generos[0].1 >= 2 => (d.paleta(None), comun3::generos, 1.0),
+        "epocas" if hay_epocas(r) => (d.paleta(c.obra_mas_antigua), comun3::epocas, 1.0),
+        "curiosidades" if r.curiosidades().len() >= 2 => (d.paleta(None), comun3::curiosidades, 1.1),
+        "notas" if c.valorados().len() >= 3 => (Paleta::ORO, comun3::notas, 1.0),
+        "propositos" if c.propositos >= 2 => (d.paleta(None), comun3::propositos, 1.0),
+        "destacado" if c.destacado.is_some_and(|o| c.terminados.len() >= 2 || o.valoracion.is_some()) => (d.paleta(c.destacado), comun4::destacado, 1.15),
+        "perfil" if perfil(r).1.len() >= 2 => (d.paleta(None), comun4::perfil_, 1.0),
+        "lo-que-viene" if comun4::hay_futuro(r) => (Paleta::AURORA, comun4::lo_que_viene, 1.1),
+        "resumen" => (d.paleta(c.portada), resumen, 1.4),
+        _ => return None,
+    };
+    Some(salida)
+}
+
+fn hay_epocas(r: &Resumen<'_>) -> bool {
+    let c = r.comun();
+    let con_anio = c.terminados.iter().filter(|o| o.ficha.anio_salida.unwrap_or(0) > 0).count();
+    matches!((c.anio_mas_antiguo, c.anio_mas_reciente), (Some(a), Some(b)) if b - a >= 10) && con_anio >= 3
+}
+
+/// 1. Portada: la obra principal con otras en abanico, el año y el título.
+fn inicio(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
+    let c = r.comun();
+    let Some(principal) = c.portada else { return sin_datos(r, l, window) };
+    let otras: Vec<Obra<'_>> = r.destacables().into_iter().filter(|o| o.id != principal.id).take(4).collect();
+    let titulo = c.ajustes.titulo.clone().unwrap_or_else(|| r.rotulos().titulo_inicio.to_owned());
+    let zoom = (1.0 + 0.05 * l.t) * (0.82 + 0.18 * l.tramo_con(0.05, 0.35, Curva::SalidaAtras));
+    let mut pila = div().relative().flex_1().min_h_0().w_full();
+    for (i, o) in otras.iter().enumerate() {
+        let (lado, fila) = (if i % 2 == 0 { -1.0 } else { 1.0 }, (i / 2) as f32);
+        let avance = l.tramo(0.12 + i as f32 * 0.04, 0.5 + i as f32 * 0.04);
+        let dx = lado * (92.0 + 26.0 * fila) * avance;
+        let dy = 18.0 + 10.0 * fila + 4.0 * super::piezas::deriva(l.t, i as f32);
+        let opacidad = 0.85 * l.tramo(0.1 + i as f32 * 0.04, 0.3 + i as f32 * 0.04);
+        pila = pila.child(centrado(div().relative().left(l.px(dx)).top(l.px(dy)).opacity(opacidad).child(portada_obra(l, o, 120.0 - 12.0 * fila, 6.0))));
+    }
+    pila = pila.child(centrado(div().opacity(l.tramo(0.03, 0.18)).child(portada_obra(l, principal, 176.0 * zoom, 8.0))));
+    let mut hijos = vec![etiqueta(l, 0.0, "Todo · Wrapped").into_any_element(), l.alto(6.0).into_any_element(), pila.into_any_element(), l.alto(18.0).into_any_element()];
+    if let Some(nombre) = &c.ajustes.nombre {
+        hijos.push(l.aparece(0.32, l.serif(format!("{nombre},"), 22.0).color(blanco(0.7))).into_any_element());
+        hijos.push(l.alto(2.0).into_any_element());
+    }
+    let anio = l.titular(c.anio.to_string(), 116.0).alto(0.86).espaciado(-6.0 * l.k);
+    hijos.push(l.aparece(0.36, encoger(anio, ANCHO_UTIL * l.k, 116.0 * l.k, window)).into_any_element());
+    hijos.push(l.alto(6.0).into_any_element());
+    hijos.push(titular(l, 0.46, &titulo, 30.0).into_any_element());
+    hijos.push(l.alto(12.0).into_any_element());
+    hijos.push(marca_agua(l, Marca::de(r)).into_any_element());
+    marco(l, Marca::de(r), hijos, false).into_any_element()
+}
+
+/// Capa que centra a su hijo dentro de una pila.
+pub fn centrado(hijo: impl IntoElement) -> Div {
+    div().absolute().inset_0().flex().items_center().justify_center().child(hijo)
+}
+
+/// 2. Terminados: la cifra, la comparación con el año anterior y el muro.
+fn terminados(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
+    let c = r.comun();
+    let n = c.terminados.len();
+    let dif = n as i64 - c.terminados_anterior as i64;
+    let k = r.rotulos();
+    let comparacion = if c.terminados_anterior == 0 {
+        "Tu primer año en Todo".to_owned()
+    } else if dif == 0 {
+        format!("Igual que en {}", c.anio - 1)
+    } else {
+        format!("{}{dif} respecto a {}", if dif > 0 { "+" } else { "" }, c.anio - 1)
+    };
+    let fila = div()
+        .flex()
+        .items_end()
+        .child(cifra(l, 0.04, n as f64, 132.0, entero, 200.0, window))
+        .child(l.ancho(10.0))
+        .child(div().pb(l.px(14.0)).child(l.aparece(0.2, l.titular(if n == 1 { k.uno } else { k.varios }, 34.0).una_linea())));
+    let obras: Vec<Obra<'_>> = c.terminados.iter().rev().copied().collect();
+    let hijos = vec![
+        etiqueta(l, 0.0, k.terminaste).into_any_element(),
+        fila.into_any_element(),
+        l.aparece(0.26, div().flex().child(insignia(l, &comparacion, BLANCO, false))).into_any_element(),
+        l.alto(16.0).into_any_element(),
+        div().flex_1().min_h_0().child(muro(l, &obras, 0.3, (ANCHO_UTIL, 374.0))).into_any_element(),
+    ];
+    marco(l, Marca::de(r), hijos, true).into_any_element()
+}
+
+/// `_Muro`: mosaico de portadas que llena el hueco y entra en cascada.
+pub fn muro(l: &Lienzo, obras: &[Obra<'_>], desde: f32, (ancho_caja, alto_caja): (f32, f32)) -> Div {
+    if obras.is_empty() {
+        return div();
+    }
+    const HUECO: f32 = 6.0;
+    let mut columnas = 1;
+    let mut ancho = ancho_caja;
+    for c in 1..=8 {
+        let w = (ancho_caja - HUECO * (c as f32 - 1.0)) / c as f32;
+        let filas = obras.len().div_ceil(c);
+        columnas = c;
+        ancho = w;
+        if filas as f32 * (w * 1.5 + HUECO) - HUECO <= alto_caja {
+            break;
+        }
+    }
+    let caben = (((alto_caja + HUECO) / (ancho * 1.5 + HUECO)).floor() as usize).max(1) * columnas;
+    let mostrados = &obras[..obras.len().min(caben)];
+    let mov = Mov { duracion: 0.14, dy: 40.0, dx: 0.0 };
+    let n = mostrados.len() as f32;
+    div().flex().flex_wrap().gap(l.px(HUECO)).w(l.px(ancho_caja)).children(
+        mostrados.iter().enumerate().map(|(i, o)| l.aparece_con((desde + i as f32 * (0.3 / n)).min(0.7), mov, portada_obra(l, o, ancho, 4.0))),
+    )
+}
+
+/// Resumen final: el año, un muro de portadas, seis cifras y el mensaje.
+fn resumen(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
+    let c = r.comun();
+    let datos: Vec<(String, String)> = r.datos_resumen().into_iter().take(6).collect();
+    let mensaje = c.ajustes.mensaje_final.clone().unwrap_or_else(|| format!("Nos vemos en {}. Que sean aún más.", c.anio + 1));
+    let cabeza = div()
+        .flex()
+        .items_end()
+        .child(l.aparece(0.0, l.titular(c.anio.to_string(), 62.0).espaciado(-3.0 * l.k).una_linea()))
+        .child(l.ancho(10.0))
+        .child(div().pb(l.px(8.0)).child(l.aparece(0.05, encoger(l.serif(r.rotulos().en_resumen, 22.0), 200.0 * l.k, 22.0 * l.k, window))));
+    let filas = datos.len().div_ceil(3) as f32;
+    let alto_dato = (ANCHO_UTIL - 16.0) / 3.0 / 1.45;
+    let alto_muro = 640.0 - 66.0 - 24.0 - 60.0 - 12.0 - 14.0 - filas * (alto_dato + 8.0) - 12.0 - 24.0;
+    let rejilla = div().flex().flex_wrap().gap(l.px(8.0)).children(datos.iter().enumerate().map(|(i, (valor, texto))| {
+        let caja = div()
+            .w(l.px((ANCHO_UTIL - 16.0) / 3.0))
+            .h(l.px(alto_dato))
+            .px(l.px(8.0))
+            .py(l.px(6.0))
+            .rounded(l.px(14.0))
+            .bg(blanco(0.1))
+            .flex()
+            .flex_col()
+            .justify_center()
+            .child(encoger(l.titular(valor.clone(), 22.0), 80.0 * l.k, 22.0 * l.k, window))
+            .child(l.texto(texto.clone(), 10.5).color(blanco(0.7)).max_lineas(2));
+        l.aparece_con(0.4 + i as f32 * 0.04, MOV_CORTO, caja)
+    }));
+    let hijos = vec![
+        cabeza.into_any_element(),
+        l.alto(12.0).into_any_element(),
+        div().flex_1().min_h_0().child(muro(l, &r.destacables(), 0.08, (ANCHO_UTIL, alto_muro))).into_any_element(),
+        l.alto(14.0).into_any_element(),
+        rejilla.into_any_element(),
+        l.alto(12.0).into_any_element(),
+        l.aparece(0.62, l.serif(mensaje, 16.0)).into_any_element(),
+    ];
+    marco(l, Marca::de(r), hijos, true).into_any_element()
+}
+
+/// Sin nada que contar en el año.
+pub(super) fn sin_datos(r: &Resumen<'_>, l: &Lienzo, _: &mut Window) -> AnyElement {
+    let hijos = vec![
+        div().flex_1().into_any_element(),
+        l.aparece(0.0, l.titular(r.comun().anio.to_string(), 96.0)).into_any_element(),
+        l.alto(12.0).into_any_element(),
+        titular(l, 0.1, r.rotulos().sin_datos, 24.0).into_any_element(),
+        div().flex_1().into_any_element(),
+    ];
+    marco(l, Marca::de(r), hijos, true).into_any_element()
+}
+

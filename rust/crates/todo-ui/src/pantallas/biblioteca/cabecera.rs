@@ -16,7 +16,7 @@ pub fn cabecera(p: &PantallaBiblioteca, tema: &Tema, cx: &Context<PantallaBiblio
     if tipo == Some(TipoBiblioteca::Juego) {
         acciones = acciones.child(icono("actualizar-logros", i::SYNC_ROUNDED, "Actualizar logros sigue en la app de siempre.", tema, cx));
     }
-    acciones = acciones.child(icono("wrapped-biblioteca", i::AUTO_AWESOME_ROUNDED, "Wrapped no está en la versión nueva.", tema, cx));
+    acciones = acciones.child(boton::de_icono("wrapped-biblioteca", i::AUTO_AWESOME_ROUNDED, tema.m3_icono).on_click(cx.listener(|p, _, _, cx| p.abrir_centro_wrapped(cx))));
     if tipo == Some(TipoBiblioteca::Libro) {
         let club = p.datos.read(cx).espacio.club_lectura_visible();
         if club {

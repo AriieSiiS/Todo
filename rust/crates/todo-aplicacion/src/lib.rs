@@ -30,5 +30,6 @@ pub mod ropa_cambios;
 pub mod ropa_lotes;
 pub mod ropa_taxonomia;
 pub mod tareas;
+pub mod wrapped;
 
 pub use espacio::Espacio;

@@ -11,5 +11,6 @@ pub mod datos;
 pub mod editores;
 pub mod pantallas;
 pub mod shell;
+pub mod wrapped;
 
 pub use shell::raiz::Raiz;

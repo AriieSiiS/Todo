@@ -211,10 +211,11 @@ pub struct Nitida {
     encaje: Encaje,
     esquinas: Corners<Pixels>,
     reserva: Option<Reserva>,
+    gris: bool,
 }
 
 pub fn nitida(ruta: impl Into<PathBuf>) -> Nitida {
-    Nitida { ruta: ruta.into(), encaje: Encaje::Contener, esquinas: Corners::default(), reserva: None }
+    Nitida { ruta: ruta.into(), encaje: Encaje::Contener, esquinas: Corners::default(), reserva: None, gris: false }
 }
 
 impl Nitida {
@@ -232,6 +233,12 @@ impl Nitida {
     /// Cada esquina con su radio (p. ej. un cuarto de un mosaico).
     pub fn esquinas(mut self, esquinas: Corners<Pixels>) -> Self {
         self.esquinas = esquinas;
+        self
+    }
+
+    /// En escala de grises.
+    pub fn gris(mut self, gris: bool) -> Self {
+        self.gris = gris;
         self
     }
 
@@ -279,13 +286,13 @@ impl IntoElement for Nitida {
     type Element = Canvas<Pintura>;
 
     fn into_element(self) -> Self::Element {
-        let (ajuste, esquinas) = (self.encaje.ajuste(), self.esquinas);
+        let (ajuste, esquinas, gris) = (self.encaje.ajuste(), self.esquinas, self.gris);
         canvas(
             move |bounds, window, cx| self.preparar(bounds, window, cx),
             move |bounds, pintura, window, cx| match pintura {
                 Pintura::Imagen(imagen) => {
                     let encajada = ajuste.get_bounds(bounds, imagen.size(0));
-                    let _ = window.paint_image(bounds, encajada, esquinas, imagen, 0, false);
+                    let _ = window.paint_image(bounds, encajada, esquinas, imagen, 0, gris);
                 }
                 Pintura::Reserva(mut elemento) => elemento.paint(window, cx),
                 Pintura::Nada => {}
