@@ -9,6 +9,7 @@
 //! - `dialogos`: menús y confirmaciones.
 //! - `portada`: la portada de la tarjeta de una saga.
 
+mod arrastre;
 mod detalle;
 mod dialogos;
 mod obra;

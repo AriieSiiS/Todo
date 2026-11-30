@@ -295,6 +295,30 @@ pub fn segun_orden<T>(elementos: Vec<T>, orden: Option<&[String]>, clave: impl F
     con.into_iter().map(|(_, e)| e).collect()
 }
 
+/// `_soltar`: pone `movida` en el orden guardado junto a la que la sigue en
+/// `vista` (o tras la que la precede), para que las obras que no se ven
+/// conserven su sitio.
+pub fn orden_tras_soltar(mut orden: Vec<String>, vista: &[String], movida: &str) -> Vec<String> {
+    orden.retain(|id| id != movida);
+    let Some(i) = vista.iter().position(|id| id == movida) else { return orden };
+    let buscar = |id: &String| orden.iter().position(|o| o == id);
+    let sitio = match (vista.get(i + 1), i.checked_sub(1)) {
+        (Some(siguiente), _) => buscar(siguiente),
+        (None, Some(anterior)) => buscar(&vista[anterior]).map(|p| p + 1),
+        (None, None) => Some(0),
+    };
+    orden.insert(sitio.unwrap_or(orden.len()), movida.to_owned());
+    orden
+}
+
+/// Mueve `buscado` a la posición `destino` (o al final si se pasa).
+pub fn mover_a<T: PartialEq>(lista: &mut Vec<T>, buscado: &T, destino: usize) {
+    if let Some(i) = lista.iter().position(|x| x == buscado) {
+        let x = lista.remove(i);
+        lista.insert(destino.min(lista.len()), x);
+    }
+}
+
 /// Resumen de la cabecera de una colección (`_resumen`).
 pub fn resumen(obras: &[(&ElementoBiblioteca, Option<EstadoBiblioteca>)]) -> String {
     let completadas = obras.iter().filter(|(_, e)| *e == Some(EstadoBiblioteca::Completado)).count();

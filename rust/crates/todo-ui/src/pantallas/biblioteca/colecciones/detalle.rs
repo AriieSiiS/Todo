@@ -19,6 +19,7 @@ use todo_ui_kit::{boton, dialogo, globo, iconos as i, Tema};
 
 use super::super::ficha_pie::secundario;
 use super::super::PantallaBiblioteca;
+use super::arrastre::{self, Arrastre, Sitio};
 use super::vista::VERDE;
 use super::{catalogo, tarjeta_obra};
 
@@ -47,6 +48,8 @@ pub struct Detalle {
     pub en_bloque: Option<(Vec<ElementoBiblioteca>, EstadoBiblioteca)>,
     pub obra: Option<super::obra::ObraAbierta>,
     pub medida: Medida,
+    /// Portada o apartado que se está arrastrando.
+    pub arrastre: Option<Arrastre>,
 }
 
 impl Detalle {
@@ -62,6 +65,7 @@ impl Detalle {
             en_bloque: None,
             obra: None,
             medida: Medida::default(),
+            arrastre: None,
         }
     }
 }
@@ -121,7 +125,7 @@ impl Vista {
 pub fn dialogo(p: &PantallaBiblioteca, window: &mut Window, cx: &Context<PantallaBiblioteca>) -> Option<AnyElement> {
     let d = p.colecciones.detalle.as_ref()?;
     let e = &p.datos.read(cx).espacio;
-    let v = Vista::new(d, e)?;
+    let v = Vista::new(d, e)?.con_arrastre(d.arrastre.as_ref());
     let tema = Tema::actual(cx);
     let contenido = div().relative().size_full().bg(tema.m3_dialogo).children(fondo(v.c, &tema)).child(
         div()
@@ -260,29 +264,58 @@ fn cuerpo(d: &Detalle, v: &Vista, e: &Espacio, logros: &HashMap<String, (usize, 
     let lado = ((ancho - 20.0 * (columnas as f32 - 1.0)) / columnas as f32).max(1.0);
     let x = tarjeta_obra::Contexto { d, v, e, lista: Rc::new(v.en_orden()), logros };
     let mut lista = div().id("apartados-coleccion").absolute().top_0().left_0().size_full().overflow_y_scroll().flex().flex_col();
-    for (nombre, indices) in &v.grupos {
+    // Se arrastra para reordenar solo en la vista normal de la saga.
+    let arrastrable = !d.por_anio && !d.seleccionando && !v.ver_quitadas;
+    let moviendo_apartado = matches!(d.arrastre, Some(Arrastre::Apartado { .. }));
+    for (posicion, (nombre, indices)) in v.grupos.iter().enumerate() {
         let plegado = e.coleccion_oculta(&clave_grupo(v.c, nombre));
-        lista = lista.child(cabecera_grupo(v.c, nombre, indices.len(), plegado, cx));
-        if plegado {
+        let boton = cabecera_grupo(v.c, nombre, indices.len(), plegado, cx);
+        lista = lista.child(if arrastrable && v.grupos.len() > 1 {
+            arrastre::cabecera(boton, (nombre, indices.len(), posicion), d.arrastre.as_ref(), cx)
+        } else {
+            div().flex_none().pr(px(6.0)).pb(px(6.0)).flex().child(boton).into_any_element()
+        });
+        // Mientras se arrastra un apartado solo quedan las cabeceras.
+        if plegado || moviendo_apartado {
             lista = lista.child(div().h(px(10.0)).flex_none());
-            continue;
+        } else {
+            lista = lista.child(rejilla(&x, (nombre, indices), (columnas, lado), arrastrable, cx));
         }
-        let mut rejilla = div().pt(px(6.0)).px(px(6.0)).pb(px(26.0)).flex().flex_col().gap(px(24.0));
-        for fila in indices.chunks(columnas) {
-            let tarjetas = fila.iter().map(|i| tarjeta_obra::tarjeta(&x, &v.obras[i], (lado, lado / 0.66), cx));
-            rejilla = rejilla.child(div().flex().gap(px(20.0)).children(tarjetas));
-        }
-        lista = lista.child(rejilla);
     }
     div().relative().flex_1().min_h_0().child(d.medida.capa_viva()).child(lista)
 }
 
+/// Portadas de un apartado en filas de `columnas`; con `arrastrable`, cada
+/// una se puede arrastrar dentro del apartado.
+fn rejilla(
+    x: &tarjeta_obra::Contexto,
+    (nombre, indices): (&str, &[usize]),
+    (columnas, lado): (usize, f32),
+    arrastrable: bool,
+    cx: &Context<PantallaBiblioteca>,
+) -> Div {
+    let mut rejilla = div().pt(px(6.0)).px(px(6.0)).pb(px(26.0)).flex().flex_col().gap(px(24.0));
+    for (fila, desde) in indices.chunks(columnas).zip((0..).step_by(columnas)) {
+        let tarjetas = fila.iter().enumerate().map(|(j, i)| {
+            let obra = &x.v.obras[i];
+            let tarjeta = tarjeta_obra::tarjeta(x, obra, (lado, lado / 0.66), cx);
+            if !arrastrable {
+                return tarjeta.into_any_element();
+            }
+            let sitio = Sitio { grupo: nombre, indice: desde + j, tam: (lado, lado / 0.66) };
+            arrastre::portada(tarjeta, obra, &sitio, x.d.arrastre.as_ref(), cx)
+        });
+        rejilla = rejilla.child(div().flex().gap(px(20.0)).children(tarjetas));
+    }
+    rejilla
+}
+
 /// «Saga principal · 6» con la flecha; pliega o despliega el apartado.
-fn cabecera_grupo(c: &Coleccion, nombre: &str, cuantas: usize, plegado: bool, cx: &Context<PantallaBiblioteca>) -> Div {
+fn cabecera_grupo(c: &Coleccion, nombre: &str, cuantas: usize, plegado: bool, cx: &Context<PantallaBiblioteca>) -> gpui_kit::Stateful<Div> {
     let tema = Tema::actual(cx);
     let clave = clave_grupo(c, nombre);
     let aviso = if plegado { format!("Desplegar {nombre}") } else { format!("Plegar {nombre}") };
-    let boton = div()
+    div()
         .id(SharedString::from(format!("coleccion-grupo-{nombre}")))
         .flex()
         .items_center()
@@ -296,8 +329,11 @@ fn cabecera_grupo(c: &Coleccion, nombre: &str, cuantas: usize, plegado: bool, cx
         .child(Icono::new(if plegado { i::CHEVRON_RIGHT_ROUNDED } else { i::EXPAND_MORE_ROUNDED }, tema.texto_suave).tam(22.0))
         .child(div().w(px(4.0)))
         .child(Texto::new(format!("{nombre} · {cuantas}"), tema.texto_fuerte).tam(15.0).peso(800))
-        .on_click(cx.listener(move |p, _, _, cx| p.cambiar(cx, |e| e.poner_coleccion_oculta(&clave, !plegado))));
-    div().flex_none().pr(px(6.0)).pb(px(6.0)).flex().child(boton)
+        .on_click(cx.listener(move |p, ev, _, cx| {
+            if !arrastre::fue_arrastre(ev) {
+                p.cambiar(cx, |e| e.poner_coleccion_oculta(&clave, !plegado));
+            }
+        }))
 }
 
 impl PantallaBiblioteca {

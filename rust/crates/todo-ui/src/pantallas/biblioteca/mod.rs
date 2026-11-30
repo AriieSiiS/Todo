@@ -342,6 +342,11 @@ impl PantallaBiblioteca {
 
 impl Render for PantallaBiblioteca {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if !cx.has_active_drag() {
+            if let Some(d) = &mut self.colecciones.detalle {
+                d.arrastre = None;
+            }
+        }
         let tema = Tema::actual(cx);
         let areas: Vec<Area> = self.datos.read(cx).espacio.pestanas_visibles(Seccion::Biblioteca).into_iter().filter_map(Area::de_id).collect();
         if !areas.contains(&self.area) {

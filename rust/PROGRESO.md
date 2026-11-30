@@ -135,8 +135,10 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
       Diferencias: las tarjetas no crecen al pasar el ratón y la saga sin
       imagen de fondo no usa la portada desenfocada (GPUI no escala ni
       desenfoca); «Ver» usa marcas en vez de casillas; al abrir una saga desde
-      una chapa se cierra la ficha (Flutter la dejaba debajo); aún no se
-      reordenan portadas ni apartados arrastrando.
+      una chapa se cierra la ficha (Flutter la dejaba debajo).
+      Portadas y apartados se reordenan arrastrando, con la vista previa del
+      orden; diferencias: las demás portadas saltan a su sitio sin deslizarse
+      y la cabecera arrastrada no se limita al eje vertical.
       Otras de Biblioteca: el globo de ayuda sale sin retraso, el texto de
       las citas no se selecciona con el ratón y los degradados de las
       gráficas van relativos al trazo.
@@ -145,6 +147,4 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
 
 - Categorías: comprobar la disposición estrecha (ventana < 1260 px).
 - Calendario: repetir las capturas de agenda, evento y bloque.
-- Colecciones: reordenar portadas y apartados arrastrando (con
-  `componentes/rejilla.rs`).
 - Notas: separación de los títulos de bloque (falta la captura de Flutter).

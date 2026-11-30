@@ -22,3 +22,13 @@ pub fn elevacion_8() -> Vec<BoxShadow> {
 pub fn elevacion_1() -> Vec<BoxShadow> {
     vec![capa(0x33, 2.0, 1.0, -1.0), capa(0x24, 1.0, 1.0, 0.0), capa(0x1F, 1.0, 3.0, 0.0)]
 }
+
+/// Elevación 10 (apartado que se arrastra).
+pub fn elevacion_10() -> Vec<BoxShadow> {
+    vec![capa(0x33, 6.0, 6.0, -3.0), capa(0x24, 10.0, 14.0, 1.0), capa(0x1F, 4.0, 18.0, 3.0)]
+}
+
+/// Elevación 14 (portada que se arrastra).
+pub fn elevacion_14() -> Vec<BoxShadow> {
+    vec![capa(0x33, 7.0, 9.0, -4.0), capa(0x24, 14.0, 21.0, 2.0), capa(0x1F, 5.0, 26.0, 4.0)]
+}

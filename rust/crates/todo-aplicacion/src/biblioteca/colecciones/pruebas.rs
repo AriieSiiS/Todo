@@ -29,3 +29,18 @@ fn ordena_y_lee_fechas() {
     assert_eq!(dia_de_salida("Prevista el 18 de febrero de 2027."), chrono::NaiveDate::from_ymd_opt(2027, 2, 18));
     assert_eq!(dia_de_salida("Otoño de 2027"), None);
 }
+
+#[test]
+fn coloca_la_obra_soltada() {
+    let ids = |v: &[&str]| v.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+    // «b» está oculta por un filtro y no se ve: conserva su sitio.
+    let orden = ids(&["a", "b", "c", "d"]);
+    assert_eq!(orden_tras_soltar(orden.clone(), &ids(&["d", "a", "c"]), "d"), ids(&["d", "a", "b", "c"]));
+    assert_eq!(orden_tras_soltar(orden.clone(), &ids(&["c", "d", "a"]), "a"), ids(&["b", "c", "d", "a"]));
+    assert_eq!(orden_tras_soltar(orden, &ids(&["a"]), "a"), ids(&["a", "b", "c", "d"]));
+    let mut lista = vec![1, 2, 3];
+    mover_a(&mut lista, &3, 0);
+    assert_eq!(lista, vec![3, 1, 2]);
+    mover_a(&mut lista, &3, 9);
+    assert_eq!(lista, vec![1, 2, 3]);
+}

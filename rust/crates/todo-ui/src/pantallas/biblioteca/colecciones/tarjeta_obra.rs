@@ -89,7 +89,7 @@ fn fecha(obra: &ElementoBiblioteca, estado: Option<EstadoBiblioteca>, ficha: Opt
     (estado.is_some() && !es_tomo(obra)).then(|| obra.ficha.anio_salida.map(|a| a.to_string())).flatten()
 }
 
-pub fn tarjeta(x: &Contexto, obra: &ElementoBiblioteca, (ancho, alto): (f32, f32), cx: &Context<PantallaBiblioteca>) -> AnyElement {
+pub fn tarjeta(x: &Contexto, obra: &ElementoBiblioteca, (ancho, alto): (f32, f32), cx: &Context<PantallaBiblioteca>) -> Stateful<Div> {
     let estado = estado_obra(x.e, obra);
     let tomo = es_tomo(obra);
     let ficha = (!tomo).then(|| obra_en_biblioteca(x.e, obra)).flatten();
@@ -117,7 +117,7 @@ pub fn tarjeta(x: &Contexto, obra: &ElementoBiblioteca, (ancho, alto): (f32, f32
         tarjeta = tarjeta.child(div().absolute().inset_0().rounded(px(7.0)).border(px(4.0)).border_color(color));
     }
     tarjeta = tarjeta.children(esquinas(x, obra, (estado, seleccionando, seleccionada), cx));
-    acciones(x, obra, tarjeta, seleccionando, cx).into_any_element()
+    acciones(x, obra, tarjeta, seleccionando, cx)
 }
 
 /// Casilla de selección o, con el ratón, quitar (izquierda) y añadir
