@@ -9,13 +9,15 @@ use gpui_kit::{deferred, div, prelude::*, px, AppContext, Context, Entity, Event
 use todo_aplicacion::biblioteca::colecciones::Catalogo;
 use todo_aplicacion::wrapped::juegos::DatosSteam;
 use todo_aplicacion::wrapped::textos::fecha_larga;
-use todo_aplicacion::wrapped::{Ajustes, EstadoWrapped, Tipo};
+use todo_aplicacion::wrapped::obras::terminado_en;
+use todo_aplicacion::wrapped::{es_del_tipo, Ajustes, EstadoWrapped, Tipo};
 use todo_ui_kit::dialogo;
 use todo_ui_kit::progreso;
 
 use super::calculado::{Calculado, Fuente};
 use super::diapositivas::{diapositivas_de, portadas_de};
 use super::lienzo::{blanco, color, BLANCO};
+use super::personalizar::{Elegible, Entrada, EventoPanel, PanelPersonalizar};
 use super::piezas::precargar_colores;
 use super::reproductor::{Arranque, EventoReproductor, Reproductor};
 use crate::datos::Datos;
@@ -34,6 +36,8 @@ pub struct PantallaWrapped {
     catalogo: &'static Catalogo,
     ajustes: Ajustes,
     reproductor: Option<Entity<Reproductor>>,
+    calc: Option<Rc<Calculado>>,
+    panel: Option<(Entity<PanelPersonalizar>, Subscription)>,
     /// Diapositiva por la que seguir al recalcular.
     indice: usize,
     _calculo: Option<Task<()>>,
@@ -54,7 +58,7 @@ fn guardar_ajustes(ajustes: &Ajustes) {
 
 impl PantallaWrapped {
     pub fn new(tipo: Tipo, anio: i32, datos: Entity<Datos>, catalogo: &'static Catalogo, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let mut p = PantallaWrapped { tipo, anio, datos, catalogo, ajustes: leer_ajustes(), reproductor: None, indice: 0, _calculo: None, _eventos: None };
+        let mut p = PantallaWrapped { tipo, anio, datos, catalogo, ajustes: leer_ajustes(), reproductor: None, calc: None, panel: None, indice: 0, _calculo: None, _eventos: None };
         p.marcar_visto(cx);
         p.calcular(window, cx);
         p
@@ -112,6 +116,7 @@ impl PantallaWrapped {
     fn mostrar(&mut self, calc: Calculado, window: &mut Window, cx: &mut Context<Self>) {
         let calc = Rc::new(calc);
         let diapositivas = diapositivas_de(&calc);
+        self.calc = Some(calc.clone());
         let propios = self.ajustes.para(self.tipo, self.anio);
         let arranque = Arranque {
             tipo: self.tipo,
@@ -127,15 +132,49 @@ impl PantallaWrapped {
         cx.notify();
     }
 
-    fn evento(&mut self, r: &Entity<Reproductor>, e: &EventoReproductor, _: &mut Window, cx: &mut Context<Self>) {
+    fn evento(&mut self, _: &Entity<Reproductor>, e: &EventoReproductor, window: &mut Window, cx: &mut Context<Self>) {
         match e {
             EventoReproductor::Cerrar => cx.emit(EventoWrapped::Cerrar),
             EventoReproductor::Musica(valor) => self.guardar_musica(valor),
             EventoReproductor::Personalizar(indice) => {
                 self.indice = *indice;
-                r.update(cx, |r, cx| r.avisar("Personalizar llega en el siguiente paso.", cx));
+                self.personalizar(window, cx);
             }
         }
+    }
+
+    /// Abre el panel con las obras terminadas ese año y las destacables.
+    fn personalizar(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(calc) = self.calc.clone() else { return };
+        let elegible = |e: &todo_dominio::biblioteca::ElementoBiblioteca| Elegible { id: e.id.clone(), titulo: e.titulo.clone() };
+        let biblioteca = &self.datos.read(cx).espacio.estado.biblioteca;
+        let mut del_anio: Vec<_> = biblioteca.iter().filter(|e| es_del_tipo(self.tipo, e) && terminado_en(e, self.anio)).collect();
+        del_anio.sort_by_key(|e| std::cmp::Reverse(e.completado.as_ref().map(|c| c.en_local())));
+        let clave = todo_aplicacion::wrapped::modelo::clave_de(self.tipo, self.anio);
+        let entrada = Entrada {
+            tipo: self.tipo,
+            anio: self.anio,
+            propio: self.ajustes.por_clave.get(&clave).cloned().unwrap_or_default(),
+            efectivos: self.ajustes.para(self.tipo, self.anio),
+            del_anio: del_anio.into_iter().map(elegible).collect(),
+            destacables: calc.resumen().destacables().into_iter().map(elegible).collect(),
+            ruta: todo_almacen::wrapped::ruta(AJUSTES).display().to_string(),
+        };
+        let panel = cx.new(|cx| PanelPersonalizar::new(entrada, window, cx));
+        let sub = cx.subscribe_in(&panel, window, |p, _, e: &EventoPanel, window, cx| {
+            if let EventoPanel::Guardar(nuevo) = e {
+                p.ajustes.con_tipo(p.tipo, p.anio, nuevo.clone(), false);
+                guardar_ajustes(&p.ajustes);
+                p.calcular(window, cx);
+            }
+            p.panel = None;
+            if let Some(r) = &p.reproductor {
+                window.focus(&r.read(cx).foco.clone(), cx);
+            }
+            cx.notify();
+        });
+        self.panel = Some((panel, sub));
+        cx.notify();
     }
 
     /// Guarda la pista elegida en el reproductor sin reiniciarlo.
@@ -150,7 +189,7 @@ impl PantallaWrapped {
 impl Render for PantallaWrapped {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if let Some(r) = &self.reproductor {
-            return r.clone().into_any_element();
+            return div().child(r.clone()).children(self.panel.as_ref().map(|(p, _)| p.clone())).into_any_element();
         }
         let ventana = window.viewport_size();
         let yo = cx.entity().downgrade();

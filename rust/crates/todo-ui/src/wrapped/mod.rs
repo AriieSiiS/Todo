@@ -14,6 +14,7 @@ mod fondo;
 mod lienzo;
 mod musica;
 mod pantalla;
+mod personalizar;
 mod piezas;
 mod reproductor;
 mod vista;
