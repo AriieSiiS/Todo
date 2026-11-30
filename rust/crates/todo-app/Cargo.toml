@@ -14,6 +14,7 @@ chrono.workspace = true
 todo-dominio = { path = "../todo-dominio" }
 todo-aplicacion = { path = "../todo-aplicacion" }
 todo-almacen = { path = "../todo-almacen" }
+todo-avisos = { path = "../todo-avisos" }
 todo-ui-kit = { path = "../todo-ui-kit" }
 todo-ui = { path = "../todo-ui" }
 gpui-kit = { version = "0.11", default-features = false }

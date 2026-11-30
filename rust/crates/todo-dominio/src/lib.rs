@@ -5,6 +5,7 @@
 //! escrito otra versión de la app (Flutter, MCP en Python o el agente).
 
 pub mod agenda;
+pub mod avisos;
 pub mod biblioteca;
 pub mod calendario;
 pub mod enumerados;

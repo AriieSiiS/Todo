@@ -3,7 +3,7 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{div, prelude::*, px, AnyElement, App, Context, Div, Window};
+use gpui_kit::{div, prelude::*, px, rgb, AnyElement, App, Context, Div, Window};
 use todo_aplicacion::ajustes::{Aviso, RECORDATORIOS};
 use todo_ui_kit::desplegable::{self, Opcion};
 use todo_ui_kit::interruptor::interruptor;
@@ -100,11 +100,24 @@ pub fn avisos(p: &PantallaAjustes, tema: &Tema, cx: &mut Context<PantallaAjustes
             .child(divisor(30.0, tema))
             .child(fila("Recordatorio predeterminado", div().w(px(170.0)).child(recordatorio), tema));
     }
-    let pendiente = |p: &mut PantallaAjustes, cx: &mut Context<PantallaAjustes>| p.avisar("Las notificaciones todavía no están en la versión nueva.", cx);
-    let prueba = boton::relleno_con_icono("enviar-prueba", i::SEND_OUTLINED, "Enviar prueba", tema).on_click(cx.listener(move |p, _, _, cx| pendiente(p, cx)));
+    columna.child(div().h(px(18.0))).child(pie_avisos(p, etiqueta, tema, cx)).into_any_element()
+}
+
+/// Botones de prueba y estado de los avisos (o el fallo de la última prueba).
+fn pie_avisos(p: &PantallaAjustes, etiqueta: String, tema: &Tema, cx: &mut Context<PantallaAjustes>) -> Div {
+    let prueba = boton::relleno_con_icono("enviar-prueba", i::SEND_OUTLINED, "Enviar prueba", tema)
+        .on_click(cx.listener(|p, _, _, cx| p.probar_aviso(false, cx)));
     let alarma = boton::relleno_con_icono("probar-alarma", i::ALARM_ROUNDED, "Probar alarma importante", tema)
-        .on_click(cx.listener(move |p, _, _, cx| pendiente(p, cx)));
-    let pie = div()
+        .on_click(cx.listener(|p, _, _, cx| p.probar_aviso(true, cx)));
+    let estado = match &p.error_avisos {
+        Some(error) => Texto::new(error.clone(), rgb(0x9D5D3A)),
+        None => Texto::new(etiqueta, tema.texto_suave),
+    };
+    let ajustes_windows = p.error_avisos.as_ref().filter(|e| e.contains("Windows")).map(|_| {
+        boton::contorno_con_icono("ajustes-windows", i::SETTINGS_OUTLINED, "Abrir ajustes de Windows", tema)
+            .on_click(|_, _, cx| cx.open_url("ms-settings:notifications"))
+    });
+    div()
         .flex()
         .flex_wrap()
         .items_center()
@@ -112,8 +125,8 @@ pub fn avisos(p: &PantallaAjustes, tema: &Tema, cx: &mut Context<PantallaAjustes
         .gap_y(px(10.0))
         .child(prueba)
         .child(alarma)
-        .child(Texto::new(etiqueta, tema.texto_suave).tam(13.0));
-    columna.child(div().h(px(18.0))).child(pie).into_any_element()
+        .child(estado.tam(13.0))
+        .children(ajustes_windows)
 }
 
 /// Menú del desplegable abierto, encima de todo.

@@ -255,18 +255,26 @@ impl Espacio {
         self.marcar_cambio();
     }
 
-    /// `_notificationScheduleLabel`. La versión en Rust todavía no programa
-    /// avisos de tareas, así que solo cuenta los diarios.
+    /// `_notificationScheduleLabel`: avisos de tareas y diarios activos.
     pub fn texto_avisos(&self) -> String {
         if !self.aviso_activo(Aviso::Activados) {
             return "Desactivados".into();
         }
-        let diarios = usize::from(self.aviso_activo(Aviso::ComienzoDelDia)) + usize::from(self.aviso_activo(Aviso::CierreDelDia));
-        match diarios {
-            0 => "No hay avisos programados".into(),
-            1 => "1 aviso diario activo".into(),
-            n => format!("{n} avisos diarios activos"),
+        let mut partes = Vec::new();
+        match self.avisos_de_tareas_programados() {
+            0 => {}
+            1 => partes.push("1 aviso de tarea".to_owned()),
+            n => partes.push(format!("{n} avisos de tareas")),
         }
+        match usize::from(self.aviso_activo(Aviso::ComienzoDelDia)) + usize::from(self.aviso_activo(Aviso::CierreDelDia)) {
+            0 => {}
+            1 => partes.push("1 aviso diario activo".to_owned()),
+            n => partes.push(format!("{n} avisos diarios activos")),
+        }
+        if partes.is_empty() {
+            return "No hay avisos programados".into();
+        }
+        partes.join(" · ")
     }
 
     // --- Estado del sistema -------------------------------------------

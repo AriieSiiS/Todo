@@ -338,6 +338,11 @@ impl<'a> Vista<'a> {
 
 impl Render for PantallaHoy {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self.datos.read(cx).tarea_pedida.is_some() {
+            if let Some(id) = self.datos.update(cx, |d, _| d.tarea_pedida.take()) {
+                self.editar(&id, cx);
+            }
+        }
         self.crear_editor(window, cx);
         let editor = self.editor.clone();
         let compositor = self.compositor.clone();

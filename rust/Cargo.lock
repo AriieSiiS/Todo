@@ -6225,6 +6225,7 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 name = "todo-almacen"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "image",
  "serde_json",
  "sha2",
@@ -6251,9 +6252,20 @@ dependencies = [
  "gpui-kit",
  "todo-almacen",
  "todo-aplicacion",
+ "todo-avisos",
  "todo-dominio",
  "todo-ui",
  "todo-ui-kit",
+]
+
+[[package]]
+name = "todo-avisos"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "todo-dominio",
+ "windows 0.62.2",
+ "windows-registry",
 ]
 
 [[package]]
@@ -6276,6 +6288,7 @@ dependencies = [
  "qrcode",
  "todo-almacen",
  "todo-aplicacion",
+ "todo-avisos",
  "todo-dominio",
  "todo-ui-kit",
  "wry",

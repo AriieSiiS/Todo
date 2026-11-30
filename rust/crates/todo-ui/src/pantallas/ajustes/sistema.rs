@@ -1,13 +1,14 @@
 //! «Copias de seguridad», «Estado del sistema» y «Consejos y atajos».
 
 use chrono::{DateTime, Local};
-use gpui_kit::{div, prelude::*, px, AnyElement, Context};
+use gpui_kit::{div, prelude::*, px, AnyElement, App, Context, Window};
 use todo_almacen::sistema::{self as externo, ResumenCopias};
 use todo_aplicacion::ajustes::Aviso;
 use todo_ui_kit::icono::Icono;
 use todo_ui_kit::superficie::borde_de_color;
 use todo_ui_kit::tema::argb;
 use todo_ui_kit::texto::Texto;
+use todo_ui_kit::dialogo::{self, Dialogo};
 use todo_ui_kit::{boton, iconos as i, Tema};
 
 use super::tarjeta::{consejo, estado as fila_estado};
@@ -118,9 +119,22 @@ fn panel_copias(resumen: Option<&ResumenCopias>, tema: &Tema) -> AnyElement {
         .into_any_element()
 }
 
+/// Confirmación de «Crear copia ahora».
+pub fn dialogo_copia(tema: &Tema, cx: &mut Context<PantallaAjustes>) -> AnyElement {
+    let texto = "Todo guardará los cambios pendientes, se cerrará y creará una copia completa verificada. La aplicación volverá a abrirse en Ajustes cuando termine.";
+    let yo = cx.weak_entity();
+    let cerrar = move |_: &mut Window, cx: &mut App| {
+        let _ = yo.update(cx, |p, cx| p.cerrar_copia(cx));
+    };
+    let cancelar = boton::texto("cancelar-copia", "Cancelar", tema).on_click(cx.listener(|p, _, _, cx| p.cerrar_copia(cx)));
+    let aceptar = boton::relleno_con_icono("cerrar-y-copiar", i::BACKUP_OUTLINED, "Cerrar y crear copia", tema)
+        .on_click(cx.listener(|p, _, _, cx| p.crear_copia(cx)));
+    Dialogo::new("Crear copia de seguridad", dialogo::texto(texto, tema), cerrar).accion(cancelar).accion(aceptar).into_any_element()
+}
+
 pub fn copias(p: &PantallaAjustes, tema: &Tema, cx: &mut Context<PantallaAjustes>) -> AnyElement {
-    let crear = boton::relleno_con_icono("crear-copia", i::ADD_TO_DRIVE_OUTLINED, "Crear copia ahora", tema)
-        .on_click(cx.listener(|p, _, _, cx| p.avisar("Las copias completas se siguen creando desde la app actual.", cx)));
+    let rotulo = if p.preparando_copia { "Preparando…" } else { "Crear copia ahora" };
+    let crear = boton::relleno_con_icono("crear-copia", i::ADD_TO_DRIVE_OUTLINED, rotulo, tema).on_click(cx.listener(|p, _, _, cx| p.pedir_copia(cx)));
     let abrir = boton::contorno_con_icono("abrir-copias", i::FOLDER_OPEN_OUTLINED, "Abrir carpeta", tema).on_click(cx.listener(|p, _, _, cx| {
         let carpeta = externo::carpeta_copias();
         if carpeta.is_dir() {

@@ -15,6 +15,7 @@
 pub mod archivo;
 pub mod candado;
 pub mod comparar;
+pub mod copia;
 pub mod escritor;
 pub mod gemelo;
 pub mod imagenes;

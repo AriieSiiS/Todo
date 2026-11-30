@@ -8,8 +8,9 @@
 //! - `secciones`: el diálogo «Secciones y pestañas».
 //!
 //! La versión en Rust no toca nada de fuera de su copia de datos: Google
-//! Calendar no se sincroniza, la conexión Kindle y Steam solo se consultan y
-//! las copias completas se siguen creando desde la app actual. «Conexión
+//! Calendar no se sincroniza, la conexión Kindle y Steam solo se consultan,
+//! y las copias completas y los recordatorios solo se hacen cuando use los
+//! datos reales (las pruebas de avisos sí funcionan). «Conexión
 //! Android» no está porque la app de Android se retira.
 
 mod conexiones;
@@ -61,6 +62,12 @@ pub struct PantallaAjustes {
     steam: Option<String>,
     steam_leido: bool,
     aviso: Option<(String, u32)>,
+    /// Último fallo al mostrar un aviso de prueba (`notificationError`).
+    error_avisos: Option<String>,
+    /// Confirmación de «Crear copia ahora» abierta.
+    copia_pedida: bool,
+    /// La copia se está lanzando (`_backupBusy`).
+    preparando_copia: bool,
 }
 
 impl PantallaAjustes {
@@ -80,6 +87,9 @@ impl PantallaAjustes {
             steam: None,
             steam_leido: false,
             aviso: None,
+            error_avisos: None,
+            copia_pedida: false,
+            preparando_copia: false,
         };
         pantalla.cargar_copias(cx);
         pantalla.cargar_steam(cx);
@@ -123,6 +133,63 @@ impl PantallaAjustes {
     fn abrir_desplegable(&mut self, cual: Desplegable, cx: &mut Context<Self>) {
         self.desplegable = Some(cual);
         cx.notify();
+    }
+
+    /// «Crear copia ahora». Con la copia de datos de la migración no se hace:
+    /// la rotación borraría copias buenas de los datos reales.
+    fn pedir_copia(&mut self, cx: &mut Context<Self>) {
+        if self.preparando_copia {
+            return;
+        }
+        if !todo_almacen::rutas::usa_datos_reales() {
+            self.avisar("Las copias completas se siguen creando desde la app actual.", cx);
+            return;
+        }
+        self.copia_pedida = true;
+        cx.notify();
+    }
+
+    fn cerrar_copia(&mut self, cx: &mut Context<Self>) {
+        self.copia_pedida = false;
+        cx.notify();
+    }
+
+    /// Guarda lo pendiente, deja la copia lanzada y cierra la app.
+    fn crear_copia(&mut self, cx: &mut Context<Self>) {
+        self.copia_pedida = false;
+        self.preparando_copia = true;
+        self.datos.read(cx).esperar_guardado();
+        match todo_almacen::copia::programar_al_cerrar() {
+            Ok(()) => cx.quit(),
+            Err(error) => {
+                self.preparando_copia = false;
+                self.avisar(format!("No se pudo iniciar la copia: {error}"), cx);
+                self.cargar_copias(cx);
+            }
+        }
+    }
+
+    /// «Enviar prueba» y «Probar alarma importante».
+    fn probar_aviso(&mut self, alarma: bool, cx: &mut Context<Self>) {
+        let avisos = &self.datos.read(cx).avisos;
+        let respuesta = if alarma { avisos.probar_alarma() } else { avisos.probar() };
+        cx.spawn(async move |p, cx| {
+            let resultado = cx.background_executor().spawn(async move { respuesta.recv().unwrap_or_else(|_| Err(String::new())) }).await;
+            let _ = p.update(cx, |p, cx| {
+                // La alarma de prueba, como en Flutter, solo avisa si falla.
+                let texto = match (&resultado, alarma) {
+                    (Ok(()), true) => None,
+                    (Ok(()), false) => Some("Notificación de prueba enviada."),
+                    (Err(_), _) => Some("No se pudo mostrar la notificación."),
+                };
+                p.error_avisos = resultado.err().filter(|e| !e.is_empty());
+                match texto {
+                    Some(texto) => p.avisar(texto, cx),
+                    None => cx.notify(),
+                }
+            });
+        })
+        .detach();
     }
 
     /// `SnackBar` de 4 segundos.
@@ -191,6 +258,7 @@ impl Render for PantallaAjustes {
             .child(div().flex_1().min_h_0().child(cuerpo))
             .children(dia::menu(self, cx))
             .children(self.secciones.then(|| secciones::dialogo(self, &tema, window, cx)))
+            .children(self.copia_pedida.then(|| sistema::dialogo_copia(&tema, cx)))
             .children(self.aviso.as_ref().map(|(t, _)| Aviso::new(t.clone())))
     }
 }

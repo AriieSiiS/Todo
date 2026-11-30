@@ -108,9 +108,8 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
       seguridad, Ropa, secciones y pestañas con su diálogo, Categorías,
       Completadas, estado del sistema y consejos), en una o dos columnas.
       Diferencias buscadas: no está «Conexión Android» (retirado); Kindle,
-      Google, Steam y copias solo se leen (sus botones avisan con un mensaje,
-      y Rust no escribe la configuración del agente ni el almacén seguro);
-      las notificaciones guardan los ajustes pero aún no programan avisos.
+      Google y Steam solo se leen (sus botones avisan con un mensaje, y Rust
+      no escribe la configuración del agente ni el almacén seguro).
       Ojo con el patrón: un `Container` de Flutter con `padding` y `Border.all`
       suma 1 px de borde al relleno (aquí el borde es una capa encima).
 - [x] Completadas (desde Ajustes): resumen con cifras y anillo semanal,
@@ -152,9 +151,29 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
       Otras de Biblioteca: el globo de ayuda sale sin retraso, el texto de
       las citas no se selecciona con el ratón y los degradados de las
       gráficas van relativos al trazo.
+- [x] Avisos (`todo-avisos`): mismos avisos que Flutter (tareas, comienzo
+      y cierre del día, cobros de pagos fijos), programados en Windows desde
+      un hilo propio que agrupa los cambios. Identidad propia
+      `AlejandroAfonso.Todo.Rust`; con los datos reales retira los avisos que
+      dejó programados Flutter para que no lleguen repetidos. «Enviar prueba»
+      y «Probar alarma importante» funcionan ya.
+      Diferencia: la alarma importante es un aviso de Windows de tipo alarma
+      (suena en bucle con «Posponer» 5 minutos y «Detener») en vez de la
+      ventana propia de Flutter; funciona también con la app cerrada.
+      Mientras se use la copia de datos NO se programa nada (duplicaría los
+      de Flutter): se activa solo al pasar a `Documents\Todo`.
+- [x] Una sola ventana: la segunda instancia pasa su enlace por un puerto
+      local (47631) y se cierra. Pulsar un aviso abre `todo-rust:tarea/<id>`
+      (registrado solo por la compilación release): Hoy con esa tarea.
+- [x] «Crear copia ahora»: confirmación, guarda lo pendiente, lanza
+      `tooling/backup_todo_data_full.ps1` y cierra la app; el guion la vuelve
+      a abrir. Solo con los datos reales (con la copia de la migración avisa
+      como antes, para que la rotación no borre copias buenas).
 
 ## Pendiente
 
+- Cambio final a los datos reales: probar entonces los avisos programados,
+  pulsar un aviso y «Crear copia ahora» de verdad.
 - Categorías: comprobar la disposición estrecha (ventana < 1260 px); el
   script de capturas no consigue estrechar la ventana.
 - Notas, editor: Flutter (AppFlowy) deja dos líneas en blanco tras cada

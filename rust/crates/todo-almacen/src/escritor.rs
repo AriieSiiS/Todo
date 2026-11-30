@@ -19,6 +19,8 @@ pub enum ResultadoGuardado {
 
 enum Orden {
     Guardar(Box<Estado>),
+    /// Avisa cuando todo lo pedido antes ya está en disco.
+    Esperar(Sender<()>),
     Terminar,
 }
 
@@ -39,6 +41,15 @@ impl Escritor {
     pub fn guardar(&self, estado: Estado) {
         let _ = self.envio.send(Orden::Guardar(Box::new(estado)));
     }
+
+    /// Bloquea hasta que esté guardado todo lo pedido (antes de cerrar la
+    /// app para hacer una copia completa).
+    pub fn esperar(&self) {
+        let (aviso, recepcion) = channel();
+        if self.envio.send(Orden::Esperar(aviso)).is_ok() {
+            let _ = recepcion.recv();
+        }
+    }
 }
 
 impl Drop for Escritor {
@@ -51,24 +62,42 @@ impl Drop for Escritor {
     }
 }
 
+/// Lo pendiente tras vaciar la cola: el último estado, quién espera y si
+/// hay que terminar.
+#[derive(Default)]
+struct Pendiente {
+    estado: Option<Box<Estado>>,
+    esperando: Vec<Sender<()>>,
+    terminar: bool,
+}
+
+impl Pendiente {
+    fn apuntar(&mut self, orden: Orden) {
+        match orden {
+            Orden::Guardar(estado) => self.estado = Some(estado),
+            Orden::Esperar(aviso) => self.esperando.push(aviso),
+            Orden::Terminar => self.terminar = true,
+        }
+    }
+}
+
 fn bucle(ruta: PathBuf, recepcion: Receiver<Orden>, avisar: impl Fn(ResultadoGuardado)) {
     while let Ok(orden) = recepcion.recv() {
-        let Orden::Guardar(mut estado) = orden else {
-            return;
-        };
-        let mut terminar = false;
+        let mut pendiente = Pendiente::default();
+        pendiente.apuntar(orden);
         while let Ok(siguiente) = recepcion.try_recv() {
-            match siguiente {
-                Orden::Guardar(nuevo) => estado = nuevo,
-                Orden::Terminar => terminar = true,
-            }
+            pendiente.apuntar(siguiente);
         }
-        let resultado = match crate::archivo::escribir(&ruta, &estado) {
-            Ok(()) => ResultadoGuardado::Guardado,
-            Err(error) => ResultadoGuardado::Error(error.to_string()),
-        };
-        avisar(resultado);
-        if terminar {
+        if let Some(estado) = pendiente.estado {
+            avisar(match crate::archivo::escribir(&ruta, &estado) {
+                Ok(()) => ResultadoGuardado::Guardado,
+                Err(error) => ResultadoGuardado::Error(error.to_string()),
+            });
+        }
+        for aviso in pendiente.esperando {
+            let _ = aviso.send(());
+        }
+        if pendiente.terminar {
             return;
         }
     }
@@ -94,6 +123,12 @@ mod pruebas {
             }
         }
         assert!(crate::archivo::leer(&ruta).unwrap().modo_oscuro);
+        let escritor = Escritor::iniciar(ruta.clone(), |_| {});
+        let mut claro: Estado = serde_json::from_str("{}").unwrap();
+        claro.modo_oscuro = false;
+        escritor.guardar(claro);
+        escritor.esperar();
+        assert!(!crate::archivo::leer(&ruta).unwrap().modo_oscuro, "esperar vuelve con todo en disco");
         assert!(avisos.lock().unwrap().iter().all(|a| *a == ResultadoGuardado::Guardado));
     }
 }

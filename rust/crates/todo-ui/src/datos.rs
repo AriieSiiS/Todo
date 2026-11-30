@@ -4,7 +4,9 @@ use futures::channel::mpsc::{unbounded, UnboundedReceiver};
 use futures::StreamExt;
 use gpui_kit::{App, AppContext, Context, Entity};
 use todo_almacen::escritor::{Escritor, ResultadoGuardado};
+use todo_avisos::Avisos;
 use todo_aplicacion::Espacio;
+use todo_dominio::enumerados::Seccion;
 
 pub struct Datos {
     pub espacio: Espacio,
@@ -13,23 +15,47 @@ pub struct Datos {
     pub guardado: Option<ResultadoGuardado>,
     /// Hora del último guardado correcto de esta sesión (`lastSavedAt`).
     pub ultimo_guardado: Option<chrono::NaiveDateTime>,
+    /// Recordatorios de Windows, que se reprograman con cada cambio.
+    pub avisos: Avisos,
+    /// Tarea que Hoy debe abrir porque se pulsó su aviso
+    /// (`takeNotificationTaskToOpen`).
+    pub tarea_pedida: Option<String>,
 }
 
 impl Datos {
-    pub fn crear(espacio: Espacio, ruta: std::path::PathBuf, cx: &mut App) -> Entity<Self> {
+    pub fn crear(espacio: Espacio, ruta: std::path::PathBuf, avisos: Avisos, cx: &mut App) -> Entity<Self> {
         let (envio, recepcion) = unbounded();
         let escritor = Escritor::iniciar(ruta, move |resultado| {
             let _ = envio.unbounded_send(resultado);
         });
-        let datos = cx.new(|_| Self { espacio, escritor, guardado: None, ultimo_guardado: None });
+        avisos.programar(espacio.planes_de_aviso());
+        let datos = cx.new(|_| Self { espacio, escritor, guardado: None, ultimo_guardado: None, avisos, tarea_pedida: None });
         escuchar_guardados(&datos, recepcion, cx);
         datos
+    }
+
+    /// Abre lo que pide un aviso pulsado: `todo-rust:tarea/<id>` abre Hoy
+    /// con esa tarea en el editor y cualquier otro enlace solo abre Hoy.
+    pub fn abrir_enlace(&mut self, enlace: &str, cx: &mut Context<Self>) {
+        let tarea = enlace.strip_prefix("todo-rust:tarea/").filter(|id| self.espacio.estado.tarea(id).is_some());
+        self.tarea_pedida = tarea.map(str::to_owned);
+        if self.espacio.seccion() == Seccion::Hoy {
+            cx.notify();
+        } else {
+            self.cambiar(cx, |e| e.poner_seccion(Seccion::Hoy));
+        }
+    }
+
+    /// Bloquea hasta que esté guardado todo lo pendiente.
+    pub fn esperar_guardado(&self) {
+        self.escritor.esperar();
     }
 
     /// Aplica un cambio, lo manda guardar y redibuja.
     pub fn cambiar(&mut self, cx: &mut Context<Self>, cambio: impl FnOnce(&mut Espacio)) {
         cambio(&mut self.espacio);
         self.escritor.guardar(self.espacio.estado.clone());
+        self.avisos.programar(self.espacio.planes_de_aviso());
         cx.notify();
     }
 }

@@ -1,0 +1,26 @@
+[package]
+name = "todo-avisos"
+description = "Avisos de Windows: recordatorios programados y pruebas de Ajustes."
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+todo-dominio = { path = "../todo-dominio" }
+chrono.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["UI_Notifications", "Data_Xml_Dom", "Foundation", "Foundation_Collections", "Win32_System_WinRT"] }
+windows-registry = "0.6"
+
+# Las mismas normas que el resto, salvo que `unsafe` se permite donde se
+# marque: solo para iniciar WinRT en el hilo de avisos.
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "warn"
+too_many_lines = "warn"
+cognitive_complexity = "warn"
+too_many_arguments = "warn"

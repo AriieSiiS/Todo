@@ -11,6 +11,12 @@ pub fn carpeta_datos() -> PathBuf {
     documentos().join("Todo-rust")
 }
 
+/// La app trabaja ya con los datos reales de `Documents\Todo` (tras el cambio
+/// final). Hasta entonces no programa avisos para no duplicar los de Flutter.
+pub fn usa_datos_reales() -> bool {
+    carpeta_datos() == documentos().join("Todo")
+}
+
 pub fn carpeta_runtime() -> PathBuf {
     carpeta_datos().join("runtime")
 }
