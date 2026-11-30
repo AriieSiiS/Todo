@@ -13,6 +13,7 @@ mod anual;
 mod barra;
 mod cabecera;
 mod citas_cabecera;
+mod club;
 mod colecciones;
 mod columnas;
 mod comun;
@@ -128,6 +129,8 @@ pub struct PantallaBiblioteca {
     /// «Tu año de lectura», si está abierto.
     anual: Option<anual::EstadoAnual>,
     colecciones: colecciones::EstadoColecciones,
+    /// Club de lectura, si está abierto.
+    club: Option<club::EstadoClub>,
     foco_ficha: FocusHandle,
     /// Hueco de los controles de la derecha de la barra y de la rejilla.
     medida_barra: Medida,
@@ -172,6 +175,7 @@ impl PantallaBiblioteca {
             lista_tipo: None,
             citas_cabecera: None,
             anual: None,
+            club: None,
             foco_ficha: cx.focus_handle(),
             medida_barra: Medida::default(),
             medida_rejilla: Medida::default(),
@@ -372,6 +376,7 @@ impl Render for PantallaBiblioteca {
             .children(citas_cabecera::capas(self, window, cx))
             .children(anual::capas(self, window, cx))
             .children(colecciones::capas(self, window, cx))
+            .children(club::capas(self, window, cx))
             .children(ficha_ui::capas(self, window, cx))
             .children(acciones::capas(self, window, cx))
             .children(self.editor.clone())

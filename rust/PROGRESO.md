@@ -170,6 +170,11 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
       a abrir. Solo con los datos reales (con la copia de la migración avisa
       como antes, para que la rotación no borre copias buenas).
 
+- [x] Club de lectura (en Libros): «Por clubes» y «Por fecha», tarjetas
+      con hoja de calendario, «Próxima» y «Por confirmar»; menú (añadir a
+      Biblioteca, Goodreads, editar, quitar) y editor de sesión con
+      sugerencias de libros y clubes.
+
 ## Pendiente
 
 - Cambio final a los datos reales: probar entonces los avisos programados,

@@ -6,16 +6,11 @@ use std::rc::Rc;
 use gpui_kit::{div, prelude::*, px, App, Context, Entity, EventEmitter, SharedString, Window};
 use todo_ui_kit::campo::{Campo, Estilo, EventoCampo};
 use todo_ui_kit::dialogo::{self, Accion, Dialogo};
-use todo_ui_kit::tema::argb;
 use todo_ui_kit::{boton, marco, Tema};
 
 /// Tinta de los botones rellenos sobre el acento.
 pub fn tinta_relleno(tema: &Tema) -> gpui_kit::Rgba {
-    if tema.oscuro {
-        tema.m3_sobre_primario
-    } else {
-        argb(0xFFFF_FFFF)
-    }
+    boton::tinta_relleno(tema)
 }
 
 /// `AlertDialog` con «Cancelar» y la acción en un botón relleno.

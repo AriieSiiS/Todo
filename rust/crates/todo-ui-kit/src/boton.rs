@@ -50,8 +50,17 @@ pub fn relleno_de_color(id: impl Into<SharedString>, texto: impl Into<SharedStri
 
 /// `FilledButton.icon` (y `.tonalIcon`, que el tema pinta igual):
 /// fondo musgo, 18 a los lados, icono de 18 y 8 de separación.
+/// Tinta de los botones rellenos sobre el acento (`onPrimary` del tema).
+pub fn tinta_relleno(tema: &Tema) -> Rgba {
+    if tema.oscuro {
+        tema.m3_sobre_primario
+    } else {
+        crate::tema::argb(0xFFFF_FFFF)
+    }
+}
+
 pub fn relleno_con_icono(id: impl Into<SharedString>, icono: char, texto: impl Into<SharedString>, tema: &Tema) -> Stateful<Div> {
-    let tinta = if tema.oscuro { tema.m3_sobre_primario } else { crate::tema::argb(0xFFFF_FFFF) };
+    let tinta = tinta_relleno(tema);
     let fondo = tema.acento;
     base(id)
         .h(px(32.0))

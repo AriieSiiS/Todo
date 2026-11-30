@@ -20,7 +20,8 @@ pub fn cabecera(p: &PantallaBiblioteca, tema: &Tema, cx: &Context<PantallaBiblio
     if tipo == Some(TipoBiblioteca::Libro) {
         let club = p.datos.read(cx).espacio.club_lectura_visible();
         if club {
-            acciones = acciones.child(icono("club-lectura", i::GROUPS_OUTLINED, "El club de lectura no está en la versión nueva.", tema, cx));
+            let club = boton::de_icono("club-lectura", i::GROUPS_OUTLINED, tema.m3_icono).on_click(cx.listener(|p, _, _, cx| p.abrir_club(cx)));
+            acciones = acciones.child(club);
         }
         let citas = boton::de_icono("citas-libros", i::FORMAT_QUOTE_ROUNDED, tema.m3_icono).on_click(cx.listener(|p, _, window, cx| p.abrir_citas(window, cx)));
         let anual = boton::de_icono("estadisticas-lectura", i::INSIGHTS_OUTLINED, tema.m3_icono).on_click(cx.listener(|p, _, _, cx| p.abrir_anual(cx)));

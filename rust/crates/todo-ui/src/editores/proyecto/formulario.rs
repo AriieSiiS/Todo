@@ -9,7 +9,7 @@ use todo_ui_kit::campo::Campo;
 use todo_ui_kit::color::hex;
 use todo_ui_kit::icono::{Icono, Simbolo};
 use todo_ui_kit::interruptor::interruptor;
-use todo_ui_kit::segmentado::{botones, segmentado};
+use todo_ui_kit::segmentado::{botones, segmentado, Eleccion};
 use todo_ui_kit::tema::argb;
 use todo_ui_kit::texto::Texto;
 use todo_ui_kit::{chip, iconos as i, marco, Tema};
@@ -86,7 +86,7 @@ fn estado(e: &EditorProyecto, tema: &Tema, window: &Window, cx: &Context<EditorP
     let al_elegir = Rc::new(move |n: usize, _: &mut Window, cx: &mut App| {
         let _ = editor.update(cx, |e, cx| e.cambiar(cx, |e| e.estado = ESTADOS[n].0));
     });
-    div().flex().child(botones("estado-proyecto", &textos, elegido, al_elegir, tema, window))
+    div().flex().child(botones("estado-proyecto", &textos, Eleccion { elegida: elegido, al_elegir }, tema, window))
 }
 
 /// Iconos, colores y «Color personalizado».
