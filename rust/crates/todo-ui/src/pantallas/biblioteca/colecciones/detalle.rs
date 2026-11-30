@@ -10,7 +10,7 @@ use gpui_kit::{div, linear_color_stop, linear_gradient, prelude::*, px, relative
 use todo_aplicacion::biblioteca::colecciones::{self as col, clave_grupo, clave_obra, es_tomo, estado_obra, obra_en_biblioteca, Catalogo, Coleccion};
 use todo_aplicacion::Espacio;
 use todo_dominio::biblioteca::ElementoBiblioteca;
-use todo_dominio::enumerados::EstadoBiblioteca;
+use todo_dominio::enumerados::{EstadoBiblioteca, TipoBiblioteca};
 use todo_ui_kit::icono::Icono;
 use todo_ui_kit::menu::{Ancla, Medida};
 use todo_ui_kit::tema::{argb, con_alfa};
@@ -38,6 +38,8 @@ pub enum MenuDetalle {
 /// La saga abierta y sus filtros.
 pub struct Detalle {
     pub id: String,
+    /// Tipo elegido en la pestaña al abrirla: solo se ven sus obras.
+    pub tipo: Option<TipoBiblioteca>,
     pub ver_quitadas: bool,
     pub seleccionando: bool,
     pub seleccion: HashSet<String>,
@@ -53,9 +55,10 @@ pub struct Detalle {
 }
 
 impl Detalle {
-    pub fn new(id: &str) -> Self {
+    pub fn new(id: &str, tipo: Option<TipoBiblioteca>) -> Self {
         Self {
             id: id.to_owned(),
+            tipo,
             ver_quitadas: false,
             seleccionando: false,
             seleccion: HashSet::new(),
@@ -85,8 +88,9 @@ impl Vista {
         let cat = catalogo();
         let c = cat.por_id(&d.id)?;
         let portadas = Catalogo::portadas_enlazadas(e);
-        let obras: HashMap<usize, ElementoBiblioteca> = c.obras().into_iter().map(|i| (i, cat.editada(e, c, i, &portadas))).collect();
-        let quitadas: Vec<usize> = c.obras().into_iter().filter(|&i| e.coleccion_oculta(&clave_obra(c, &cat.obras[i]))).collect();
+        let de_tipo = c.de_tipo(d.tipo, cat);
+        let obras: HashMap<usize, ElementoBiblioteca> = de_tipo.obras().into_iter().map(|i| (i, cat.editada(e, c, i, &portadas))).collect();
+        let quitadas: Vec<usize> = de_tipo.obras().into_iter().filter(|&i| e.coleccion_oculta(&clave_obra(c, &cat.obras[i]))).collect();
         let ver_quitadas = d.ver_quitadas && !quitadas.is_empty();
         let filtrar = |lista: Vec<usize>| -> Vec<usize> {
             let mut lista: Vec<usize> = lista
@@ -100,9 +104,9 @@ impl Vista {
             lista
         };
         let mut grupos: Vec<(String, Vec<usize>)> = if d.por_anio {
-            vec![("Por año de salida".to_owned(), filtrar(c.obras()))]
+            vec![("Por año de salida".to_owned(), filtrar(de_tipo.obras()))]
         } else {
-            let lista = c.grupos.iter().map(|g| (g.nombre.clone(), filtrar(cat.obras_del_apartado(e, c, g)))).collect();
+            let lista = de_tipo.grupos.iter().map(|g| (g.nombre.clone(), filtrar(cat.obras_del_apartado(e, c, g)))).collect();
             col::segun_orden(lista, e.orden_coleccion(&col::clave_orden_apartados(c)).as_deref(), |(n, _)| n.clone())
         };
         grupos.retain(|(_, l)| !l.is_empty());
@@ -116,8 +120,8 @@ impl Vista {
 
     /// Obras sin quitar con su estado.
     fn sin_quitar<'a>(&'a self, e: &Espacio) -> Vec<(&'a ElementoBiblioteca, Option<EstadoBiblioteca>)> {
-        let mut lista: Vec<usize> = self.c.obras().into_iter().filter(|i| !self.quitadas.contains(i)).collect();
-        lista.dedup();
+        let mut lista: Vec<usize> = self.obras.keys().copied().filter(|i| !self.quitadas.contains(i)).collect();
+        lista.sort_unstable();
         lista.iter().map(|i| (&self.obras[i], estado_obra(e, &self.obras[i]))).collect()
     }
 }
@@ -218,7 +222,10 @@ fn botones(d: &Detalle, v: &Vista, e: &Espacio, cx: &Context<PantallaBiblioteca>
         let seleccionar = secundario("coleccion-seleccionar", (Some((i::CHECKLIST_ROUNDED, 18.0)), None), "Seleccionar", &tema);
         fila = fila.child(seleccionar.on_click(cx.listener(|p, _, _, cx| p.con_detalle(cx, |d| d.seleccionando = true))));
     }
-    if !v.quitadas.is_empty() {
+    if v.quitadas.is_empty() {
+        // Flutter deja 10 tras «Seleccionar» aunque no haya «Quitadas».
+        fila = fila.child(div());
+    } else {
         let (icono, texto) = if v.ver_quitadas {
             (i::COLLECTIONS_BOOKMARK_OUTLINED, "Ver la colección".to_owned())
         } else {

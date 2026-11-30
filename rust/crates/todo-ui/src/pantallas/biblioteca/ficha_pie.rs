@@ -49,7 +49,12 @@ pub fn pie(f: &Ficha, e: &ElementoBiblioteca, tema: &Tema, cx: &Context<Pantalla
     fila
 }
 
-/// `_libraryDetailSecondaryButtonStyle`: 48 de alto, 100 de ancho mínimo,
+/// Los botones piden 48 de alto, pero en escritorio Flutter usa densidad
+/// compacta: 8 menos de alto y de ancho mínimo.
+const DENSIDAD: f32 = 8.0;
+const ALTO: f32 = 48.0 - DENSIDAD;
+
+/// `_libraryDetailSecondaryButtonStyle`: 40 de alto, 92 de ancho mínimo,
 /// fondo del panel, borde fino y radio 8. Con icono delante, 16 y 24 a los
 /// lados (`OutlinedButton.icon`); si no, 24.
 pub(super) fn secundario(id: &'static str, (antes, despues): (ConIcono, ConIcono), texto: impl Into<SharedString>, tema: &Tema) -> Stateful<Div> {
@@ -60,8 +65,8 @@ pub(super) fn secundario(id: &'static str, (antes, despues): (ConIcono, ConIcono
     div()
         .id(id)
         .relative()
-        .h(px(48.0))
-        .min_w(px(100.0))
+        .h(px(ALTO))
+        .min_w(px(100.0 - DENSIDAD))
         .pl(px(izquierda))
         .pr(px(24.0))
         .flex()
@@ -78,18 +83,18 @@ pub(super) fn secundario(id: &'static str, (antes, despues): (ConIcono, ConIcono
         .children(despues.map(icono))
 }
 
-/// Editar: verde, texto blanco, 124 × 48 y radio 8.
+/// Editar: verde, texto blanco, 116 × 40 y radio 8.
 fn editar() -> Stateful<Div> {
     verde("ficha-editar", i::EDIT_OUTLINED, "Editar")
 }
 
-/// `FilledButton.icon` verde de la ficha: texto blanco, 124 × 48 y radio 8.
+/// `FilledButton.icon` verde de la ficha: texto blanco, 116 × 40 y radio 8.
 pub(super) fn verde(id: &'static str, icono: char, texto: &'static str) -> Stateful<Div> {
     let blanco = argb(0xFFFF_FFFF);
     div()
         .id(id)
-        .h(px(48.0))
-        .min_w(px(124.0))
+        .h(px(ALTO))
+        .min_w(px(124.0 - DENSIDAD))
         .pl(px(16.0))
         .pr(px(24.0))
         .flex()

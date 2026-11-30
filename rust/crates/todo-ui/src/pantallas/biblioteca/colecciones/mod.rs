@@ -23,7 +23,7 @@ use gpui_kit::{AppContext, Context, Entity, Window};
 use todo_aplicacion::biblioteca::colecciones::{Catalogo, Portadas};
 use todo_aplicacion::Espacio;
 use todo_dominio::biblioteca::ElementoBiblioteca;
-use todo_dominio::enumerados::EstadoBiblioteca;
+use todo_dominio::enumerados::{EstadoBiblioteca, TipoBiblioteca};
 use todo_ui_kit::campo::{Campo, Estilo, EventoCampo};
 use todo_ui_kit::menu::{Ancla, Medida};
 use todo_ui_kit::Tema;
@@ -95,9 +95,16 @@ impl EstadoColecciones {
 
 impl PantallaBiblioteca {
     /// `_abrirColeccion`.
+    /// Abre la saga desde la pestaña: con un tipo elegido, solo sus obras de
+    /// ese tipo (`_coleccionDeTipo`).
     pub(super) fn abrir_coleccion(&mut self, id: &str, cx: &mut Context<Self>) {
+        let tipo = self.filtros[0].tipo;
+        self.abrir_saga(id, tipo, cx);
+    }
+
+    fn abrir_saga(&mut self, id: &str, tipo: Option<TipoBiblioteca>, cx: &mut Context<Self>) {
         self.colecciones.menu = None;
-        self.colecciones.detalle = Some(Detalle::new(id));
+        self.colecciones.detalle = Some(Detalle::new(id, tipo));
         cx.notify();
     }
 
@@ -111,7 +118,7 @@ impl PantallaBiblioteca {
             self.ficha = None;
             self.lista_tipo = None;
             let id = c.id.clone();
-            self.abrir_coleccion(&id, cx);
+            self.abrir_saga(&id, None, cx);
         }
     }
 
