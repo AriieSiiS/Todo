@@ -2,7 +2,7 @@
 //! todo tamaño pasa por `Lienzo::px`, que lo escala al hueco real, y las
 //! animaciones dependen del avance `t` (0 → 1).
 
-use gpui_kit::{div, prelude::*, px, AnyElement, Div, Pixels, Rgba};
+use gpui_kit::{div, prelude::*, px, Div, Pixels, Rgba};
 use todo_ui_kit::fuentes;
 use todo_ui_kit::tema::{argb, con_alfa};
 use todo_ui_kit::texto::Texto;
@@ -26,8 +26,6 @@ pub enum Curva {
     SalidaCubica,
     SalidaExpo,
     SalidaAtras,
-    Lineal,
-    EntradaSalida,
     /// `Curves.elasticOut` (periodo 0,4).
     Elastica,
 }
@@ -47,19 +45,11 @@ impl Curva {
                 let (c1, c3) = (1.70158, 2.70158);
                 1.0 + c3 * (x - 1.0).powi(3) + c1 * (x - 1.0).powi(2)
             }
-            Curva::Lineal => x,
             Curva::Elastica => {
                 if x <= 0.0 || x >= 1.0 {
                     x.clamp(0.0, 1.0)
                 } else {
                     2f32.powf(-10.0 * x) * ((x - 0.1) * std::f32::consts::TAU / 0.4).sin() + 1.0
-                }
-            }
-            Curva::EntradaSalida => {
-                if x < 0.5 {
-                    4.0 * x * x * x
-                } else {
-                    1.0 - (-2.0 * x + 2.0).powi(3) / 2.0
                 }
             }
         }
@@ -107,11 +97,6 @@ impl Lienzo {
 
     pub fn tramo_con(&self, desde: f32, hasta: f32, curva: Curva) -> f32 {
         tramo(self.t, desde, hasta, curva)
-    }
-
-    /// Un leve vaivén continuo para que nada quede del todo quieto.
-    pub fn vaiven(&self, amplitud: f32) -> f32 {
-        (self.t * std::f32::consts::PI * 2.0).sin() * amplitud
     }
 
     /// `Aparece`: fundido y desplazamiento a partir de `desde`.
@@ -175,9 +160,4 @@ impl Lienzo {
     pub fn ancho(&self, v: f32) -> Div {
         div().flex_none().w(self.px(v))
     }
-}
-
-/// Atajo para dar a un elemento su tipo de lista.
-pub fn cualquiera(e: impl IntoElement) -> AnyElement {
-    e.into_any_element()
 }

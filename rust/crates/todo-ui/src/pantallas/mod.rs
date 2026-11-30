@@ -2,6 +2,7 @@
 
 mod ajustes;
 mod biblioteca;
+pub(crate) use biblioteca::catalogo_colecciones;
 mod calendario;
 mod categorias;
 mod completadas;

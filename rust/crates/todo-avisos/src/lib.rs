@@ -65,6 +65,12 @@ impl Avisos {
         self.mostrar(xml::prueba_alarma())
     }
 
+    /// Un aviso suelto ahora mismo (p. ej. «Tu Wrapped ya está listo»).
+    pub fn avisar(&self, id: u32, titulo: &str, cuerpo: &str) -> Respuesta {
+        let cuando = chrono::Local::now().naive_local();
+        self.mostrar(PlanAviso { id, titulo: titulo.into(), cuerpo: cuerpo.into(), cuando, tarea: None, importante: false })
+    }
+
     fn mostrar(&self, plan: PlanAviso) -> Respuesta {
         let (respuesta, recepcion) = channel();
         if let Err(error) = self.envio.send(Orden::Mostrar(plan, respuesta)) {

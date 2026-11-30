@@ -7,6 +7,7 @@
 //! - `diapositiva`, `diapositivas`: el contenido de cada tipo.
 //! - `pantalla`: un Wrapped abierto (cálculo, ajustes y reproductor).
 
+mod aviso;
 mod calculado;
 mod diapositiva;
 mod diapositivas;
@@ -19,4 +20,5 @@ mod piezas;
 mod reproductor;
 mod vista;
 
+pub use aviso::AvisoWrapped;
 pub use pantalla::{leer_ajustes, EventoWrapped, PantallaWrapped};

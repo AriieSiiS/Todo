@@ -183,7 +183,6 @@ pub(super) struct Lista<'c> {
     calc: &'c Rc<Calculado>,
     nombres: &'static [(&'static str, &'static str)],
     pub lista: Vec<Diapositiva>,
-    fija: Option<Paleta>,
     ciclo: usize,
     por_portadas: bool,
 }
@@ -194,7 +193,7 @@ impl<'c> Lista<'c> {
         let nombre = r.comun().ajustes.paleta.as_deref().map(|p| p.trim().to_lowercase()).unwrap_or_default();
         let fija = Paleta::por_nombre(&nombre);
         let ciclo = fija.and_then(|f| Paleta::CICLO.iter().position(|p| *p == f)).unwrap_or(0);
-        Lista { calc, nombres: nombres(r.tipo()), lista: Vec::new(), fija, ciclo, por_portadas: fija.is_none() && nombre != "ciclo" }
+        Lista { calc, nombres: nombres(r.tipo()), lista: Vec::new(), ciclo, por_portadas: fija.is_none() && nombre != "ciclo" }
     }
 
     /// Paleta de la siguiente diapositiva: la de su portada o la del ciclo.

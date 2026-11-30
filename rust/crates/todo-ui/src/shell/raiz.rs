@@ -10,6 +10,7 @@ use crate::editores::nota::{EditorNota, Forma};
 use crate::editores::Cerrar;
 use crate::pantallas::Pantallas;
 use crate::shell::barra_lateral::BarraLateral;
+use crate::wrapped::AvisoWrapped;
 
 pub struct Raiz {
     datos: Entity<Datos>,
@@ -20,13 +21,16 @@ pub struct Raiz {
     foco: FocusHandle,
     /// «Nueva nota» de Ctrl+Mayús+N (`_captureQuickNote`).
     nota_rapida: Option<Entity<EditorNota>>,
+    /// Tarjeta de «Tu Wrapped está listo».
+    aviso_wrapped: Entity<AvisoWrapped>,
 }
 
 impl Raiz {
     pub fn new(datos: Entity<Datos>, cx: &mut Context<Self>) -> Self {
         cx.observe(&datos, |_, _, cx| cx.notify()).detach();
         let barra = cx.new(|cx| BarraLateral::new(datos.clone(), cx));
-        Self { datos, pantallas: Pantallas::default(), barra, foco: cx.focus_handle(), nota_rapida: None }
+        let aviso_wrapped = cx.new(|cx| AvisoWrapped::new(datos.clone(), cx));
+        Self { datos, pantallas: Pantallas::default(), barra, foco: cx.focus_handle(), nota_rapida: None, aviso_wrapped }
     }
 }
 
@@ -54,6 +58,7 @@ impl Render for Raiz {
                 }
             }))
             .size_full()
+            .relative()
             .flex()
             .flex_row()
             .bg(linear_gradient(135.0, linear_color_stop(tema.fondo_inicio, 0.0), linear_color_stop(tema.fondo_fin, 1.0)))
@@ -71,6 +76,7 @@ impl Render for Raiz {
                         .child(pagina),
                 ),
             )
+            .child(self.aviso_wrapped.clone())
             .children(self.nota_rapida.clone())
     }
 }

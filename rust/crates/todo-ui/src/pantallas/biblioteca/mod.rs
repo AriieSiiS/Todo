@@ -15,6 +15,7 @@ mod cabecera;
 mod citas_cabecera;
 mod club;
 mod colecciones;
+pub(crate) use colecciones::catalogo as catalogo_colecciones;
 mod columnas;
 mod comun;
 mod editor;

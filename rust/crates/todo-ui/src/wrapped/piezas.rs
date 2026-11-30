@@ -11,7 +11,7 @@ use todo_ui_kit::iconos as i;
 use todo_ui_kit::imagen::nitida;
 use todo_ui_kit::sombra;
 
-use super::lienzo::{blanco, color, Lienzo, BLANCO};
+use super::lienzo::{blanco, color, Lienzo};
 
 /// Dos colores de fondo y un acento.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -202,9 +202,4 @@ pub fn estrellas(l: &Lienzo, valor: f64, tam: f32) -> Div {
         let icono = if valor >= n { i::STAR_ROUNDED } else if valor >= n - 0.5 { i::STAR_HALF_ROUNDED } else { i::STAR_OUTLINE_ROUNDED };
         Icono::new(icono, if valor >= n - 0.5 { oro } else { blanco(0.3) }).tam(tam * l.k)
     }))
-}
-
-/// Blanco puro (para los textos que no cambian de color).
-pub const fn blanco_puro() -> Rgba {
-    BLANCO
 }

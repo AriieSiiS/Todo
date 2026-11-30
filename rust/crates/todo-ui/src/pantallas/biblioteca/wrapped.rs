@@ -17,7 +17,7 @@ use crate::wrapped::{leer_ajustes, EventoWrapped, PantallaWrapped};
 /// Lo abierto: el diálogo o un Wrapped.
 pub enum EstadoWrapped {
     Centro,
-    Abierto(Entity<PantallaWrapped>, Subscription),
+    Abierto { pantalla: Entity<PantallaWrapped>, _eventos: Subscription },
 }
 
 impl PantallaBiblioteca {
@@ -37,14 +37,14 @@ impl PantallaBiblioteca {
         let sub = cx.subscribe(&pantalla, |p, _, e: &EventoWrapped, cx| match e {
             EventoWrapped::Cerrar => p.cerrar_wrapped(cx),
         });
-        self.wrapped = Some(EstadoWrapped::Abierto(pantalla, sub));
+        self.wrapped = Some(EstadoWrapped::Abierto { pantalla, _eventos: sub });
         cx.notify();
     }
 }
 
 pub fn capas(p: &PantallaBiblioteca, window: &Window, cx: &Context<PantallaBiblioteca>) -> Option<AnyElement> {
     match p.wrapped.as_ref()? {
-        EstadoWrapped::Abierto(pantalla, _) => Some(pantalla.clone().into_any_element()),
+        EstadoWrapped::Abierto { pantalla, .. } => Some(pantalla.clone().into_any_element()),
         EstadoWrapped::Centro => Some(centro(p, window, cx)),
     }
 }
