@@ -201,7 +201,8 @@ impl Rejilla {
             // Primer dibujo o ventana nueva: sin animar, y otra pasada ya con la medida.
             self.ancho_tarjeta = ancho_tarjeta;
             self.movimientos.clear();
-            window.refresh();
+            // `refresh` no hace nada mientras se dibuja: se pide al acabar.
+            window.on_next_frame(|window, _| window.refresh());
         }
         self.desplazar(window);
         let ahora = Instant::now();
@@ -243,7 +244,7 @@ impl Rejilla {
             .relative()
             .size_full()
             .child(div().id("rejilla").size_full().overflow_y_scroll().track_scroll(&self.desplazamiento).child(contenido))
-            .child(self.vista.capa())
+            .child(self.vista.capa_viva())
             .into_any_element()
     }
 

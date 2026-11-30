@@ -29,6 +29,9 @@ struct Datos {
     min: usize,
     max: Option<usize>,
     recorte: bool,
+    /// Se ve la etiqueta dentro (vacío y sin foco): en un campo de varias
+    /// líneas va centrada en vertical (`alignLabelWithHint: false`).
+    etiqueta_dentro: bool,
 }
 
 impl Datos {
@@ -42,6 +45,7 @@ impl Datos {
             min: campo.min_lineas,
             max: campo.max_lineas,
             recorte: campo.recorte,
+            etiqueta_dentro: !campo.etiqueta.is_empty() && !campo.etiqueta_arriba(window),
         }
     }
 
@@ -71,6 +75,8 @@ impl Datos {
 pub struct Pintura {
     forma: Forma,
     pista: Option<Forma>,
+    /// Cuánto se baja la pista (la etiqueta centrada).
+    bajada_pista: f32,
 }
 
 impl Element for ElementoCampo {
@@ -121,7 +127,11 @@ impl Element for ElementoCampo {
             c.forma = Some(forma.clone());
             c.limites = Some(limites);
         });
-        Pintura { forma, pista }
+        let bajada_pista = match &pista {
+            Some(p) if datos.etiqueta_dentro && datos.max != Some(1) => ((alto - p.alto_linea * p.lineas.len() as f32) / 2.0).max(0.0),
+            _ => 0.0,
+        };
+        Pintura { forma, pista, bajada_pista }
     }
 
     fn paint(
@@ -151,7 +161,7 @@ impl Element for ElementoCampo {
                 pintar_rango(forma, &seleccion, origen, estilo.seleccion, forma.alto_linea, window);
             }
             match &pintura.pista {
-                Some(pista) => pintar_letras(pista, origen, &estilo.de_pista(), window),
+                Some(pista) => pintar_letras(pista, (origen.0, origen.1 + pintura.bajada_pista), &estilo.de_pista(), window),
                 None => pintar_letras(forma, origen, &estilo, window),
             }
             if let Some(marcado) = marcado {

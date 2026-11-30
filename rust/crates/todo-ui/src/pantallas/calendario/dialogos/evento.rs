@@ -175,9 +175,9 @@ fn fechas(e: &Evento, tema: &Tema, cx: &mut Context<Dialogo>) -> Div {
         let boton = boton_con_icono("ultimo-dia-evento", i::EVENT_AVAILABLE_ROUNDED, format!("Hasta {}", fecha_corta(ultimo)), tema)
             .flex_1()
             .on_click(cx.listener(move |d, _, _, cx| d.abrir_fecha(Objetivo::UltimoDia, ultimo, dia, cx)));
-        div().flex_1().flex().child(div().w(px(8.0)).flex_none()).child(boton)
+        [div().w(px(8.0)).flex_none().into_any_element(), boton.min_w_0().into_any_element()]
     });
-    div().flex().child(primero).children(hasta)
+    div().flex().child(primero.min_w_0()).children(hasta.into_iter().flatten())
 }
 
 /// «Desde» y «Hasta» de un evento con hora.

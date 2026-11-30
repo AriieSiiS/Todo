@@ -12,7 +12,9 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
   Nunca escribe en `Documents\Todo`.
 - Referencias visuales de Flutter: `docs/referencia-ui/flutter/*.png`
   (`rust/tooling/capturar_referencias.ps1`). Capturas de la app Rust:
-  `rust/tooling/captura.ps1 -Proceso todo-rust`.
+  `rust/tooling/captura.ps1 -Proceso todo-rust`. También hay de Flutter
+  «Tu año de lectura», las pestañas de Biblioteca, la saga, la edición de
+  una nota y la agenda, la semana y los diálogos del Calendario.
 - Para usar a diario, la compilación optimizada: `cargo build --release -p
   todo-app` (`target\release\todo-rust.exe`). La de desarrollo es bastante
   más lenta.
@@ -153,6 +155,9 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
 
 ## Pendiente
 
-- Categorías: comprobar la disposición estrecha (ventana < 1260 px).
-- Calendario: repetir las capturas de agenda, evento y bloque.
-- Notas: separación de los títulos de bloque (falta la captura de Flutter).
+- Categorías: comprobar la disposición estrecha (ventana < 1260 px); el
+  script de capturas no consigue estrechar la ventana.
+- Notas, editor: Flutter (AppFlowy) deja dos líneas en blanco tras cada
+  salto de línea del cuerpo y corta las líneas un poco antes (unos 12 px);
+  el título no sale con el borde de foco. Falta decidir cómo igualarlo.
+- Notas: separación de los títulos de bloque.

@@ -125,7 +125,7 @@ fn fila(e: &Entrada, tema: &Tema, cx: &Context<PantallaCalendario>) -> impl Into
         .child(div().w(px(20.0)).flex_none())
         .child(div().w(px(4.0)).h(px(34.0)).flex_none().rounded_full().bg(argb(e.punto)))
         .child(div().w(px(16.0)).flex_none())
-        .child(div().w(px(116.0)).flex_none().child(Texto::new(e.hora(), tema.texto_fuerte).peso(600).una_linea()))
+        .child(div().w(px(116.0)).flex_none().child(Texto::new(e.hora(), tema.texto_fuerte).peso(600).tabular().una_linea()))
         .child(div().flex_1().min_w_0().child(Texto::new(e.titulo.clone(), tema.texto_fuerte).tam(16.0).peso(500).una_linea()));
     if let Some(categoria) = &e.categoria {
         fila = fila.child(div().w(px(10.0)).flex_none()).child(div().max_w(px(150.0)).flex().child(piezas::insignia(

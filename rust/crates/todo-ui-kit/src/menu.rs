@@ -88,7 +88,8 @@ impl Medida {
         let celda = self.0.clone();
         let medir = move |limites: Bounds<Pixels>, window: &mut Window, _: &mut App| {
             if celda.get().size != limites.size {
-                window.refresh();
+                // `refresh` no hace nada mientras se dibuja: se pide al acabar.
+                window.on_next_frame(|window, _| window.refresh());
             }
             celda.set(limites);
         };

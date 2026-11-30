@@ -38,6 +38,7 @@ pub struct Texto {
     tachado: bool,
     subrayado: bool,
     cursiva: bool,
+    tabular: bool,
     alineacion: Alineacion,
 }
 
@@ -56,6 +57,7 @@ impl Texto {
             tachado: false,
             subrayado: false,
             cursiva: false,
+            tabular: false,
             alineacion: Alineacion::Inicio,
         }
     }
@@ -117,6 +119,12 @@ impl Texto {
         self
     }
 
+    /// Cifras de ancho fijo (`FontFeature.tabularFigures()`).
+    pub fn tabular(mut self) -> Self {
+        self.tabular = true;
+        self
+    }
+
     pub fn cursiva(mut self) -> Self {
         self.cursiva = true;
         self
@@ -166,14 +174,17 @@ impl Texto {
         Self::new(contenido, color).familia(fuentes::SANS).tam(26.0).peso(700).alto(36.0 / 28.0).espaciado(0.0)
     }
 
-    /// `headlineSmall` de Material: 24 px, peso 400, altura 32/24.
+    /// `headlineSmall` de Material: 24 px, peso 400, altura 32/24. Como en
+    /// Flutter (familia regular de Google Fonts), un peso mayor engorda el
+    /// regular.
     pub fn titular_pequeno(contenido: impl Into<SharedString>, color: Rgba) -> Self {
-        Self::new(contenido, color).familia(fuentes::SANS).tam(24.0).peso(400).alto(32.0 / 24.0).espaciado(0.0)
+        Self::new(contenido, color).tam(24.0).peso(400).alto(32.0 / 24.0).espaciado(0.0)
     }
 
-    /// `titleLarge` de Material: 22 px, peso 400, altura 28/22.
+    /// `titleLarge` de Material: 22 px, peso 400, altura 28/22 (un peso mayor
+    /// engorda el regular, como en Flutter).
     pub fn titulo_grande(contenido: impl Into<SharedString>, color: Rgba) -> Self {
-        Self::new(contenido, color).familia(fuentes::SANS).tam(22.0).peso(400).alto(28.0 / 22.0).espaciado(0.0)
+        Self::new(contenido, color).tam(22.0).peso(400).alto(28.0 / 22.0).espaciado(0.0)
     }
 
     /// `displaySmall`: Cormorant Garamond 48, altura 0,95.

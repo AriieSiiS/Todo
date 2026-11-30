@@ -41,13 +41,24 @@ impl ElementoTexto {
     }
 }
 
-fn medir(t: &Texto, window: &mut Window) -> Forma {
+/// La fuente con que se mide: la familia «base» es el regular (y se engorda
+/// al pintar).
+fn fuente_de(t: &Texto) -> gpui_kit::Font {
     let base = t.familia == fuentes::SANS_BASE;
     let mut fuente = fuentes::fuente(if base { fuentes::SANS } else { t.familia });
     fuente.weight = if base { FontWeight::NORMAL } else { t.peso };
     if t.cursiva {
         fuente.style = gpui_kit::FontStyle::Italic;
     }
+    if t.tabular {
+        fuente.features = gpui_kit::FontFeatures(std::sync::Arc::new(vec![("kern".into(), 1), ("tnum".into(), 1)]));
+    }
+    fuente
+}
+
+fn medir(t: &Texto, window: &mut Window) -> Forma {
+    let base = t.familia == fuentes::SANS_BASE;
+    let fuente = fuente_de(t);
     let engorde = if base && t.peso.0 >= 600.0 { engorde(t.tam) } else { 0.0 };
     let sistema = window.text_system().clone();
     let id = sistema.resolve_font(&fuente);
