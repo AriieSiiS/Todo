@@ -6,7 +6,7 @@
 //! en la CPU, con Lanczos y el alfa premultiplicado, al tamaño en píxeles
 //! del hueco (redondeado hacia arriba para no repetirlo a cada píxel), y la
 //! GPU la pinta casi 1:1. Mientras se prepara otro tamaño se sigue viendo el
-//! anterior.
+//! anterior, y un tamaño ya listo se reutiliza mientras valga.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -17,7 +17,9 @@ use std::sync::Arc;
 
 use fast_image_resize::{FilterType, ResizeAlg, ResizeOptions, Resizer};
 use gpui_kit::{canvas, prelude::*, px, AnyElement, App, Asset, Bounds, Canvas, Corners, ImageCacheError, ObjectFit, Pixels, RenderImage, Window};
-use image::{DynamicImage, Frame, ImageDecoder, ImageReader};
+use image::{DynamicImage, Frame, ImageDecoder, ImageReader, RgbaImage};
+
+mod disco;
 
 /// Cómo se encaja: como `ObjectFit`, pero que se pueda usar de clave.
 #[derive(Clone, Copy, Debug, Hash, PartialEq, Eq)]
@@ -54,64 +56,98 @@ struct Pedido {
     encaje: Encaje,
 }
 
+/// Una imagen ya preparada; `entera` si el archivo era más pequeño que el
+/// hueco y no se redujo.
+#[derive(Clone)]
+struct Lista {
+    imagen: Arc<RenderImage>,
+    entera: bool,
+}
+
+impl Lista {
+    /// Si sirve para un hueco de `w`×`h` píxeles: la GPU no la amplía (salvo
+    /// que no haya más) ni la reduce más de un 20 % (se vería áspera).
+    fn sirve(&self, (w, h): (f32, f32), encaje: Encaje) -> bool {
+        let tam = self.imagen.size(0);
+        let (sx, sy) = (w / tam.width.0.max(1) as f32, h / tam.height.0.max(1) as f32);
+        let escala = if encaje == Encaje::Contener { sx.min(sy) } else { sx.max(sy) };
+        escala >= 0.8 && (escala <= 1.0 || self.entera)
+    }
+}
+
 enum Reducida {}
 
 impl Asset for Reducida {
     type Source = Pedido;
-    type Output = Result<Arc<RenderImage>, ImageCacheError>;
+    type Output = Result<Lista, ImageCacheError>;
 
     #[allow(clippy::manual_async_fn)] // el rasgo pide `impl Future + Send`.
     fn load(pedido: Pedido, _: &mut App) -> impl std::future::Future<Output = Self::Output> + Send + 'static {
-        async move { reducir(&pedido).map(Arc::new).map_err(ImageCacheError::from) }
+        async move { reducir(&pedido).map_err(ImageCacheError::from) }
     }
 }
 
 thread_local! {
-    /// Último tamaño listo de cada imagen, para no dejar el hueco vacío
-    /// mientras se prepara otro.
-    static ULTIMAS: RefCell<HashMap<(PathBuf, Encaje), Arc<RenderImage>>> = RefCell::new(HashMap::new());
+    /// Último tamaño listo de cada imagen: se reutiliza mientras sirva (así
+    /// un cambio de unos píxeles en el hueco no vuelve a leer el archivo) y
+    /// llena el hueco mientras se prepara otro tamaño.
+    static ULTIMAS: RefCell<HashMap<(PathBuf, Encaje), Lista>> = RefCell::new(HashMap::new());
 }
 
-/// Lee la imagen (con su orientación EXIF, como GPUI) y la reduce si hace
-/// falta; devuelve los píxeles en BGRA, como los quiere GPUI.
-fn reducir(p: &Pedido) -> io::Result<RenderImage> {
+/// La imagen al tamaño pedido, de la copia en disco o del original; con los
+/// píxeles en BGRA, como los quiere GPUI.
+fn reducir(p: &Pedido) -> io::Result<Lista> {
+    let copia = disco::copia(p);
+    let (mut datos, entera) = match copia.as_ref().and_then(disco::leer) {
+        Some(guardada) => guardada,
+        None => {
+            let (datos, entera) = reducir_original(p)?;
+            if let Some(copia) = &copia {
+                disco::guardar(copia, &datos, entera);
+            }
+            (datos, entera)
+        }
+    };
+    for pixel in datos.as_chunks_mut::<4>().0 {
+        pixel.swap(0, 2);
+    }
+    Ok(Lista { imagen: Arc::new(RenderImage::new(vec![Frame::new(datos)])), entera })
+}
+
+/// Lee el original (con su orientación EXIF, como GPUI) y lo reduce si hace
+/// falta; devuelve los píxeles en RGBA y si quedó entera.
+fn reducir_original(p: &Pedido) -> io::Result<(RgbaImage, bool)> {
     let lector = ImageReader::new(Cursor::new(std::fs::read(&p.ruta)?)).with_guessed_format()?;
     let mut decodificador = lector.into_decoder().map_err(io::Error::other)?;
     let orientacion = decodificador.orientation().map_err(io::Error::other)?;
     let mut imagen = DynamicImage::from_decoder(decodificador).map_err(io::Error::other)?;
     imagen.apply_orientation(orientacion);
     let origen = DynamicImage::ImageRgba8(imagen.into_rgba8());
-    let (ancho, alto) = (origen.width(), origen.height());
-    let mut datos = match destino(p, (ancho, alto)) {
+    let destino = destino(p, (origen.width(), origen.height()));
+    let datos = match destino {
         None => origen.into_rgba8(),
         Some((w, h)) => {
             let mut reducida = DynamicImage::new_rgba8(w, h);
-            let mut opciones = ResizeOptions::new().resize_alg(ResizeAlg::Convolution(FilterType::Lanczos3));
-            if p.encaje == Encaje::Cubrir {
-                opciones = opciones.fit_into_destination(Some((0.5, 0.5)));
-            }
+            let opciones = ResizeOptions::new().resize_alg(ResizeAlg::Convolution(FilterType::Lanczos3));
             Resizer::new().resize(&origen, &mut reducida, &opciones).map_err(io::Error::other)?;
             reducida.into_rgba8()
         }
     };
-    for pixel in datos.as_chunks_mut::<4>().0 {
-        pixel.swap(0, 2);
-    }
-    Ok(RenderImage::new(vec![Frame::new(datos)]))
+    Ok((datos, destino.is_none()))
 }
 
 /// Tamaño al que reducirla, o `None` si ya es tan pequeña como el hueco (la
-/// GPU la amplía bien).
+/// GPU la amplía bien). Se reduce entera, sin recortar: al pintarla se
+/// encaja en el hueco real, así que el recorte de `Cubrir` es el exacto
+/// aunque el pedido esté redondeado.
 fn destino(p: &Pedido, (ancho, alto): (u32, u32)) -> Option<(u32, u32)> {
     let (sx, sy) = (p.ancho as f32 / ancho.max(1) as f32, p.alto as f32 / alto.max(1) as f32);
-    match p.encaje {
-        Encaje::Cubrir => (sx.max(sy) < 1.0).then_some((p.ancho, p.alto)),
-        Encaje::Contener => {
-            let escala = sx.min(sy);
-            (escala < 1.0).then(|| (((ancho as f32 * escala).round() as u32).max(1), ((alto as f32 * escala).round() as u32).max(1)))
-        }
-        Encaje::Estirar => (sx < 1.0 || sy < 1.0).then_some((p.ancho.min(ancho), p.alto.min(alto))),
-    }
+    let escala = match p.encaje {
+        Encaje::Cubrir => sx.max(sy),
+        Encaje::Contener => sx.min(sy),
+        Encaje::Estirar => return (sx < 1.0 || sy < 1.0).then_some((p.ancho.min(ancho), p.alto.min(alto))),
+    };
+    (escala < 1.0).then(|| (((ancho as f32 * escala).round() as u32).max(1), ((alto as f32 * escala).round() as u32).max(1)))
 }
 
 /// Redondea hacia arriba a un paso de 1/8 del tamaño (potencia de dos):
@@ -171,17 +207,22 @@ impl Nitida {
     fn preparar(&self, bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App) -> Pintura {
         let escala = window.scale_factor();
         let (w, h) = (f32::from(bounds.size.width) * escala, f32::from(bounds.size.height) * escala);
-        if w < 1.0 || h < 1.0 {
+        // En el primer fotograma de una rejilla el hueco aún no tiene su
+        // tamaño: no merece leer el archivo para unos pocos píxeles.
+        if w < 12.0 || h < 12.0 {
             return Pintura::Nada;
         }
-        let ancho = redondear(w);
-        let alto = ((ancho as f32 * h / w).round() as u32).max(1);
         let encaje = self.encaje;
-        let pedido = Pedido { ruta: self.ruta.clone(), ancho, alto, encaje };
         let clave = (self.ruta.clone(), encaje);
+        let ultima = ULTIMAS.with(|u| u.borrow().get(&clave).cloned());
+        if let Some(lista) = ultima.as_ref().filter(|l| l.sirve((w, h), encaje)) {
+            return Pintura::Imagen(lista.imagen.clone());
+        }
+        let pedido = Pedido { ruta: self.ruta.clone(), ancho: redondear(w), alto: redondear(h), encaje };
         match window.use_asset::<Reducida>(&pedido, cx) {
-            Some(Ok(imagen)) => {
-                ULTIMAS.with(|u| u.borrow_mut().insert(clave, imagen.clone()));
+            Some(Ok(lista)) => {
+                let imagen = lista.imagen.clone();
+                ULTIMAS.with(|u| u.borrow_mut().insert(clave, lista));
                 Pintura::Imagen(imagen)
             }
             Some(Err(_)) => match &self.reserva {
@@ -192,7 +233,7 @@ impl Nitida {
                 }
                 None => Pintura::Nada,
             },
-            None => ULTIMAS.with(|u| u.borrow().get(&clave).cloned()).map_or(Pintura::Nada, Pintura::Imagen),
+            None => ultima.map_or(Pintura::Nada, |l| Pintura::Imagen(l.imagen)),
         }
     }
 }
