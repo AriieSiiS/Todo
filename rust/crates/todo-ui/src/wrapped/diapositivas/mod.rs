@@ -9,8 +9,11 @@ mod comun2;
 mod comun3;
 mod comun4;
 mod extras;
+mod general;
 mod graficas;
+mod juegos;
 mod libros;
+mod pantalla;
 mod piezas;
 
 use std::cell::Cell;
@@ -142,11 +145,9 @@ pub fn diapositivas_de(calc: &Rc<Calculado>) -> Vec<Diapositiva> {
     }
     match r.tipo() {
         Tipo::Libros => libros::lista(&mut d, r),
-        _ => {
-            for id in ["inicio", "terminados", "adivina", "meses", "creador", "sagas", "generos", "epocas", "curiosidades", "notas", "propositos", "destacado", "comparativa", "perfil", "lo-que-viene", "resumen"] {
-                d.comunes(id);
-            }
-        }
+        Tipo::Pantalla => pantalla::lista(&mut d, r),
+        Tipo::Juegos => juegos::lista(&mut d, r),
+        Tipo::General => general::lista(&mut d, r),
     }
     d.lista
 }

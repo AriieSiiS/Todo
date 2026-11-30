@@ -41,7 +41,7 @@ pub(super) fn destacado(r: &Resumen<'_>, l: &Lienzo, _: &mut Window) -> AnyEleme
 }
 
 /// `_PintorRayos`: 18 rayos que giran despacio y se desvanecen al alejarse.
-fn rayos(t: f32) -> impl IntoElement {
+pub(super) fn rayos(t: f32) -> impl IntoElement {
     canvas(
         |_, _, _| {},
         move |b, _, window, _| {
