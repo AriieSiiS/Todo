@@ -13,6 +13,12 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
 - Referencias visuales de Flutter: `docs/referencia-ui/flutter/*.png`
   (`rust/tooling/capturar_referencias.ps1`). Capturas de la app Rust:
   `rust/tooling/captura.ps1 -Proceso todo-rust`.
+- Para usar a diario, la compilación optimizada: `cargo build --release -p
+  todo-app` (`target\release\todo-rust.exe`). La de desarrollo es bastante
+  más lenta.
+- Imágenes (`todo-ui-kit/src/imagen.rs`): se reducen en la CPU al tamaño del
+  hueco, redondeado, y se reutilizan mientras valgan; la copia reducida se
+  guarda en `%LOCALAPPDATA%\todo-rust\miniaturas` (se puede borrar).
 - Iconos: `rust/tooling/generar_iconos.py` genera `todo-ui-kit/src/iconos.rs`
   a partir de los iconos de Flutter (fuente `MaterialIcons-Regular.otf`).
 
