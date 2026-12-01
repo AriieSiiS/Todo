@@ -282,18 +282,17 @@ impl Espacio {
     /// «Contenido cargado»: los mismos tipos que suma Dart.
     pub fn contenido_cargado(&self) -> usize {
         let e = &self.estado;
-        let lista = |clave: &str| e.extra.get(clave).and_then(Value::as_array).map_or(0, Vec::len);
         e.tareas.len()
             + e.proyectos.len()
             + e.categorias.len()
             + e.notas.len()
-            + lista("expenses")
+            + e.gastos.len()
             + e.biblioteca.len()
             + e.propositos.len()
             + e.prendas.len()
             + e.hogar.len()
-            + lista("recipes")
-            + lista("weeklyMenus")
+            + e.recetas.len()
+            + e.menus.len()
     }
 
     /// Correo de Google Calendar si la app Flutter está conectada.

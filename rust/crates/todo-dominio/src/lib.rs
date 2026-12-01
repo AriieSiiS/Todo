@@ -13,6 +13,7 @@ pub mod diario;
 pub mod enumerados;
 pub mod estado;
 pub mod fecha;
+pub mod gastos;
 pub mod hogar;
 pub mod miniaturas;
 pub mod organizacion;

@@ -7,6 +7,7 @@ mod calendario;
 mod categorias;
 mod completadas;
 mod diario;
+mod gastos;
 mod hogar;
 mod hoy;
 mod miniaturas;
@@ -54,6 +55,7 @@ impl Pantallas {
             Seccion::Viajes => Some(cx.new(|cx| viajes::PantallaViajes::new(datos, cx)).into()),
             Seccion::Plantas => Some(cx.new(|cx| plantas::PantallaPlantas::new(datos, window, cx)).into()),
             Seccion::Recetas => Some(cx.new(|cx| recetas::PantallaRecetas::new(datos, window, cx)).into()),
+            Seccion::Gastos => Some(cx.new(|cx| gastos::PantallaGastos::new(datos, window, cx)).into()),
             Seccion::Completadas => Some(cx.new(|cx| completadas::PantallaCompletadas::new(datos, cx)).into()),
             _ => None,
         };

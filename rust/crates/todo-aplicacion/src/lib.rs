@@ -16,6 +16,9 @@ pub mod diario;
 pub mod edicion_tarea;
 pub mod espacio;
 pub mod formato;
+pub mod gastos;
+#[cfg(test)]
+mod gastos_pruebas;
 pub mod compras;
 #[cfg(test)]
 mod compras_pruebas;

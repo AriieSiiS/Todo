@@ -33,6 +33,12 @@ impl FechaHora {
         Self { texto: texto_dart(componentes), componentes, utc: false }
     }
 
+    /// Ahora mismo en hora local (`DateTime.now()`), para los datos que
+    /// llegan sin fecha.
+    pub fn ahora() -> Self {
+        Self::local(Local::now().naive_local())
+    }
+
     pub fn texto(&self) -> &str {
         &self.texto
     }

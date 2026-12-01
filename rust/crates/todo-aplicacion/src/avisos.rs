@@ -8,6 +8,7 @@ use serde_json::Value;
 use todo_dominio::avisos::PlanAviso;
 use todo_dominio::enumerados::{EstadoNota, EstadoTarea};
 use todo_dominio::fecha::FechaHora;
+use todo_dominio::gastos::PagoFijo;
 use todo_dominio::tarea::Tarea;
 use todo_dominio::Estado;
 
@@ -132,27 +133,24 @@ fn diario(base: u32, titulo: &str, cuerpo: &str, cuando: NaiveDateTime) -> PlanA
 
 /// Aviso de cobro de cada pago fijo o suscripción, a las 9:00.
 fn avisos_de_cobro(estado: &Estado, ahora: NaiveDateTime) -> Vec<PlanAviso> {
-    let pagos = estado.extra.get("fixedPayments").and_then(Value::as_array);
-    pagos.into_iter().flatten().filter_map(|pago| aviso_de_cobro(pago, ahora)).collect()
+    estado.pagos_fijos.iter().filter_map(|pago| aviso_de_cobro(pago, ahora)).collect()
 }
 
-fn aviso_de_cobro(pago: &Value, ahora: NaiveDateTime) -> Option<PlanAviso> {
-    let antelacion = pago.get("reminderDaysBefore").and_then(Value::as_i64).unwrap_or(3);
-    if !pago.get("isActive").and_then(Value::as_bool).unwrap_or(true) || antelacion <= 0 {
+fn aviso_de_cobro(pago: &PagoFijo, ahora: NaiveDateTime) -> Option<PlanAviso> {
+    let antelacion = pago.dias_aviso();
+    if !pago.activo || antelacion <= 0 {
         return None;
     }
-    let cobro = FechaHora::leer(pago.get("nextPaymentDate")?.as_str()?)?.componentes().date();
+    let cobro = pago.proximo.dia();
     let cuando = (cobro - Duration::days(antelacion)).and_time(NaiveTime::from_hms_opt(9, 0, 0)?);
     if cuando <= ahora {
         return None;
     }
-    let nombre = pago.get("name").and_then(Value::as_str).unwrap_or_default();
-    let id = pago.get("id").and_then(Value::as_str).unwrap_or_default();
-    let importe = format!("{:.2}", pago.get("amount").and_then(Value::as_f64).unwrap_or(0.0)).replace('.', ",");
+    let importe = format!("{:.2}", pago.importe).replace('.', ",");
     let plazo = if antelacion == 1 { "mañana".to_owned() } else { format!("dentro de {antelacion} días") };
     Some(PlanAviso {
-        id: 300_000_000 + (hash(&format!("{id}:{}", clave_dia(cobro))) & 0x0fff_ffff),
-        titulo: format!("Próximo cobro: {nombre}"),
+        id: 300_000_000 + (hash(&format!("{}:{}", pago.id, clave_dia(cobro))) & 0x0fff_ffff),
+        titulo: format!("Próximo cobro: {}", pago.nombre),
         cuerpo: format!("Se cobra {plazo} ({importe} €)."),
         cuando,
         tarea: None,

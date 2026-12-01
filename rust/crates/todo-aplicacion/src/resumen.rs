@@ -9,6 +9,7 @@ use chrono::{Datelike, Duration, NaiveDate, NaiveDateTime};
 use serde_json::Value;
 use todo_dominio::enumerados::{EstadoBiblioteca, EstadoTarea};
 use todo_dominio::fecha::FechaHora;
+use todo_dominio::gastos::{Gasto, PagoFijo};
 use todo_dominio::viajes::Viaje;
 
 use crate::formato;
@@ -53,14 +54,6 @@ fn duracion(segundos: i64) -> String {
 
 fn texto<'a>(v: &'a Value, clave: &str) -> Option<&'a str> {
     v.get(clave).and_then(Value::as_str)
-}
-
-fn numero(v: &Value, clave: &str) -> f64 {
-    v.get(clave).and_then(Value::as_f64).unwrap_or(0.0)
-}
-
-fn fecha(v: &Value, clave: &str) -> Option<NaiveDate> {
-    texto(v, clave).and_then(FechaHora::leer).map(|f| f.dia())
 }
 
 impl Espacio {
@@ -149,19 +142,19 @@ impl Espacio {
     }
 
     fn resumen_gastos(&self, s: &mut String, semana: &Semana, fin: NaiveDate) {
-        let gastos: Vec<&Value> = self.lista_extra("expenses").iter().filter(|g| semana.contiene_texto(texto(g, "date"))).collect();
+        let gastos: Vec<&Gasto> = self.estado.gastos.iter().filter(|g| semana.contiene(&g.fecha)).collect();
         s.push_str("## Gastos\n");
         if gastos.is_empty() {
             s.push_str("No hay gastos registrados.\n");
         } else {
-            let total: f64 = gastos.iter().map(|g| numero(g, "amount")).sum();
+            let total: f64 = gastos.iter().map(|g| g.importe).sum();
             let _ = writeln!(s, "Total: {} en {} gastos.", dinero(total), gastos.len());
             let mut por_categoria: Vec<(String, f64)> = Vec::new();
             for g in &gastos {
-                let nombre = self.categoria_gasto(texto(g, "categoryId")).unwrap_or("Sin categoría");
+                let nombre = self.categoria_gasto(&g.categoria).map_or("Sin categoría", |c| c.nombre.as_str());
                 match por_categoria.iter_mut().find(|(n, _)| n == nombre) {
-                    Some((_, suma)) => *suma += numero(g, "amount"),
-                    None => por_categoria.push((nombre.to_owned(), numero(g, "amount"))),
+                    Some((_, suma)) => *suma += g.importe,
+                    None => por_categoria.push((nombre.to_owned(), g.importe)),
                 }
             }
             por_categoria.sort_by(|a, b| b.1.total_cmp(&a.1));
@@ -173,28 +166,17 @@ impl Espacio {
         s.push('\n');
     }
 
-    fn categoria_gasto(&self, id: Option<&str>) -> Option<&str> {
-        let id = id?;
-        self.lista_extra("expenseCategories").iter().find(|c| texto(c, "id") == Some(id)).and_then(|c| texto(c, "name"))
-    }
-
     /// Pagos fijos activos con cobro en la semana siguiente.
     fn cobros_proximos(&self, s: &mut String, fin: NaiveDate) {
         let hasta = fin + Duration::days(7);
-        let mut pagos: Vec<(NaiveDate, &Value)> = self
-            .lista_extra("fixedPayments")
-            .iter()
-            .filter(|p| p.get("isActive").and_then(Value::as_bool).unwrap_or(true))
-            .filter_map(|p| Some((fecha(p, "nextPaymentDate")?, p)))
-            .filter(|(d, _)| *d >= fin && *d < hasta)
-            .collect();
+        let mut pagos: Vec<&PagoFijo> = self.estado.pagos_fijos.iter().filter(|p| p.activo && p.proximo.dia() >= fin && p.proximo.dia() < hasta).collect();
         if pagos.is_empty() {
             return;
         }
-        pagos.sort_by_key(|(d, _)| *d);
+        pagos.sort_by_key(|p| p.proximo.dia());
         s.push_str("Cobros de la semana próxima:\n");
-        for (d, p) in pagos {
-            let _ = writeln!(s, "- {}: {} ({})", texto(p, "name").unwrap_or_default(), dinero(numero(p, "amount")), dia(d));
+        for p in pagos {
+            let _ = writeln!(s, "- {}: {} ({})", p.nombre, dinero(p.importe), dia(p.proximo.dia()));
         }
     }
 

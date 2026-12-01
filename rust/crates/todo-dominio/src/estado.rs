@@ -1,7 +1,7 @@
 //! Snapshot completo de Todo (`runtime/todo_state.json`).
 //!
-//! Solo se modelan las áreas que migra la app en Rust; el resto (gastos,
-//! recetas, plantas, viajes...) se conserva en `extra` sin tocarlo.
+//! Solo se modelan las áreas que migra la app en Rust; el resto (enfoque,
+//! conocimiento...) se conserva en `extra` sin tocarlo.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -14,6 +14,7 @@ use crate::recetas::{MenuSemanal, Receta};
 use crate::viajes::Viaje;
 use crate::enumerados::{OrdenHoy, Seccion};
 use crate::fecha::FechaHora;
+use crate::gastos::{CategoriaGasto, Gasto, MetodoPago, PagoFijo};
 use crate::compras::ArticuloCompra;
 use crate::hogar::ObjetoHogar;
 use crate::miniaturas::CajaMiniaturas;
@@ -89,6 +90,14 @@ pub struct Estado {
     pub recetas: Vec<Receta>,
     #[serde(rename = "weeklyMenus", default)]
     pub menus: Vec<MenuSemanal>,
+    #[serde(rename = "expenses", default)]
+    pub gastos: Vec<Gasto>,
+    #[serde(rename = "expenseCategories", default)]
+    pub categorias_gasto: Vec<CategoriaGasto>,
+    #[serde(rename = "paymentMethods", default)]
+    pub metodos_pago: Vec<MetodoPago>,
+    #[serde(rename = "fixedPayments", default)]
+    pub pagos_fijos: Vec<PagoFijo>,
     #[serde(rename = "daySettings", default)]
     pub ajustes_dia: AjustesDia,
     #[serde(rename = "visibilitySettings", default)]

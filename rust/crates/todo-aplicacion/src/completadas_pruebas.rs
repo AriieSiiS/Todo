@@ -57,13 +57,9 @@ fn textos_de_fechas() {
 #[test]
 fn resumen_semanal_con_tareas_y_gastos() {
     let mut e = espacio(&[hecha("hoy", "null", r#""2026-11-27T10:15:00.000""#), hecha("vieja", "null", r#""2026-11-10T18:00:00.000""#)]);
-    let extra = serde_json::json!({
-        "expenses": [{"date": "2026-11-24T00:00:00.000", "amount": 12.5, "categoryId": "g"}, {"date": "2026-11-25T00:00:00.000", "amount": 3.0}],
-        "expenseCategories": [{"id": "g", "name": "Comida"}],
-    });
-    for (clave, valor) in extra.as_object().unwrap() {
-        e.estado.extra.insert(clave.clone(), valor.clone());
-    }
+    let gastos = serde_json::json!([{"date": "2026-11-24T00:00:00.000", "amount": 12.5, "categoryId": "g"}, {"date": "2026-11-25T00:00:00.000", "amount": 3.0}]);
+    e.estado.gastos = serde_json::from_value(gastos).unwrap();
+    e.estado.categorias_gasto = serde_json::from_value(serde_json::json!([{"id": "g", "name": "Comida"}])).unwrap();
     let diario = serde_json::json!([{"date": "2026-11-24T00:00:00.000", "mood": 4}, {"date": "2026-11-25T00:00:00.000", "mood": 5}]);
     e.estado.diario = serde_json::from_value(diario).unwrap();
     let texto = e.resumen_semanal(e.inicio_semana());

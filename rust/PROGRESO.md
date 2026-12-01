@@ -217,6 +217,14 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
       compra e imagen, comprado o pendiente y eliminar. Sin seguimiento de
       precios ni avisos (decisión de Ale). Las imágenes nuevas van a
       `Documents\Todo-rust\shopping`.
+- [x] Gastos y pagos: vista mensual (gasto por categoría, balance de
+      los últimos meses, historial con editar, duplicar y borrar), resumen
+      rápido, últimos movimientos, filtros (texto, categoría, método,
+      recurrentes) y exportar JSON o CSV al portapapeles; resumen anual con
+      tabla por categoría y mes; pagos fijos (registrar cobro, editar,
+      eliminar, activar), categorías y métodos de pago con su interruptor.
+      Datos tipados en `todo-dominio/src/gastos.rs`. Cambio respecto a
+      Flutter: «Mayor categoría» muestra «-» si no hay gastos.
 - [x] Comprobar pantallas sin tocar la de verdad: `TODO_RUST_DATOS=<copia>
       todo-rust --comprobar <carpeta> seccion:journal clic:x,y foto:nombre…`
       abre la app en una ventana oculta, simula ratón y teclas y guarda
