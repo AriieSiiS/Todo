@@ -132,30 +132,33 @@ fn codo(tema: &Tema) -> impl IntoElement {
     div().w(px(18.0)).h(px(52.0)).mr(px(12.0)).flex_none().border_l_1().border_b_1().border_color(tema.borde_panel)
 }
 
+/// Una rutina: su título, cuándo toca y «Pausar» o «Reanudar».
+fn fila_rutina(t: &Tarea, tema: &Tema, cx: &Context<PantallaCategorias>) -> Div {
+    let id = t.id.clone();
+    let pausada = t.rutina_pausada;
+    let boton = boton::texto(SharedString::from(format!("pausar-{}", t.id)), if pausada { "Reanudar" } else { "Pausar" }, tema)
+        .on_click(cx.listener(move |p, _, _, cx| p.cambiar(cx, |e| e.pausar_rutina(&id, !pausada))));
+    div()
+        .pb(px(12.0))
+        .flex()
+        .items_start()
+        .child(codo(tema))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .flex()
+                .flex_col()
+                .child(Texto::new(SharedString::from(t.titulo.clone()), tema.texto_fuerte).tam(16.0))
+                .child(div().h(px(4.0)))
+                .child(Texto::new(SharedString::from(linea_rutina(t)), tema.texto_suave)),
+        )
+        .child(boton)
+}
+
 fn lista_rutinas(categoria: &str, rutinas: &[&Tarea], todas: bool, tema: &Tema, cx: &Context<PantallaCategorias>) -> Div {
     let visibles = if todas { rutinas.len() } else { rutinas.len().min(2) };
-    let filas = rutinas[..visibles].iter().map(|t| {
-        let id = t.id.clone();
-        let pausada = t.rutina_pausada;
-        let boton = boton::texto(SharedString::from(format!("pausar-{}", t.id)), if pausada { "Reanudar" } else { "Pausar" }, tema)
-            .on_click(cx.listener(move |p, _, _, cx| p.cambiar(cx, |e| e.pausar_rutina(&id, !pausada))));
-        div()
-            .pb(px(12.0))
-            .flex()
-            .items_start()
-            .child(codo(tema))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .flex()
-                    .flex_col()
-                    .child(Texto::new(SharedString::from(t.titulo.clone()), tema.texto_fuerte).tam(16.0))
-                    .child(div().h(px(4.0)))
-                    .child(Texto::new(SharedString::from(linea_rutina(t)), tema.texto_suave)),
-            )
-            .child(boton)
-    });
+    let filas = rutinas[..visibles].iter().map(|t| fila_rutina(t, tema, cx));
     let pie = if rutinas.len() > 2 {
         let (icono, texto) = if todas {
             (i::EXPAND_LESS_ROUNDED, "Ver menos rutinas".to_owned())

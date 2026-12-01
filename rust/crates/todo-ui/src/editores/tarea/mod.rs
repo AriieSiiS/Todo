@@ -13,13 +13,15 @@ mod subtareas;
 
 use std::collections::BTreeMap;
 
-use chrono::{NaiveDate, NaiveTime, Timelike};
+use chrono::{NaiveDate, NaiveDateTime, NaiveTime, Timelike};
 use gpui_kit::{
-    anchored, deferred, div, point, prelude::*, px, App, AppContext, Context, Entity, EventEmitter, FocusHandle, KeyDownEvent, MouseButton, ScrollHandle,
+    anchored, deferred, div, point, prelude::*, px, App, AppContext, Context, Div, Entity, EventEmitter, FocusHandle, KeyDownEvent, MouseButton, ScrollHandle,
     Window,
 };
 use todo_aplicacion::edicion_tarea::{avisos_activos, DatosTarea};
+use todo_aplicacion::Espacio;
 use todo_dominio::enumerados::{OrigenTarea, PrioridadTarea, TipoRecurrencia};
+use todo_dominio::tarea::Tarea;
 use todo_ui_kit::campo::{Campo, Estilo, EventoCampo};
 use todo_ui_kit::menu::Medida;
 use todo_ui_kit::selector_fecha::SelectorFecha;
@@ -96,38 +98,50 @@ pub struct EditorTarea {
 
 impl EventEmitter<Cerrar> for EditorTarea {}
 
+/// Lo que se lee de la tarea (o de la apertura, si es nueva) al abrir.
+struct Inicial {
+    tarea: Option<Tarea>,
+    programada: NaiveDateTime,
+    subtareas: Vec<String>,
+    recurrencia: TipoRecurrencia,
+    intervalo: i64,
+    titulo_inicial: String,
+    notas_iniciales: String,
+}
+
+fn inicial(apertura: &Apertura, espacio: &Espacio) -> Inicial {
+    let tarea = apertura.tarea.as_deref().and_then(|id| espacio.estado.tarea(id)).cloned();
+    let programada = tarea
+        .as_ref()
+        .and_then(|t| t.programada.as_ref())
+        .map(|p| p.en_local())
+        .unwrap_or_else(|| apertura.dia.unwrap_or_else(|| espacio.dia_logico()).and_time(apertura.hora.unwrap_or(NaiveTime::MIN)));
+    let subtareas: Vec<String> = match &tarea {
+        Some(t) if !espacio.subtareas(&t.id).is_empty() => espacio.subtareas(&t.id).iter().map(|s| s.titulo.clone()).collect(),
+        Some(t) => t.lista.clone(),
+        None => Vec::new(),
+    };
+    let recurrencia = tarea.as_ref().map(|t| t.recurrencia.tipo).unwrap_or_default();
+    let mut intervalo = tarea.as_ref().map(|t| t.recurrencia.intervalo).unwrap_or(1);
+    if recurrencia == TipoRecurrencia::CadaXDias && intervalo < 2 {
+        intervalo = 2;
+    }
+    let titulo_inicial = tarea.as_ref().map(|t| t.titulo.clone()).or_else(|| apertura.titulo.clone()).unwrap_or_default();
+    let notas_iniciales = tarea.as_ref().map_or_else(|| apertura.descripcion.clone(), |t| t.descripcion.clone()).unwrap_or_default();
+    Inicial { tarea, programada, subtareas, recurrencia, intervalo, titulo_inicial, notas_iniciales }
+}
+
 impl EditorTarea {
     pub fn new(datos: Entity<Datos>, apertura: Apertura, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let tema = Tema::actual(cx);
         let espacio = &datos.read(cx).espacio;
-        let tarea = apertura.tarea.as_deref().and_then(|id| espacio.estado.tarea(id)).cloned();
-        let programada = tarea
-            .as_ref()
-            .and_then(|t| t.programada.as_ref())
-            .map(|p| p.en_local())
-            .unwrap_or_else(|| apertura.dia.unwrap_or_else(|| espacio.dia_logico()).and_time(apertura.hora.unwrap_or(NaiveTime::MIN)));
-        let subtareas: Vec<String> = match &tarea {
-            Some(t) if !espacio.subtareas(&t.id).is_empty() => espacio.subtareas(&t.id).iter().map(|s| s.titulo.clone()).collect(),
-            Some(t) => t.lista.clone(),
-            None => Vec::new(),
-        };
-        let recurrencia = tarea.as_ref().map(|t| t.recurrencia.tipo).unwrap_or_default();
-        let mut intervalo = tarea.as_ref().map(|t| t.recurrencia.intervalo).unwrap_or(1);
-        if recurrencia == TipoRecurrencia::CadaXDias && intervalo < 2 {
-            intervalo = 2;
-        }
+        let Inicial { tarea, programada, subtareas, recurrencia, intervalo, titulo_inicial, notas_iniciales } = inicial(&apertura, espacio);
         let estilo = Estilo::campo(&tema);
-        let titulo_inicial = tarea.as_ref().map(|t| t.titulo.clone()).or(apertura.titulo).unwrap_or_default();
-        let notas_iniciales = tarea.as_ref().map_or(apertura.descripcion, |t| t.descripcion.clone()).unwrap_or_default();
         let titulo = cx.new(|cx| Campo::new(titulo_inicial, estilo, window, cx).pista("Limpiar baño").lineas(1, Some(2)));
         let notas = cx.new(|cx| Campo::new(notas_iniciales, estilo, window, cx).lineas(3, Some(5)));
         let intervalo_campo = cx.new(|cx| Campo::new(intervalo.to_string(), estilo, window, cx));
         let subtareas = subtareas.into_iter().map(|t| subtarea(t, &tema, window, cx)).collect();
-        for campo in [&titulo, &notas, &intervalo_campo] {
-            vigilar_foco(campo, window, cx);
-        }
-        cx.subscribe(&notas, |_, _, _: &EventoCampo, cx| cx.notify()).detach();
-        cx.subscribe(&intervalo_campo, |e: &mut Self, _, _: &EventoCampo, cx| e.validar_intervalo(cx)).detach();
+        escuchar_campos([&titulo, &notas, &intervalo_campo], window, cx);
         let foco = cx.focus_handle();
         window.focus(&foco, cx);
         let avisos = tarea.as_ref().map(avisos_activos).unwrap_or_default();
@@ -163,6 +177,19 @@ impl EditorTarea {
 
     fn cerrar(&mut self, cx: &mut Context<Self>) {
         cx.emit(Cerrar);
+    }
+
+    /// Esc cierra lo de más arriba: selectores, menú o el editor.
+    fn escape(&mut self, cx: &mut Context<Self>) {
+        if self.selector_fecha.is_some() || self.selector_hora.is_some() {
+            self.selector_fecha = None;
+            self.selector_hora = None;
+            cx.notify();
+        } else if self.abierto.is_some() {
+            self.abrir(None, cx);
+        } else {
+            self.cerrar(cx);
+        }
     }
 
     fn abrir(&mut self, abierto: Option<Abierto>, cx: &mut Context<Self>) {
@@ -245,6 +272,15 @@ impl EditorTarea {
 }
 
 /// Redibuja el editor cuando un campo gana o pierde el foco (su borde cambia).
+/// Título, notas e intervalo: foco, cambios de notas y validación.
+fn escuchar_campos([titulo, notas, intervalo]: [&Entity<Campo>; 3], window: &mut Window, cx: &mut Context<EditorTarea>) {
+    for campo in [titulo, notas, intervalo] {
+        vigilar_foco(campo, window, cx);
+    }
+    cx.subscribe(notas, |_, _, _: &EventoCampo, cx| cx.notify()).detach();
+    cx.subscribe(intervalo, |e: &mut EditorTarea, _, _: &EventoCampo, cx| e.validar_intervalo(cx)).detach();
+}
+
 fn vigilar_foco(campo: &Entity<Campo>, window: &mut Window, cx: &mut Context<EditorTarea>) {
     let foco = campo.read(cx).focus_handle(cx);
     cx.on_focus(&foco, window, |_, _, cx| cx.notify()).detach();
@@ -261,76 +297,17 @@ use gpui_kit::Focusable;
 
 impl Render for EditorTarea {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let tema = Tema::actual(cx);
         let ventana = window.viewport_size();
         let ancho = (f32::from(ventana.width) - 64.0).min(980.0);
         let alto = (f32::from(ventana.height) - 44.0).min(920.0);
-        let nueva = self.tarea.is_none();
-        let formulario = div()
-            .id("formulario-tarea")
-            .flex_1()
-            .min_h_0()
-            .overflow_y_scroll()
-            .track_scroll(&self.desplazamiento)
-            .child(formulario::formulario(self, window, cx));
-        let pie = div()
-            .flex()
-            .gap(px(12.0))
-            .child(
-                boton::contorno("cancelar-tarea", &tema)
-                    .flex_1()
-                    .child(boton::etiqueta("Cancelar", tema.texto_fuerte))
-                    .on_click(cx.listener(|e, _, _, cx| e.cerrar(cx))),
-            )
-            .child(
-                boton::relleno_de_color(
-                    "guardar-tarea",
-                    if nueva { "Guardar tarea" } else { "Guardar cambios" },
-                    tema.acento,
-                    if tema.oscuro { tema.m3_sobre_primario } else { argb(0xFFFF_FFFF) },
-                )
-                .flex_1()
-                .on_click(cx.listener(|e, _, _, cx| e.guardar(cx))),
-            );
-        let panel = div()
-            .id("editor-tarea")
-            .relative()
-            .w(px(ancho))
-            .h(px(alto))
-            .bg(tema.panel)
-            .rounded(px(28.0))
-            .occlude()
-            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .child(todo_ui_kit::superficie::borde_de_color(tema.m3_divisor, 28.0))
-            .child(
-                div()
-                    .size_full()
-                    .pt(px(18.0))
-                    .pb(px(18.0))
-                    .px(px(22.0))
-                    .flex()
-                    .flex_col()
-                    .child(cabecera(nueva, &tema, cx))
-                    .child(div().h(px(14.0)).flex_none())
-                    .child(formulario)
-                    .child(div().h(px(16.0)).flex_none())
-                    .child(pie),
-            );
+        let panel = panel(self, (ancho, alto), window, cx);
         let barrera = div()
             .id("barrera-editor")
             .track_focus(&self.foco)
             .on_key_down(cx.listener(|e, ev: &KeyDownEvent, _, cx| {
                 if ev.keystroke.key == "escape" {
                     cx.stop_propagation();
-                    if e.selector_fecha.is_some() || e.selector_hora.is_some() {
-                        e.selector_fecha = None;
-                        e.selector_hora = None;
-                        cx.notify();
-                    } else if e.abierto.is_some() {
-                        e.abrir(None, cx);
-                    } else {
-                        e.cerrar(cx);
-                    }
+                    e.escape(cx);
                 }
             }))
             .w(ventana.width)
@@ -352,6 +329,67 @@ impl Render for EditorTarea {
             .children(self.selector_hora.clone())
             .children(self.dialogo_aviso.clone())
     }
+}
+
+/// La tarjeta del editor: cabecera, formulario con desplazamiento y pie.
+fn panel(e: &mut EditorTarea, (ancho, alto): (f32, f32), window: &mut Window, cx: &mut Context<EditorTarea>) -> gpui_kit::Stateful<Div> {
+    let tema = Tema::actual(cx);
+    let nueva = e.tarea.is_none();
+    let formulario = div()
+        .id("formulario-tarea")
+        .flex_1()
+        .min_h_0()
+        .overflow_y_scroll()
+        .track_scroll(&e.desplazamiento)
+        .child(formulario::formulario(e, window, cx));
+    let pie = pie(nueva, &tema, cx);
+    div()
+        .id("editor-tarea")
+        .relative()
+        .w(px(ancho))
+        .h(px(alto))
+        .bg(tema.panel)
+        .rounded(px(28.0))
+        .occlude()
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .child(todo_ui_kit::superficie::borde_de_color(tema.m3_divisor, 28.0))
+        .child(
+            div()
+                .size_full()
+                .pt(px(18.0))
+                .pb(px(18.0))
+                .px(px(22.0))
+                .flex()
+                .flex_col()
+                .child(cabecera(nueva, &tema, cx))
+                .child(div().h(px(14.0)).flex_none())
+                .child(formulario)
+                .child(div().h(px(16.0)).flex_none())
+                .child(pie),
+        )
+}
+
+/// «Cancelar» y «Guardar», a partes iguales.
+fn pie(nueva: bool, tema: &Tema, cx: &mut Context<EditorTarea>) -> Div {
+    div()
+        .flex()
+        .gap(px(12.0))
+        .child(
+            boton::contorno("cancelar-tarea", tema)
+                .flex_1()
+                .child(boton::etiqueta("Cancelar", tema.texto_fuerte))
+                .on_click(cx.listener(|e, _, _, cx| e.cerrar(cx))),
+        )
+        .child(
+            boton::relleno_de_color(
+                "guardar-tarea",
+                if nueva { "Guardar tarea" } else { "Guardar cambios" },
+                tema.acento,
+                if tema.oscuro { tema.m3_sobre_primario } else { argb(0xFFFF_FFFF) },
+            )
+            .flex_1()
+            .on_click(cx.listener(|e, _, _, cx| e.guardar(cx))),
+        )
 }
 
 /// `_dialogHeader` del editor de tareas.

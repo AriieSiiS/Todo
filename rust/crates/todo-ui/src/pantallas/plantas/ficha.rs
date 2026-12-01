@@ -90,7 +90,7 @@ impl Render for FichaPlanta {
             let _ = yo.update(cx, |_, cx| cx.emit(EventoFicha::Cerrar));
         });
         let hueco = Hueco::con_margen(ANCHO, ALTO, 28.0, (32.0, 24.0));
-        div().child(dialogo::libre("ficha-planta", hueco, contenido, cerrar, PRIORIDAD, window, cx)).children(self.historial.clone())
+        div().child(dialogo::libre("ficha-planta", hueco, contenido, (cerrar, PRIORIDAD)).dibujar(window, cx)).children(self.historial.clone())
     }
 }
 

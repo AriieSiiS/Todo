@@ -246,7 +246,7 @@ impl Render for EditorReceta {
             let _ = yo.update(cx, |e, cx| e.cerrar(cx));
         });
         let hueco = Hueco::con_margen(ANCHO, ALTO, 28.0, (28.0, 22.0));
-        div().child(dialogo::libre("editor-receta", hueco, contenido, cerrar, PRIORIDAD, window, cx)).children(menu_categoria(self, cx))
+        div().child(dialogo::libre("editor-receta", hueco, contenido, (cerrar, PRIORIDAD)).dibujar(window, cx)).children(menu_categoria(self, cx))
     }
 }
 

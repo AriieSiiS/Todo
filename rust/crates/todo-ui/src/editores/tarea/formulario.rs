@@ -125,44 +125,36 @@ fn indice_proyecto(e: &EditorTarea, ids: &[Option<String>]) -> usize {
     ids.iter().position(|id| *id == e.proyecto).unwrap_or(0)
 }
 
-fn desplegable(
-    id: &'static str,
-    opcion: &Opcion,
-    icono: Option<char>,
-    medida: &Medida,
-    abre: Abierto,
-    tema: &Tema,
-    cx: &mut Context<EditorTarea>,
-) -> impl IntoElement {
+/// Campo de lista que abre el menú `abre`, mostrando `opcion` (con icono).
+fn desplegable(e: &EditorTarea, abre: Abierto, (opcion, icono): (&Opcion, Option<char>), tema: &Tema, cx: &mut Context<EditorTarea>) -> impl IntoElement {
+    let (id, medida) = match abre {
+        Abierto::Proyecto => ("proyecto", &e.medidas.proyecto),
+        Abierto::Duracion => ("duracion", &e.medidas.duracion),
+        Abierto::Repeticion => ("repeticion", &e.medidas.repeticion),
+    };
     desplegable::campo(id, opcion, icono, medida, tema).on_click(cx.listener(move |e, _, _, cx| e.abrir(Some(abre), cx)))
 }
 
 fn proyecto(e: &EditorTarea, tema: &Tema, cx: &mut Context<EditorTarea>) -> impl IntoElement {
     let (opciones, ids) = opciones_proyecto(e, cx);
     let actual = opciones[indice_proyecto(e, &ids)].clone();
-    desplegable("proyecto", &actual, None, &e.medidas.proyecto, Abierto::Proyecto, tema, cx)
+    desplegable(e, Abierto::Proyecto, (&actual, None), tema, cx)
 }
 
 fn duracion(e: &EditorTarea, tema: &Tema, cx: &mut Context<EditorTarea>) -> impl IntoElement {
     let actual = Opcion::texto(format!("{} min", e.duracion));
-    desplegable("duracion", &actual, Some(iconos::TIMELAPSE_ROUNDED), &e.medidas.duracion, Abierto::Duracion, tema, cx)
+    desplegable(e, Abierto::Duracion, (&actual, Some(iconos::TIMELAPSE_ROUNDED)), tema, cx)
 }
 
 fn repeticion(e: &EditorTarea, tema: &Tema, cx: &mut Context<EditorTarea>) -> impl IntoElement {
     let texto = REPETICIONES.iter().find(|(t, _)| *t == e.recurrencia).map_or("Sin repetición", |(_, s)| s);
-    desplegable("repeticion", &Opcion::texto(texto), Some(iconos::AUTORENEW_ROUNDED), &e.medidas.repeticion, Abierto::Repeticion, tema, cx)
+    desplegable(e, Abierto::Repeticion, (&Opcion::texto(texto), Some(iconos::AUTORENEW_ROUNDED)), tema, cx)
 }
 
+type Abrir = fn(&mut EditorTarea, &mut Window, &mut Context<EditorTarea>);
+
 /// `_pickerField`: etiqueta y caja con icono que abre un selector.
-fn selector(
-    id: &'static str,
-    etiqueta_: &'static str,
-    icono: char,
-    valor: String,
-    abrir: fn(&mut EditorTarea, &mut Window, &mut Context<EditorTarea>),
-    tema: &Tema,
-    cx: &mut Context<EditorTarea>,
-) -> Div {
+fn selector((id, etiqueta_, icono): (&'static str, &'static str, char), valor: String, abrir: Abrir, tema: &Tema, cx: &mut Context<EditorTarea>) -> Div {
     let caja = div()
         .id(id)
         .cursor_pointer()
@@ -172,13 +164,13 @@ fn selector(
 }
 
 fn fecha(e: &EditorTarea, tema: &Tema, cx: &mut Context<EditorTarea>) -> Div {
-    selector("fecha", "Fecha", iconos::CALENDAR_TODAY_OUTLINED, formato::fecha_larga(e.fecha), EditorTarea::abrir_fecha, tema, cx)
+    selector(("fecha", "Fecha", iconos::CALENDAR_TODAY_OUTLINED), formato::fecha_larga(e.fecha), EditorTarea::abrir_fecha, tema, cx)
 }
 
 fn hora(e: &EditorTarea, tema: &Tema, cx: &mut Context<EditorTarea>) -> Div {
     let momento = e.fecha.and_time(e.hora);
     let valor = if formato::tiene_hora(momento) { formato::hora(momento) } else { "Sin hora".to_owned() };
-    selector("hora", "Hora", iconos::SCHEDULE_ROUNDED, valor, EditorTarea::abrir_hora, tema, cx)
+    selector(("hora", "Hora", iconos::SCHEDULE_ROUNDED), valor, EditorTarea::abrir_hora, tema, cx)
 }
 
 fn prioridad(e: &EditorTarea, tema: &Tema, cx: &mut Context<EditorTarea>) -> impl IntoElement {

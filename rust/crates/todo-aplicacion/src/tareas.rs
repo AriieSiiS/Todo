@@ -153,8 +153,8 @@ impl Espacio {
     pub fn borrar_tareas(&mut self, ids: &[String]) -> Borrado {
         let ids: BTreeSet<&str> = ids.iter().map(String::as_str).collect();
         let afecta = |t: &Tarea| ids.contains(t.id.as_str()) || t.tarea_padre.as_deref().is_some_and(|p| ids.contains(p));
-        let mut borrado = Borrado::default();
-        borrado.quitadas = self.estado.tareas.iter().enumerate().filter(|(_, t)| afecta(t)).map(|(i, t)| (i, t.clone())).collect();
+        let quitadas = self.estado.tareas.iter().enumerate().filter(|(_, t)| afecta(t)).map(|(i, t)| (i, t.clone())).collect();
+        let mut borrado = Borrado { quitadas, ..Borrado::default() };
         self.estado.tareas.retain(|t| !afecta(t));
         for tarea in &mut self.estado.tareas {
             if tarea.subtareas.iter().any(|s| ids.contains(s.as_str())) {

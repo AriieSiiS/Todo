@@ -158,14 +158,14 @@ impl Element for ElementoCampo {
         window.with_content_mask(Some(ContentMask { bounds: limites }), |window| {
             let forma = &pintura.forma;
             if !seleccion.is_empty() {
-                pintar_rango(forma, &seleccion, origen, estilo.seleccion, forma.alto_linea, window);
+                pintar_rango(forma, &seleccion, (origen.0, origen.1, forma.alto_linea), estilo.seleccion, window);
             }
             match &pintura.pista {
                 Some(pista) => pintar_letras(pista, (origen.0, origen.1 + pintura.bajada_pista), &estilo.de_pista(), window),
                 None => pintar_letras(forma, origen, &estilo, window),
             }
             if let Some(marcado) = marcado {
-                pintar_rango(forma, &marcado, (origen.0, origen.1 + forma.alto_linea - 2.0), estilo.color, 1.0, window);
+                pintar_rango(forma, &marcado, (origen.0, origen.1 + forma.alto_linea - 2.0, 1.0), estilo.color, window);
             }
             if ver_cursor {
                 let fila = forma.linea_de(cursor);
@@ -254,7 +254,7 @@ fn pintar_rayas(l: &forma::Letra, (x, base, ancho): (f32, f32, f32), color: Rgba
 }
 
 /// Rectángulos de un rango, línea a línea, de `alto` píxeles.
-fn pintar_rango(forma: &Forma, rango: &std::ops::Range<usize>, origen: (f32, f32), color: Rgba, alto: f32, window: &mut Window) {
+fn pintar_rango(forma: &Forma, rango: &std::ops::Range<usize>, (x, y, alto): (f32, f32, f32), color: Rgba, window: &mut Window) {
     for (fila, linea) in forma.lineas.iter().enumerate() {
         let desde = rango.start.max(linea.inicio);
         let hasta = rango.end.min(linea.fin);
@@ -264,8 +264,8 @@ fn pintar_rango(forma: &Forma, rango: &std::ops::Range<usize>, origen: (f32, f32
         }
         let x0 = linea.x_de(desde);
         let x1 = if hasta >= linea.fin { linea.ancho } else { linea.x_de(hasta) };
-        let y = origen.1 + forma.alto_linea * fila as f32;
-        let caja = Bounds { origin: point(px(origen.0 + x0), px(y)), size: size(px((x1 - x0).max(0.0)), px(alto)) };
+        let arriba = y + forma.alto_linea * fila as f32;
+        let caja = Bounds { origin: point(px(x + x0), px(arriba)), size: size(px((x1 - x0).max(0.0)), px(alto)) };
         window.paint_quad(fill(caja, color));
     }
 }

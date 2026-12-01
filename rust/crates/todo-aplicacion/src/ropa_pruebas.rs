@@ -3,7 +3,7 @@ use todo_dominio::ropa::{Clima, EstadoLavado};
 use todo_dominio::Estado;
 
 use crate::ropa::{rol_visual, texto_usos, FiltroArmario, Rol};
-use crate::ropa_cambios::DatosPrenda;
+use crate::ropa_cambios::{DatosConjunto, DatosPrenda};
 use crate::ropa_taxonomia::{categorias_con_antigua, normalizar_categoria, normalizar_colores};
 use crate::Espacio;
 
@@ -77,7 +77,7 @@ fn prendas_y_conjuntos() {
     let polo = e.prenda(&id).cloned();
     assert_eq!(polo.as_ref().map(|p| (p.nombre.as_str(), p.categoria.as_str())), Some(("Polo", "Polos")));
     assert_eq!(polo.map(|p| p.colores), Some(vec!["verde oliva".to_owned()]));
-    let quitado = e.editar_conjunto("c1", "Diario", &["p1".into()], " casa ", &[]);
+    let quitado = e.editar_conjunto("c1", &DatosConjunto { nombre: "Diario".into(), prendas: vec!["p1".into()], ocasion: " casa ".into(), etiquetas: Vec::new() });
     assert_eq!(quitado.as_deref(), Some("outfits/c1.png"));
     e.registrar_uso("c1");
     assert_eq!(e.prenda("p1").map(|p| p.usos), Some(4));
@@ -100,7 +100,7 @@ fn maletas() {
     assert!(e.maleta("m1").is_some_and(|m| m.incluye("p4") && !m.descartadas.contains(&"p4".to_owned())));
     e.alternar_preparada("m1", "p1");
     assert_eq!(e.maleta("m1").map(|m| m.preparadas()), Some(0));
-    let copia = e.duplicar_maleta("m1", "", momento("2026-12-10 00:00"), momento("2026-12-13 00:00"), true);
+    let copia = e.duplicar_maleta("m1", "", (momento("2026-12-10 00:00"), momento("2026-12-13 00:00")), true);
     let copia = copia.and_then(|id| e.maleta(&id).cloned());
     assert_eq!(copia.as_ref().map(|m| m.nombre.as_str()), Some("Playa · otro viaje"));
     assert_eq!(copia.map(|m| m.descartadas), Some(vec!["p2".to_owned()]));

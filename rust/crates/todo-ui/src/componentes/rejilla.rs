@@ -125,6 +125,18 @@ impl Rejilla {
         self.borrador.clone()
     }
 
+    /// Dónde va ahora la tarjeta `id` (y si aún se mueve): si su destino
+    /// cambió, empieza a moverse desde donde esté.
+    fn colocar(&mut self, indice: usize, id: &str, ahora: Instant) -> (Point<f32>, bool) {
+        let destino = self.sitio(indice);
+        let movimiento = self.movimientos.entry(id.to_owned()).or_insert(Movimiento { desde: destino, hasta: destino, inicio: ahora });
+        if movimiento.hasta != destino {
+            let (actual, _) = movimiento.ahora(ahora);
+            *movimiento = Movimiento { desde: actual, hasta: destino, inicio: ahora };
+        }
+        movimiento.ahora(ahora)
+    }
+
     fn sitio(&self, indice: usize) -> Point<f32> {
         let (fila, columna) = (indice / self.columnas, indice % self.columnas);
         point(columna as f32 * (self.ancho_tarjeta + SEPARACION), fila as f32 * (self.alto + SEPARACION))
@@ -212,13 +224,7 @@ impl Rejilla {
         let mut pila = div().relative().w_full().h(px(alto_pila)).child(self.pila.capa());
         let flotante = self.flotante().map(str::to_owned);
         for (indice, (id, tarjeta)) in tarjetas.into_iter().enumerate() {
-            let destino = self.sitio(indice);
-            let movimiento = self.movimientos.entry(id.clone()).or_insert(Movimiento { desde: destino, hasta: destino, inicio: ahora });
-            if movimiento.hasta != destino {
-                let (actual, _) = movimiento.ahora(ahora);
-                *movimiento = Movimiento { desde: actual, hasta: destino, inicio: ahora };
-            }
-            let (sitio, sigue) = movimiento.ahora(ahora);
+            let (sitio, sigue) = self.colocar(indice, &id, ahora);
             animando |= sigue;
             let casilla = div()
                 .absolute()

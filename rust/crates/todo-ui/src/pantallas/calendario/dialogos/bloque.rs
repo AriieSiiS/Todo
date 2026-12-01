@@ -109,7 +109,12 @@ pub(super) fn dibujar(b: &Bloque, datos: &Entity<Datos>, tema: &Tema, cx: &mut C
         .child(div().h(px(12.0)))
         .child(div().flex().justify_center().child(Texto::cuerpo(format!("Hasta las {}", fin.format("%H:%M")), tema.texto_fuerte)))
         .children(aviso);
-    let mut marco_ = Marco::new("Reservar tiempo para una tarea", contenido, Dialogo::al_cerrar(cx));
+    let marco_ = acciones(Marco::new("Reservar tiempo para una tarea", contenido, Dialogo::al_cerrar(cx)), tiene_bloque, tema, cx);
+    div().child(marco_).children(menu(b, cx))
+}
+
+/// «Quitar bloque» (si ya lo hay), «Cancelar» y «Reservar».
+fn acciones(mut marco_: Marco, tiene_bloque: bool, tema: &Tema, cx: &mut Context<Dialogo>) -> Marco {
     if tiene_bloque {
         marco_ = marco_.accion(boton::texto("quitar-bloque", "Quitar bloque", tema).on_click(cx.listener(|d, _, _, cx| {
             let Forma::Bloque(b) = &d.forma else { return };
@@ -117,14 +122,13 @@ pub(super) fn dibujar(b: &Bloque, datos: &Entity<Datos>, tema: &Tema, cx: &mut C
             d.guardar(cx, move |e| e.quitar_bloque(&id));
         })));
     }
-    let marco_ = marco_.accion(boton::texto("cancelar-bloque", "Cancelar", tema).on_click(cx.listener(|d, _, _, cx| d.cerrar(cx)))).accion(
+    marco_.accion(boton::texto("cancelar-bloque", "Cancelar", tema).on_click(cx.listener(|d, _, _, cx| d.cerrar(cx)))).accion(
         boton::relleno_de_color("reservar-bloque", "Reservar", tema.acento, tinta_rellena(tema)).on_click(cx.listener(|d, _, _, cx| {
             let Forma::Bloque(b) = &d.forma else { return };
             let (id, inicio, minutos) = (b.id().to_owned(), b.inicio, b.minutos);
             d.guardar(cx, move |e| e.reservar_bloque(&id, inicio, minutos));
         })),
-    );
-    div().child(marco_).children(menu(b, cx))
+    )
 }
 
 /// La lista abierta de «Tarea» o «Duración».

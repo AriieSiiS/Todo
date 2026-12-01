@@ -141,29 +141,35 @@ pub struct PantallaBiblioteca {
     medida_rejilla: Medida,
 }
 
+/// Filtros de Biblioteca y Propósitos y el área, como se dejaron.
+fn vista_guardada(espacio: &Espacio) -> ([Filtros; 2], Area) {
+    let anio = espacio.ahora().year();
+    let texto = |clave: &str| espacio.biblioteca_vista(clave).map(str::to_owned);
+    let estado = texto("libraryStatusView").map_or(EstadoBiblioteca::Completado, |t| EstadoBiblioteca::desde_texto(&t));
+    let biblioteca = Filtros {
+        tipo: texto("libraryTypeView").map(|t| TipoBiblioteca::desde_texto(&t)),
+        // «Completados» era el valor inicial de siempre: se abre en «Todo».
+        estado: (estado != EstadoBiblioteca::Completado).then_some(estado),
+        anio,
+        ..Filtros::default()
+    };
+    let propositos = Filtros { anio, propositos: true, ..Filtros::default() };
+    let area = texto("libraryAreaView").and_then(|t| Area::de_id(&t)).unwrap_or(Area::Biblioteca);
+    ([biblioteca, propositos], area)
+}
+
 impl PantallaBiblioteca {
     pub fn new(datos: Entity<Datos>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         cx.observe(&datos, |_, _, cx| cx.notify()).detach();
         let busquedas = [0, 1, 2, 3].map(|_| buscador(window, cx));
         let espacio = &datos.read(cx).espacio;
-        let anio = espacio.ahora().year();
-        let texto = |clave: &str| espacio.biblioteca_vista(clave).map(str::to_owned);
-        let estado = texto("libraryStatusView").map_or(EstadoBiblioteca::Completado, |t| EstadoBiblioteca::desde_texto(&t));
-        let biblioteca = Filtros {
-            tipo: texto("libraryTypeView").map(|t| TipoBiblioteca::desde_texto(&t)),
-            // «Completados» era el valor inicial de siempre: se abre en «Todo».
-            estado: (estado != EstadoBiblioteca::Completado).then_some(estado),
-            anio,
-            ..Filtros::default()
-        };
-        let propositos = Filtros { anio, propositos: true, ..Filtros::default() };
-        let area = texto("libraryAreaView").and_then(|t| Area::de_id(&t)).unwrap_or(Area::Biblioteca);
+        let (filtros, area) = vista_guardada(espacio);
         Self {
             logros: logros_guardados(espacio),
             colecciones: colecciones::EstadoColecciones::new(&datos, window, cx),
             datos,
             area,
-            filtros: [biblioteca, propositos],
+            filtros,
             filtros_tipo: [Filtros::default(), Filtros::default()],
             modos: [Modo::Portadas; 2],
             busquedas,

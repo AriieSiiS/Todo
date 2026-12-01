@@ -8,7 +8,7 @@ mod formulario;
 mod lateral;
 
 use gpui_kit::{
-    anchored, deferred, div, point, prelude::*, px, AppContext, Context, Entity, EventEmitter, FocusHandle, KeyDownEvent, MouseButton, ScrollHandle, Window,
+    anchored, deferred, div, point, prelude::*, px, AppContext, Context, Div, Entity, EventEmitter, FocusHandle, KeyDownEvent, MouseButton, ScrollHandle, Window,
 };
 use todo_aplicacion::categorias::DatosCategoria;
 use todo_ui_kit::campo::{Campo, Estilo, EventoCampo};
@@ -137,6 +137,31 @@ impl EditorCategoria {
     }
 
     /// Cuántas tareas tiene (5 de ejemplo en una nueva).
+    /// Esc cierra el selector de icono o, si no está, el editor.
+    fn escape(&mut self, cx: &mut Context<Self>) {
+        if self.elegir_icono {
+            self.elegir_icono = false;
+            cx.notify();
+        } else {
+            self.cerrar(cx);
+        }
+    }
+
+    fn selector_icono(&self, tema: &Tema, cx: &mut Context<Self>) -> Option<impl IntoElement> {
+        self.elegir_icono.then(|| {
+            let yo = cx.entity();
+            selector_icono::dialogo(tema, move |icono, _, cx| {
+                yo.update(cx, |e, cx| {
+                    e.elegir_icono = false;
+                    if let Some(icono) = icono {
+                        e.icono = icono;
+                    }
+                    cx.notify();
+                })
+            })
+        })
+    }
+
     fn tareas(&self, cx: &Context<Self>) -> usize {
         match &self.categoria {
             Some(id) => self.datos.read(cx).espacio.tareas_de_categoria(id).len(),
@@ -151,57 +176,14 @@ impl Render for EditorCategoria {
         let ventana = window.viewport_size();
         let ancho = (f32::from(ventana.width) - 64.0).min(1180.0);
         let alto = f32::from(ventana.height) - 44.0;
-        let nueva = self.categoria.is_none();
-        let amplio = ancho - 56.0 >= ANCHO_AMPLIO;
-        let formulario = formulario::formulario(self, &tema, window, cx);
-        let lateral = lateral::lateral(self, &tema, cx);
-        let cuerpo = if amplio {
-            div()
-                .flex()
-                .items_start()
-                .child(div().flex_1().min_w_0().child(formulario))
-                .child(div().w(px(22.0)).flex_none())
-                .child(div().w(px(340.0)).flex_none().child(lateral))
-        } else {
-            div().flex().flex_col().child(formulario).child(div().h(px(18.0))).child(lateral)
-        };
-        let contenido = div().id("contenido-categoria").flex_1().min_h_0().overflow_y_scroll().track_scroll(&self.desplazamiento).child(cuerpo);
-        let cerrar = piezas::boton_cerrar("cerrar-categoria", &tema).on_click(cx.listener(|e, _, _, cx| e.cerrar(cx)));
-        let titulo = if nueva { "Nueva categoría" } else { "Editar categoría" };
-        let cabecera = piezas::cabecera(titulo, "Crea una categoría permanente para organizar tareas, rutinas y proyectos.", cerrar, &tema);
-        let panel = div()
-            .id("editor-categoria")
-            .w(px(ancho))
-            .h(px(alto))
-            // 22/24/28 de Flutter menos el borde, que aquí ocupa sitio.
-            .pt(px(21.0))
-            .pb(px(23.0))
-            .px(px(27.0))
-            .bg(tema.panel)
-            .border_1()
-            .border_color(argb(0xFFE2_D5C4))
-            .rounded(px(30.0))
-            .occlude()
-            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .flex()
-            .flex_col()
-            .child(cabecera)
-            .child(div().h(px(18.0)).flex_none())
-            .child(contenido)
-            .child(div().h(px(22.0)).flex_none())
-            .child(pie(nueva, &tema, cx));
+        let panel = panel(self, (ancho, alto), &tema, window, cx);
         let barrera = div()
             .id("barrera-categoria")
             .track_focus(&self.foco)
             .on_key_down(cx.listener(|e, ev: &KeyDownEvent, _, cx| {
                 if ev.keystroke.key == "escape" {
                     cx.stop_propagation();
-                    if e.elegir_icono {
-                        e.elegir_icono = false;
-                        cx.notify();
-                    } else {
-                        e.cerrar(cx);
-                    }
+                    e.escape(cx);
                 }
             }))
             .w(ventana.width)
@@ -214,23 +196,58 @@ impl Render for EditorCategoria {
             .pt(px(22.0))
             .on_mouse_down(MouseButton::Left, cx.listener(|e, _, _, cx| e.cerrar(cx)))
             .child(panel);
-        let selector_icono = self.elegir_icono.then(|| {
-            let yo = cx.entity();
-            selector_icono::dialogo(&tema, move |icono, _, cx| {
-                yo.update(cx, |e, cx| {
-                    e.elegir_icono = false;
-                    if let Some(icono) = icono {
-                        e.icono = icono;
-                    }
-                    cx.notify();
-                })
-            })
-        });
         div()
             .absolute()
             .child(deferred(anchored().position(point(px(0.0), px(0.0))).child(barrera)).with_priority(10))
-            .children(selector_icono)
+            .children(self.selector_icono(&tema, cx))
             .children(self.selector_color.clone())
+    }
+}
+
+/// La tarjeta del editor: cabecera, contenido con desplazamiento y pie.
+fn panel(e: &mut EditorCategoria, (ancho, alto): (f32, f32), tema: &Tema, window: &mut Window, cx: &mut Context<EditorCategoria>) -> gpui_kit::Stateful<Div> {
+    let nueva = e.categoria.is_none();
+    let cuerpo = cuerpo(e, ancho - 56.0 >= ANCHO_AMPLIO, tema, window, cx);
+    let contenido = div().id("contenido-categoria").flex_1().min_h_0().overflow_y_scroll().track_scroll(&e.desplazamiento).child(cuerpo);
+    let cerrar = piezas::boton_cerrar("cerrar-categoria", tema).on_click(cx.listener(|e, _, _, cx| e.cerrar(cx)));
+    let titulo = if nueva { "Nueva categoría" } else { "Editar categoría" };
+    let cabecera = piezas::cabecera(titulo, "Crea una categoría permanente para organizar tareas, rutinas y proyectos.", cerrar, tema);
+    div()
+        .id("editor-categoria")
+        .w(px(ancho))
+        .h(px(alto))
+        // 22/24/28 de Flutter menos el borde, que aquí ocupa sitio.
+        .pt(px(21.0))
+        .pb(px(23.0))
+        .px(px(27.0))
+        .bg(tema.panel)
+        .border_1()
+        .border_color(argb(0xFFE2_D5C4))
+        .rounded(px(30.0))
+        .occlude()
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .flex()
+        .flex_col()
+        .child(cabecera)
+        .child(div().h(px(18.0)).flex_none())
+        .child(contenido)
+        .child(div().h(px(22.0)).flex_none())
+        .child(pie(nueva, tema, cx))
+}
+
+/// Formulario y columna lateral: lado a lado si cabe, si no uno encima.
+fn cuerpo(e: &EditorCategoria, amplio: bool, tema: &Tema, window: &mut Window, cx: &mut Context<EditorCategoria>) -> Div {
+    let formulario = formulario::formulario(e, tema, window, cx);
+    let lateral = lateral::lateral(e, tema, cx);
+    if amplio {
+        div()
+            .flex()
+            .items_start()
+            .child(div().flex_1().min_w_0().child(formulario))
+            .child(div().w(px(22.0)).flex_none())
+            .child(div().w(px(340.0)).flex_none().child(lateral))
+    } else {
+        div().flex().flex_col().child(formulario).child(div().h(px(18.0))).child(lateral)
     }
 }
 

@@ -211,44 +211,53 @@ impl From<(f32, f32, f32)> for Hueco {
 
 /// `Dialog` de Material sin título ni botones: el que lo usa pone el panel
 /// entero. Radio 28 (u otro), fondo del diálogo, centrado con márgenes de 40
-/// y 24. Pulsar fuera lo cierra.
-pub fn libre(
-    id: impl Into<SharedString>,
-    hueco: impl Into<Hueco>,
-    contenido: impl IntoElement,
+/// y 24. Pulsar fuera lo cierra (con `cerrar`, que se dibuja con su
+/// `prioridad`).
+pub fn libre(id: impl Into<SharedString>, hueco: impl Into<Hueco>, contenido: impl IntoElement, (cerrar, prioridad): (Accion, usize)) -> Libre {
+    Libre { id: id.into(), hueco: hueco.into(), contenido: contenido.into_any_element(), cerrar, prioridad }
+}
+
+/// Diálogo libre listo para dibujar (ver [`libre`]).
+pub struct Libre {
+    id: SharedString,
+    hueco: Hueco,
+    contenido: AnyElement,
     cerrar: Accion,
     prioridad: usize,
-    window: &Window,
-    cx: &App,
-) -> AnyElement {
-    let tema = Tema::actual(cx);
-    let para_escape = cerrar.clone();
-    let apuntar = canvas(move |_, _, cx| registrar_escape(prioridad, para_escape, cx), |_, _, _, _| {}).absolute().size_0();
-    let ventana = window.viewport_size();
-    let Hueco { ancho, alto, radio, margen } = hueco.into();
-    let ancho = ancho.min(f32::from(ventana.width) - 2.0 * margen.0).max(0.0);
-    let alto = alto.min(f32::from(ventana.height) - 2.0 * margen.1).max(0.0);
-    let panel = div()
-        .id(id.into())
-        .w(px(ancho))
-        .h(px(alto))
-        .bg(tema.m3_dialogo)
-        .rounded(px(radio))
-        .overflow_hidden()
-        .occlude()
-        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-        .child(contenido);
-    let barrera = div()
-        .id("barrera-dialogo-libre")
-        .w(ventana.width)
-        .h(ventana.height)
-        .bg(con_alfa(argb(0xFF00_0000), VELO))
-        .occlude()
-        .flex()
-        .items_center()
-        .justify_center()
-        .on_mouse_down(MouseButton::Left, move |_, w, cx| cerrar(w, cx))
-        .child(apuntar)
-        .child(panel);
-    deferred(anchored().position(point(px(0.0), px(0.0))).child(barrera)).with_priority(prioridad).into_any_element()
+}
+
+impl Libre {
+    pub fn dibujar(self, window: &Window, cx: &App) -> AnyElement {
+        let Self { id, hueco, contenido, cerrar, prioridad } = self;
+        let tema = Tema::actual(cx);
+        let para_escape = cerrar.clone();
+        let apuntar = canvas(move |_, _, cx| registrar_escape(prioridad, para_escape, cx), |_, _, _, _| {}).absolute().size_0();
+        let ventana = window.viewport_size();
+        let Hueco { ancho, alto, radio, margen } = hueco;
+        let ancho = ancho.min(f32::from(ventana.width) - 2.0 * margen.0).max(0.0);
+        let alto = alto.min(f32::from(ventana.height) - 2.0 * margen.1).max(0.0);
+        let panel = div()
+            .id(id)
+            .w(px(ancho))
+            .h(px(alto))
+            .bg(tema.m3_dialogo)
+            .rounded(px(radio))
+            .overflow_hidden()
+            .occlude()
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .child(contenido);
+        let barrera = div()
+            .id("barrera-dialogo-libre")
+            .w(ventana.width)
+            .h(ventana.height)
+            .bg(con_alfa(argb(0xFF00_0000), VELO))
+            .occlude()
+            .flex()
+            .items_center()
+            .justify_center()
+            .on_mouse_down(MouseButton::Left, move |_, w, cx| cerrar(w, cx))
+            .child(apuntar)
+            .child(panel);
+        deferred(anchored().position(point(px(0.0), px(0.0))).child(barrera)).with_priority(prioridad).into_any_element()
+    }
 }

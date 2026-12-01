@@ -24,7 +24,7 @@ impl Espacio {
     }
 
     /// «Revisar metadatos»: nombre, categoría y etiquetas.
-    pub fn revisar_prenda_importada(&mut self, lote: &str, prenda: &str, nombre: &str, categoria: &str, etiquetas: Vec<String>) {
+    pub fn revisar_prenda_importada(&mut self, (lote, prenda): (&str, &str), nombre: &str, categoria: &str, etiquetas: Vec<String>) {
         let Some(l) = self.estado.importaciones.iter_mut().find(|l| l.id == lote) else { return };
         let Some(p) = l.prendas.iter_mut().find(|p| p.id == prenda) else { return };
         p.nombre = nombre.to_owned();

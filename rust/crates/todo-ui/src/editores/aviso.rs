@@ -182,25 +182,7 @@ impl Render for DialogoAviso {
             .occlude()
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .child(borde_de_color(argb(0xFFE2_D5C4), 28.0))
-            .child(
-                div()
-                    .pt(px(20.0))
-                    .pb(px(20.0))
-                    .px(px(24.0))
-                    .flex()
-                    .flex_col()
-                    .child(cabecera(self, &tema, cx))
-                    .child(hueco(18.0))
-                    .child(rapidos(self, &tema, cx))
-                    .child(hueco(24.0))
-                    .child(cantidad(self, &tema, window, cx))
-                    .child(hueco(22.0))
-                    .child(resumen(self.minutos(), &tema))
-                    .child(hueco(18.0))
-                    .child(por_defecto(self, &tema, cx))
-                    .child(hueco(18.0))
-                    .child(pie(&tema, cx)),
-            );
+            .child(contenido(self, &tema, window, cx));
         let barrera = div()
             .id("barrera-aviso")
             .track_focus(&self.foco)
@@ -226,6 +208,27 @@ impl Render for DialogoAviso {
             .child(panel);
         div().absolute().child(deferred(anchored().position(point(px(0.0), px(0.0))).child(barrera)).with_priority(PRIORIDAD)).children(self.menu(cx))
     }
+}
+
+/// Cabecera, atajos, cantidad y unidad, resumen, «por defecto» y botones.
+fn contenido(d: &DialogoAviso, tema: &Tema, window: &Window, cx: &mut Context<DialogoAviso>) -> Div {
+    div()
+        .pt(px(20.0))
+        .pb(px(20.0))
+        .px(px(24.0))
+        .flex()
+        .flex_col()
+        .child(cabecera(d, tema, cx))
+        .child(hueco(18.0))
+        .child(rapidos(d, tema, cx))
+        .child(hueco(24.0))
+        .child(cantidad(d, tema, window, cx))
+        .child(hueco(22.0))
+        .child(resumen(d.minutos(), tema))
+        .child(hueco(18.0))
+        .child(por_defecto(d, tema, cx))
+        .child(hueco(18.0))
+        .child(pie(tema, cx))
 }
 
 fn hueco(alto: f32) -> Div {

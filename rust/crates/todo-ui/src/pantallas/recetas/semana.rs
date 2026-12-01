@@ -111,7 +111,7 @@ impl Render for DetalleMenu {
         let cerrar: Accion = Rc::new(move |_, cx: &mut App| {
             let _ = yo.update(cx, |_, cx| cx.emit(EventoSemana::Cerrar));
         });
-        div().child(dialogo::libre("detalle-menu", Hueco::from((ANCHO, ALTO)), contenido, cerrar, PRIORIDAD, window, cx)).children(self.planificador.clone())
+        div().child(dialogo::libre("detalle-menu", Hueco::from((ANCHO, ALTO)), contenido, (cerrar, PRIORIDAD)).dibujar(window, cx)).children(self.planificador.clone())
     }
 }
 

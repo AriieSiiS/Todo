@@ -21,7 +21,7 @@ impl Candado {
         let ruta = carpeta_runtime.join("todo_state.json.lock");
         let limite = Instant::now() + espera;
         loop {
-            let archivo = OpenOptions::new().read(true).write(true).create(true).open(&ruta).map_err(|e| ErrorAlmacen::archivo(&ruta, e))?;
+            let archivo = OpenOptions::new().read(true).write(true).create(true).truncate(false).open(&ruta).map_err(|e| ErrorAlmacen::archivo(&ruta, e))?;
             if archivo.try_lock().is_ok() {
                 return Ok(Self { _archivo: archivo });
             }

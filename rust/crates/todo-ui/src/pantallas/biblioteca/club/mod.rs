@@ -103,7 +103,7 @@ fn dialogo(p: &PantallaBiblioteca, window: &Window, cx: &Context<PantallaBibliot
     let cerrar: dialogo::Accion = Rc::new(move |_, cx| {
         let _ = yo.update(cx, |p, cx| p.cerrar_club(cx));
     });
-    dialogo::libre("club-lectura", Hueco::con_margen(ancho, alto, 28.0, (24.0, 24.0)), contenido, cerrar, PRIORIDAD, window, cx)
+    dialogo::libre("club-lectura", Hueco::con_margen(ancho, alto, 28.0, (24.0, 24.0)), contenido, (cerrar, PRIORIDAD)).dibujar(window, cx)
 }
 
 /// Lo que comparten las tarjetas de una vista.

@@ -60,14 +60,7 @@ impl Visor {
     }
 
     pub fn dibujar(&self, id: impl Into<SharedString>, contenido: impl IntoElement) -> Stateful<Div> {
-        let e = self.0.get();
-        let (ancho, alto) = (f32::from(e.marco.size.width), f32::from(e.marco.size.height));
-        let escala = e.escala.max(1.0);
-        let interior = if ancho < 1.0 {
-            div().absolute().top_0().left_0().size_full()
-        } else {
-            div().absolute().left(px(e.x)).top(px(e.y)).w(px(ancho * escala)).h(px(alto * escala))
-        };
+        let interior = interior(self.0.get());
         let medir = self.0.clone();
         let (rueda, agarrar, mover, soltar) = (self.0.clone(), self.0.clone(), self.0.clone(), self.0.clone());
         div()
@@ -101,6 +94,18 @@ impl Visor {
                 window.refresh();
             })
             .on_mouse_up(MouseButton::Left, move |_, _, _| soltar.set(Estado { agarre: None, ..soltar.get() }))
+    }
+}
+
+/// Capa del contenido, desplazada y escalada (sin medir aún, a pantalla
+/// completa).
+fn interior(e: Estado) -> Div {
+    let (ancho, alto) = (f32::from(e.marco.size.width), f32::from(e.marco.size.height));
+    let escala = e.escala.max(1.0);
+    if ancho < 1.0 {
+        div().absolute().top_0().left_0().size_full()
+    } else {
+        div().absolute().left(px(e.x)).top(px(e.y)).w(px(ancho * escala)).h(px(alto * escala))
     }
 }
 

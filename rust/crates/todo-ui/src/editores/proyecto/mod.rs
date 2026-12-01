@@ -15,7 +15,7 @@ mod lateral;
 
 use chrono::{Duration, NaiveDate};
 use gpui_kit::{
-    anchored, deferred, div, point, prelude::*, px, AppContext, Context, Entity, EventEmitter, FocusHandle, KeyDownEvent, MouseButton, ScrollHandle, Window,
+    anchored, deferred, div, point, prelude::*, px, AppContext, Context, Div, Entity, EventEmitter, FocusHandle, KeyDownEvent, MouseButton, ScrollHandle, Window,
 };
 use todo_aplicacion::edicion_tarea::calendario_conectado;
 use todo_aplicacion::proyectos::{AjustesIniciales, DatosProyecto, TareaInicial};
@@ -266,6 +266,76 @@ impl EditorProyecto {
     }
 }
 
+impl EditorProyecto {
+    /// Esc cierra el selector de icono o, si no está, el editor.
+    fn escape(&mut self, cx: &mut Context<Self>) {
+        if self.elegir_icono {
+            self.cambiar(cx, |e| e.elegir_icono = false);
+        } else {
+            self.cerrar(cx);
+        }
+    }
+
+    fn selector_icono(&self, tema: &Tema, cx: &mut Context<Self>) -> Option<impl IntoElement> {
+        self.elegir_icono.then(|| {
+            let yo = cx.entity();
+            selector_icono::dialogo(tema, move |icono, _, cx| {
+                yo.update(cx, |e, cx| {
+                    e.elegir_icono = false;
+                    if let Some(icono) = icono {
+                        e.icono = icono;
+                    }
+                    cx.notify();
+                })
+            })
+        })
+    }
+}
+
+/// La tarjeta del editor: cabecera, contenido con desplazamiento y pie.
+fn panel(e: &mut EditorProyecto, (ancho, alto): (f32, f32), tema: &Tema, window: &mut Window, cx: &mut Context<EditorProyecto>) -> gpui_kit::Stateful<Div> {
+    let nuevo = e.proyecto.is_none();
+    let cuerpo = cuerpo(e, f32::from(window.viewport_size().width) >= ANCHO_AMPLIO, tema, window, cx);
+    let contenido = div().id("contenido-proyecto").flex_1().min_h_0().overflow_y_scroll().track_scroll(&e.desplazamiento).child(cuerpo);
+    let cerrar = piezas::boton_cerrar("cerrar-proyecto", tema).on_click(cx.listener(|e, _, _, cx| e.cerrar(cx)));
+    let titulo = if nuevo { "Nuevo proyecto" } else { "Editar proyecto" };
+    let cabecera = piezas::cabecera(titulo, "Crea un proyecto temporal y organiza sus tareas, fechas y detalles.", cerrar, tema);
+    div()
+        .id("editor-proyecto")
+        .w(px(ancho))
+        .h(px(alto))
+        // 18/22 de Flutter menos el borde, que aquí ocupa sitio.
+        .py(px(17.0))
+        .px(px(21.0))
+        .bg(tema.panel)
+        .border_1()
+        .border_color(argb(0xFFE2_D5C4))
+        .rounded(px(28.0))
+        .occlude()
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .flex()
+        .flex_col()
+        .child(cabecera)
+        .child(div().h(px(14.0)).flex_none())
+        .child(contenido)
+        .child(div().h(px(16.0)).flex_none())
+        .child(pie(nuevo, tema, cx))
+}
+
+/// Formulario y, si cabe, la columna lateral a su derecha.
+fn cuerpo(e: &EditorProyecto, amplio: bool, tema: &Tema, window: &mut Window, cx: &mut Context<EditorProyecto>) -> Div {
+    let formulario = formulario::formulario(e, tema, window, cx);
+    if !amplio {
+        return formulario;
+    }
+    div()
+        .flex()
+        .items_start()
+        .child(div().flex_1().min_w_0().child(formulario))
+        .child(div().w(px(18.0)).flex_none())
+        .child(div().w(px(320.0)).flex_none().child(lateral::lateral(e, tema, cx)))
+}
+
 /// Redibuja el editor al escribir o al cambiar el foco de un campo.
 fn vigilar(campo: &Entity<Campo>, cx: &mut Context<EditorProyecto>) {
     cx.subscribe(campo, |_, _, _: &EventoCampo, cx| cx.notify()).detach();
@@ -278,53 +348,14 @@ impl Render for EditorProyecto {
         let ventana = window.viewport_size();
         let ancho = (f32::from(ventana.width) - 64.0).min(1320.0);
         let alto = (f32::from(ventana.height) - 44.0).min(940.0);
-        let nuevo = self.proyecto.is_none();
-        let formulario = formulario::formulario(self, &tema, window, cx);
-        let cuerpo = if f32::from(ventana.width) >= ANCHO_AMPLIO {
-            div()
-                .flex()
-                .items_start()
-                .child(div().flex_1().min_w_0().child(formulario))
-                .child(div().w(px(18.0)).flex_none())
-                .child(div().w(px(320.0)).flex_none().child(lateral::lateral(self, &tema, cx)))
-        } else {
-            formulario
-        };
-        let contenido = div().id("contenido-proyecto").flex_1().min_h_0().overflow_y_scroll().track_scroll(&self.desplazamiento).child(cuerpo);
-        let cerrar = piezas::boton_cerrar("cerrar-proyecto", &tema).on_click(cx.listener(|e, _, _, cx| e.cerrar(cx)));
-        let titulo = if nuevo { "Nuevo proyecto" } else { "Editar proyecto" };
-        let cabecera = piezas::cabecera(titulo, "Crea un proyecto temporal y organiza sus tareas, fechas y detalles.", cerrar, &tema);
-        let panel = div()
-            .id("editor-proyecto")
-            .w(px(ancho))
-            .h(px(alto))
-            // 18/22 de Flutter menos el borde, que aquí ocupa sitio.
-            .py(px(17.0))
-            .px(px(21.0))
-            .bg(tema.panel)
-            .border_1()
-            .border_color(argb(0xFFE2_D5C4))
-            .rounded(px(28.0))
-            .occlude()
-            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .flex()
-            .flex_col()
-            .child(cabecera)
-            .child(div().h(px(14.0)).flex_none())
-            .child(contenido)
-            .child(div().h(px(16.0)).flex_none())
-            .child(pie(nuevo, &tema, cx));
+        let panel = panel(self, (ancho, alto), &tema, window, cx);
         let barrera = div()
             .id("barrera-proyecto")
             .track_focus(&self.foco)
             .on_key_down(cx.listener(|e, ev: &KeyDownEvent, _, cx| {
                 if ev.keystroke.key == "escape" {
                     cx.stop_propagation();
-                    if e.elegir_icono {
-                        e.cambiar(cx, |e| e.elegir_icono = false);
-                    } else {
-                        e.cerrar(cx);
-                    }
+                    e.escape(cx);
                 }
             }))
             .w(ventana.width)
@@ -336,22 +367,10 @@ impl Render for EditorProyecto {
             .justify_center()
             .on_mouse_down(MouseButton::Left, cx.listener(|e, _, _, cx| e.cerrar(cx)))
             .child(panel);
-        let selector_icono = self.elegir_icono.then(|| {
-            let yo = cx.entity();
-            selector_icono::dialogo(&tema, move |icono, _, cx| {
-                yo.update(cx, |e, cx| {
-                    e.elegir_icono = false;
-                    if let Some(icono) = icono {
-                        e.icono = icono;
-                    }
-                    cx.notify();
-                })
-            })
-        });
         div()
             .absolute()
             .child(deferred(anchored().position(point(px(0.0), px(0.0))).child(barrera)).with_priority(10))
-            .children(selector_icono)
+            .children(self.selector_icono(&tema, cx))
             .children(self.selector_color.clone())
             .children(self.selector_fecha.clone())
             .children(self.dialogo_aviso.clone())

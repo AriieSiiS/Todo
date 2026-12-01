@@ -74,7 +74,7 @@ pub fn dialogo(p: &PantallaBiblioteca, window: &mut Window, cx: &Context<Pantall
     });
     let alto = 640f32.min(f32::from(window.viewport_size().height) - 60.0);
     let hueco = dialogo::Hueco::con_margen(ANCHO, alto, 18.0, (36.0, 30.0));
-    Some(dialogo::libre("coleccion-obra", hueco, contenido, cerrar, PRIORIDAD, window, cx))
+    Some(dialogo::libre("coleccion-obra", hueco, contenido, (cerrar, PRIORIDAD)).dibujar(window, cx))
 }
 
 /// Icono del tipo, título y el lápiz.

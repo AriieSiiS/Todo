@@ -478,7 +478,7 @@ impl Render for EditorObra {
             let _ = yo.update(cx, |e, cx| e.cerrar(cx));
         });
         div()
-            .child(dialogo::libre("editor-biblioteca", (ANCHO, alto, 18.0), contenido, cerrar, PRIORIDAD, window, cx))
+            .child(dialogo::libre("editor-biblioteca", (ANCHO, alto, 18.0), contenido, (cerrar, PRIORIDAD)).dibujar(window, cx))
             .children(lineas::menu(self, cx))
             .children(self.selector.clone())
             .children(self.aviso.as_ref().map(|(t, _)| AvisoKit::new(t.clone())))

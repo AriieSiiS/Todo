@@ -93,7 +93,7 @@ pub fn capas(p: &PantallaBiblioteca, window: &Window, cx: &Context<PantallaBibli
     });
     let ventana = window.viewport_size();
     let hueco = (920f32.min(f32::from(ventana.width) - 48.0), 800f32.min(f32::from(ventana.height) - 48.0));
-    let mut capas = vec![dialogo::libre("citas-biblioteca", hueco, contenido, cerrar, PRIORIDAD, window, cx)];
+    let mut capas = vec![dialogo::libre("citas-biblioteca", hueco, contenido, (cerrar, PRIORIDAD)).dibujar(window, cx)];
     capas.extend(ficha_citas::capas(&c.estado, window, cx));
     capas
 }

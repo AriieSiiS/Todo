@@ -39,8 +39,7 @@ pub(super) fn vista(p: &PantallaCalendario, entradas: &[Entrada], con_agenda: bo
     let izquierda = div().flex_1().min_w_0().flex().flex_col().child(barra).child(div().flex_1().min_h_0().child(rejilla(p, entradas, tema, cx)));
     div().size_full().flex().child(izquierda).child(div().w(px(18.0)).flex_none()).child(div().w(px(330.0)).flex_none().h_full().child(lateral::panel(
         p,
-        entradas,
-        p.elegido,
+        (entradas, p.elegido),
         if con_agenda { BotonAgenda::Abre } else { BotonAgenda::Apagado },
         tema,
         cx,
@@ -60,7 +59,7 @@ fn rejilla(p: &PantallaCalendario, entradas: &[Entrada], tema: &Tema, cx: &Conte
         let mut fila = div().flex_1().min_h_0().flex();
         for &dia in semana {
             let del_dia: Vec<&Entrada> = del_mes.iter().copied().filter(|e| e.inicio.date() == dia).collect();
-            fila = fila.child(casilla(p, dia, &del_dia, alto_casilla, tema, cx));
+            fila = fila.child(casilla(p, (dia, &del_dia), alto_casilla, tema, cx));
         }
         semanas = semanas.child(fila);
     }
@@ -103,12 +102,9 @@ fn visibles(total: usize, alto: f32) -> usize {
     n
 }
 
-fn casilla(p: &PantallaCalendario, dia: NaiveDate, entradas: &[&Entrada], alto: f32, tema: &Tema, cx: &Context<PantallaCalendario>) -> impl IntoElement {
-    let del_mes = dia.month() == p.mes.month();
-    let elegido = dia == p.elegido;
-    let hoy = dia == p.hoy(cx);
-    let n = visibles(entradas.len(), alto);
-    let cabecera = if elegido {
+/// Número del día; el elegido lleva además cuántas entradas tiene.
+fn cabecera_casilla(dia: NaiveDate, cuantas: usize, (del_mes, elegido, hoy): (bool, bool, bool), tema: &Tema) -> Div {
+    if elegido {
         let color = if del_mes { tema.texto_fuerte } else { argb(0xFFB9_AD9D) };
         let cuenta = div()
             .size(px(32.0))
@@ -118,7 +114,7 @@ fn casilla(p: &PantallaCalendario, dia: NaiveDate, entradas: &[&Entrada], alto: 
             .flex()
             .items_center()
             .justify_center()
-            .child(Texto::new(entradas.len().to_string(), argb(0xFFFF_FFFF)).peso(700));
+            .child(Texto::new(cuantas.to_string(), argb(0xFFFF_FFFF)).peso(700));
         div().h(px(32.0)).flex().items_center().child(Texto::new(dia.day().to_string(), color).tam(18.0).peso(600)).child(div().flex_1()).child(cuenta)
     } else {
         let color = if del_mes { tema.texto_fuerte } else { argb(0xFFC3_B8A8) };
@@ -130,7 +126,15 @@ fn casilla(p: &PantallaCalendario, dia: NaiveDate, entradas: &[&Entrada], alto: 
             .items_center()
             .pl(px(2.0))
             .child(Texto::new(dia.day().to_string(), color).tam(18.0).peso(500))
-    };
+    }
+}
+
+fn casilla(p: &PantallaCalendario, (dia, entradas): (NaiveDate, &[&Entrada]), alto: f32, tema: &Tema, cx: &Context<PantallaCalendario>) -> impl IntoElement {
+    let del_mes = dia.month() == p.mes.month();
+    let elegido = dia == p.elegido;
+    let hoy = dia == p.hoy(cx);
+    let n = visibles(entradas.len(), alto);
+    let cabecera = cabecera_casilla(dia, entradas.len(), (del_mes, elegido, hoy), tema);
     let mut contenido = div()
         .size_full()
         .overflow_hidden()

@@ -47,7 +47,7 @@ impl Importar {
         let Some(r) = self.revision.take() else { return };
         let (nombre, categoria) = (r.nombre.read(cx).texto().to_owned(), r.categoria.read(cx).texto().to_owned());
         let etiquetas = separar_etiquetas(r.etiquetas.read(cx).texto());
-        self.datos.update(cx, |d, cx| d.cambiar(cx, |e| e.revisar_prenda_importada(&r.lote, &r.prenda, &nombre, &categoria, etiquetas)));
+        self.datos.update(cx, |d, cx| d.cambiar(cx, |e| e.revisar_prenda_importada((&r.lote, &r.prenda), &nombre, &categoria, etiquetas)));
     }
 }
 

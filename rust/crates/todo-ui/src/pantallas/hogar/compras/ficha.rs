@@ -30,7 +30,7 @@ pub(super) fn dialogo(p: &PantallaCompras, id: &str, tema: &Tema, window: &Windo
     let cerrar: dialogo::Accion = Rc::new(move |_, cx| {
         let _ = yo.update(cx, |p, cx| p.cerrar_ficha(cx));
     });
-    Some(dialogo::libre("ficha-compra", (ANCHO, ALTO), fila, cerrar, PRIORIDAD, window, cx))
+    Some(dialogo::libre("ficha-compra", (ANCHO, ALTO), fila, (cerrar, PRIORIDAD)).dibujar(window, cx))
 }
 
 /// Datos de la ficha, en el orden de Flutter.

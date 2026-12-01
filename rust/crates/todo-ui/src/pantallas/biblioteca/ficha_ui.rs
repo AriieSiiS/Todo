@@ -125,7 +125,7 @@ pub fn dialogo(p: &PantallaBiblioteca, window: &mut Window, cx: &Context<Pantall
     let cerrar: dialogo::Accion = Rc::new(move |_, cx| {
         let _ = yo.update(cx, |p, cx| p.cerrar_ficha(cx));
     });
-    Some(dialogo::libre("ficha-biblioteca", (ANCHO, ALTO, 18.0), contenido, cerrar, PRIORIDAD, window, cx))
+    Some(dialogo::libre("ficha-biblioteca", (ANCHO, ALTO, 18.0), contenido, (cerrar, PRIORIDAD)).dibujar(window, cx))
 }
 
 /// Icono del tipo, título, chapas de colección y pestañas (96 de alto).

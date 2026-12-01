@@ -9,23 +9,22 @@ mod arranque;
 mod fallos;
 mod instancia;
 
+use std::path::PathBuf;
 use std::sync::mpsc::Receiver;
 
 use gpui_kit::{prelude::*, px, size, App, Bounds, Entity, TitlebarOptions, WindowBounds, WindowHandle, WindowOptions};
 use todo_almacen::rutas;
+use todo_aplicacion::Espacio;
 use todo_ui::datos::Datos;
 use todo_ui::Raiz;
 
 fn main() {
     fallos::registrar();
     let argumentos: Vec<String> = std::env::args().collect();
-    if argumentos.get(1).map(String::as_str) == Some("--exportar-wrapped") {
-        exportar_wrapped(&argumentos[2..]);
-        return;
-    }
-    if argumentos.get(1).map(String::as_str) == Some("--comprobar") {
-        comprobar(&argumentos[2..]);
-        return;
+    match argumentos.get(1).map(String::as_str) {
+        Some("--exportar-wrapped") => return exportar_wrapped(&argumentos[2..]),
+        Some("--comprobar") => return comprobar(&argumentos[2..]),
+        _ => {}
     }
     // Enlace de un aviso pulsado (`todo-rust:tarea/<id>`).
     let enlace = std::env::args().nth(1).filter(|a| a.starts_with("todo-rust:")).unwrap_or_default();
@@ -33,37 +32,40 @@ fn main() {
         return;
     };
     let preparado = arranque::preparar();
-    gpui_kit::application().run(move |cx: &mut App| {
-        gpui_kit::init(cx);
-        todo_ui_kit::campo::registrar_teclas(cx);
-        if let Err(error) = todo_ui_kit::fuentes::cargar(cx) {
-            eprintln!("No se pudieron cargar las fuentes: {error}");
+    gpui_kit::application().run(move |cx: &mut App| abrir(preparado, &enlace, enlaces, cx));
+}
+
+/// Carga fuentes, datos y avisos y abre la ventana principal.
+fn abrir(preparado: Result<(Espacio, PathBuf), String>, enlace: &str, enlaces: Receiver<String>, cx: &mut App) {
+    gpui_kit::init(cx);
+    todo_ui_kit::campo::registrar_teclas(cx);
+    if let Err(error) = todo_ui_kit::fuentes::cargar(cx) {
+        eprintln!("No se pudieron cargar las fuentes: {error}");
+    }
+    let (espacio, ruta) = match preparado {
+        Ok(listo) => listo,
+        Err(error) => {
+            eprintln!("{error}");
+            cx.quit();
+            return;
         }
-        let (espacio, ruta) = match preparado {
-            Ok(listo) => listo,
-            Err(error) => {
-                eprintln!("{error}");
-                cx.quit();
-                return;
-            }
-        };
-        let avisos = todo_avisos::Avisos::iniciar(rutas::usa_datos_reales(), rutas::recurso("assets/branding/todo_logo.png"));
-        let datos = Datos::crear(espacio, ruta, avisos, cx);
-        let portadas = [rutas::carpeta_rust("library_covers"), rutas::carpeta_flutter("library_covers"), rutas::recurso("assets/colecciones/portadas")];
-        todo_ui_kit::imagen::preparar_medianas(portadas.into());
-        let raiz = datos.clone();
-        match cx.open_window(opciones_ventana(cx), |_, cx| cx.new(|cx| Raiz::new(raiz, cx))) {
-            Ok(ventana) => escuchar_enlaces(ventana, datos.clone(), enlaces, cx),
-            Err(error) => {
-                eprintln!("No se pudo abrir la ventana: {error}");
-                cx.quit();
-            }
+    };
+    let avisos = todo_avisos::Avisos::iniciar(rutas::usa_datos_reales(), rutas::recurso("assets/branding/todo_logo.png"));
+    let datos = Datos::crear(espacio, ruta, avisos, cx);
+    let portadas = [rutas::carpeta_rust("library_covers"), rutas::carpeta_flutter("library_covers"), rutas::recurso("assets/colecciones/portadas")];
+    todo_ui_kit::imagen::preparar_medianas(portadas.into());
+    let raiz = datos.clone();
+    match cx.open_window(opciones_ventana(cx), |_, cx| cx.new(|cx| Raiz::new(raiz, cx))) {
+        Ok(ventana) => escuchar_enlaces(ventana, datos.clone(), enlaces, cx),
+        Err(error) => {
+            eprintln!("No se pudo abrir la ventana: {error}");
+            cx.quit();
         }
-        if !enlace.is_empty() {
-            datos.update(cx, |d, cx| d.abrir_enlace(&enlace, cx));
-        }
-        cx.activate(true);
-    });
+    }
+    if !enlace.is_empty() {
+        datos.update(cx, |d, cx| d.abrir_enlace(enlace, cx));
+    }
+    cx.activate(true);
 }
 
 /// Maximizada; al restaurarla queda centrada a 1600×960.

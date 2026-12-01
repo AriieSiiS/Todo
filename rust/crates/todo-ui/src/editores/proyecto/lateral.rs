@@ -13,26 +13,7 @@ use crate::editores::piezas::{caja_suave, chip_etiqueta, linea_resumen, tarjeta_
 
 pub(super) fn lateral(e: &EditorProyecto, tema: &Tema, cx: &Context<EditorProyecto>) -> Div {
     let iniciales = e.iniciales(cx);
-    let resumen = caja_suave(tema)
-        .w_full()
-        .p(px(14.0))
-        .flex()
-        .flex_col()
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .child(e.icono.icono(argb(e.color)))
-                .child(div().w(px(10.0)))
-                .child(div().flex_1().min_w_0().child(Texto::new(e.titulo(cx), tema.texto_fuerte).tam(18.0).peso(700))),
-        )
-        .child(div().h(px(10.0)))
-        .child(div().flex().child(insignia_estado(e.estado)))
-        .child(div().h(px(14.0)))
-        .child(linea_resumen(i::CALENDAR_TODAY_OUTLINED, formato::fecha_larga(e.objetivo), tema))
-        .child(linea_resumen(i::FLAG_OUTLINED, texto_prioridad(e.prioridad), tema))
-        .child(linea_resumen(i::FORMAT_LIST_BULLETED_ROUNDED, format!("{} tareas iniciales", iniciales.len()), tema))
-        .child(linea_resumen(i::EVENT_NOTE_OUTLINED, format!("{} con fecha límite", iniciales.len()), tema));
+    let resumen = resumen(e, iniciales.len(), tema, cx);
     let proximas = div().flex().flex_col().children(iniciales.iter().take(4).map(|t| {
         div()
             .pb(px(12.0))
@@ -57,6 +38,30 @@ pub(super) fn lateral(e: &EditorProyecto, tema: &Tema, cx: &Context<EditorProyec
             columna.child(div().h(px(14.0))).child(tarjeta_lateral("Categorías vinculadas", None, div().flex().flex_wrap().gap(px(8.0)).children(chips), tema));
     }
     columna
+}
+
+/// Tarjeta «Resumen»: icono, nombre, estado, fecha, prioridad y tareas.
+fn resumen(e: &EditorProyecto, iniciales: usize, tema: &Tema, cx: &Context<EditorProyecto>) -> Div {
+    caja_suave(tema)
+        .w_full()
+        .p(px(14.0))
+        .flex()
+        .flex_col()
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .child(e.icono.icono(argb(e.color)))
+                .child(div().w(px(10.0)))
+                .child(div().flex_1().min_w_0().child(Texto::new(e.titulo(cx), tema.texto_fuerte).tam(18.0).peso(700))),
+        )
+        .child(div().h(px(10.0)))
+        .child(div().flex().child(insignia_estado(e.estado)))
+        .child(div().h(px(14.0)))
+        .child(linea_resumen(i::CALENDAR_TODAY_OUTLINED, formato::fecha_larga(e.objetivo), tema))
+        .child(linea_resumen(i::FLAG_OUTLINED, texto_prioridad(e.prioridad), tema))
+        .child(linea_resumen(i::FORMAT_LIST_BULLETED_ROUNDED, format!("{} tareas iniciales", iniciales), tema))
+        .child(linea_resumen(i::EVENT_NOTE_OUTLINED, format!("{} con fecha límite", iniciales), tema))
 }
 
 /// `_projectStatusBadge`.

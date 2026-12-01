@@ -150,7 +150,7 @@ pub fn dialogo(p: &PantallaBiblioteca, window: &mut Window, cx: &Context<Pantall
     });
     let ventana = window.viewport_size();
     let hueco = dialogo::Hueco::con_margen(f32::from(ventana.width), f32::from(ventana.height), 18.0, (28.0, 28.0));
-    Some(dialogo::libre("coleccion", hueco, contenido, cerrar, PRIORIDAD, window, cx))
+    Some(dialogo::libre("coleccion", hueco, contenido, (cerrar, PRIORIDAD)).dibujar(window, cx))
 }
 
 /// `_FondoColeccion`: la imagen de la saga a la derecha, desvaída y fundida

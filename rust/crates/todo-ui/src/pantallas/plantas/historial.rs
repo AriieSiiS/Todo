@@ -195,7 +195,7 @@ impl Render for Historial {
         let hueco = Hueco::con_margen(1040.0, 760.0, 28.0, (28.0, 28.0));
         let confirmacion = self.confirmacion(&tema, cx);
         div()
-            .child(dialogo::libre("historial-planta", hueco, contenido, cerrar, PRIORIDAD_ENCIMA, window, cx))
+            .child(dialogo::libre("historial-planta", hueco, contenido, (cerrar, PRIORIDAD_ENCIMA)).dibujar(window, cx))
             .children(self.comparar.clone().map(|fotos| comparacion(fotos, &tema, window, cx)))
             .children(self.guardar.clone())
             .children(confirmacion)
@@ -316,7 +316,7 @@ fn comparacion(fotos: Vec<FotoPlanta>, tema: &Tema, window: &Window, cx: &mut Co
             cx.notify();
         });
     });
-    dialogo::libre("comparar-fotos", Hueco::con_margen(1100.0, 760.0, 28.0, (28.0, 28.0)), contenido, cerrar, PRIORIDAD_DIALOGO, window, cx)
+    dialogo::libre("comparar-fotos", Hueco::con_margen(1100.0, 760.0, 28.0, (28.0, 28.0)), contenido, (cerrar, PRIORIDAD_DIALOGO)).dibujar(window, cx)
 }
 
 /// «Guardar foto del ejemplar» (`_savePlantHistoryPhoto`): la foto, su

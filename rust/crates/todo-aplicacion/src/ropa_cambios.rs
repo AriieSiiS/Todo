@@ -50,6 +50,26 @@ pub fn separar_etiquetas(texto: &str) -> Vec<String> {
     texto.split(',').map(str::trim).filter(|e| !e.is_empty()).map(str::to_owned).collect()
 }
 
+/// Imagen, miniatura y huella que se guardan: la nueva, ninguna o la de antes.
+fn imagen_elegida(d: &DatosPrenda, extra: &Extra, (imagen, miniatura): (&str, &str)) -> (String, String, String) {
+    match (&d.imagen, d.quitar_imagen) {
+        (Some(nueva), _) => nueva.clone(),
+        (None, true) => Default::default(),
+        (None, false) => {
+            let sha = extra.get("imageSha256").and_then(Value::as_str).unwrap_or_default();
+            (imagen.to_owned(), miniatura.to_owned(), sha.to_owned())
+        }
+    }
+}
+
+/// Lo que se edita de un conjunto (`updateWardrobeOutfit`).
+pub struct DatosConjunto {
+    pub nombre: String,
+    pub prendas: Vec<String>,
+    pub ocasion: String,
+    pub etiquetas: Vec<String>,
+}
+
 impl Espacio {
     fn ahora_iso(&self) -> Value {
         FechaHora::local(self.ahora()).texto().into()
@@ -91,14 +111,7 @@ impl Espacio {
         extra.entry("createdAt").or_insert_with(|| ahora.clone());
         extra.insert("updatedAt".into(), ahora);
         let (antes_imagen, antes_miniatura) = previa.as_ref().map(|p| (p.imagen.clone(), p.miniatura.clone())).unwrap_or_default();
-        let (imagen, miniatura, sha) = match (&d.imagen, d.quitar_imagen) {
-            (Some(nueva), _) => nueva.clone(),
-            (None, true) => Default::default(),
-            (None, false) => {
-                let sha = extra.get("imageSha256").and_then(Value::as_str).unwrap_or_default().to_owned();
-                (antes_imagen.clone(), antes_miniatura.clone(), sha)
-            }
-        };
+        let (imagen, miniatura, sha) = imagen_elegida(d, &extra, (&antes_imagen, &antes_miniatura));
         extra.insert("imageSha256".into(), sha.into());
         let prenda = Prenda {
             id: id.clone(),
@@ -172,7 +185,8 @@ impl Espacio {
 
     /// `updateWardrobeOutfit`. Si cambian las prendas se quita el render y
     /// se devuelve su ruta para borrarla.
-    pub fn editar_conjunto(&mut self, id: &str, nombre: &str, ids: &[String], ocasion: &str, etiquetas: &[String]) -> Option<String> {
+    pub fn editar_conjunto(&mut self, id: &str, d: &DatosConjunto) -> Option<String> {
+        let ids = &d.prendas;
         let prendas = self.ids_existentes(ids);
         let c = self.estado.conjuntos.iter_mut().find(|c| c.id == id)?;
         let cambian = {
@@ -183,11 +197,11 @@ impl Espacio {
             b.dedup();
             a != b
         };
-        let nombre = nombre.trim();
+        let nombre = d.nombre.trim();
         c.nombre = if nombre.is_empty() { "Conjunto sin nombre".into() } else { nombre.into() };
         c.prendas = prendas;
-        c.ocasion = ocasion.trim().to_owned();
-        c.etiquetas = limpiar_etiquetas(etiquetas);
+        c.ocasion = d.ocasion.trim().to_owned();
+        c.etiquetas = limpiar_etiquetas(&d.etiquetas);
         let render = (cambian && !c.render.is_empty()).then(|| std::mem::take(&mut c.render));
         self.marcar_cambio();
         render
@@ -275,7 +289,7 @@ impl Espacio {
     }
 
     /// `duplicateWardrobePackingList`: las marcas de preparada se reinician.
-    pub fn duplicar_maleta(&mut self, id: &str, nombre: &str, inicio: NaiveDateTime, fin: NaiveDateTime, con_descartadas: bool) -> Option<String> {
+    pub fn duplicar_maleta(&mut self, id: &str, nombre: &str, (inicio, fin): (NaiveDateTime, NaiveDateTime), con_descartadas: bool) -> Option<String> {
         let original = self.maleta(id)?.clone();
         if fin < inicio {
             return None;

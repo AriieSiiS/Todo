@@ -296,7 +296,7 @@ impl Espacio {
     /// `expensesForMonth`: del más reciente al más antiguo.
     pub fn gastos_del_mes(&self, anio: i32, mes: u32) -> Vec<&Gasto> {
         let mut lista: Vec<&Gasto> = self.gastos_de(anio, Some(mes)).collect();
-        lista.sort_by(|a, b| b.fecha.instante().cmp(&a.fecha.instante()));
+        lista.sort_by_key(|g| std::cmp::Reverse(g.fecha.instante()));
         lista
     }
 

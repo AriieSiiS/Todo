@@ -182,9 +182,10 @@ impl Espacio {
         sobrantes([previa.imagen, previa.miniatura], &[imagen, miniatura])
     }
 
-    pub fn anadir_foto(&mut self, caja: &str, id: &str, imagen: &str, miniatura: &str, pie: &str) {
+    /// Añade una foto sin pie (se escribe después con `cambiar_pie`).
+    pub fn anadir_foto(&mut self, caja: &str, id: &str, imagen: &str, miniatura: &str) {
         let creada = FechaHora::local(self.ahora());
-        self.con_caja(caja, |c| c.fotos.push(Foto { id: id.into(), imagen: imagen.into(), miniatura: miniatura.into(), pie: pie.trim().into(), creada }));
+        self.con_caja(caja, |c| c.fotos.push(Foto { id: id.into(), imagen: imagen.into(), miniatura: miniatura.into(), pie: String::new(), creada }));
     }
 
     pub fn cambiar_pie(&mut self, caja: &str, foto: &str, pie: &str) {

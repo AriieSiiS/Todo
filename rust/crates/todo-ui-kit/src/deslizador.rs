@@ -5,7 +5,7 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    canvas, div, prelude::*, px, relative, App, Bounds, DispatchPhase, ElementId, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point,
+    canvas, div, prelude::*, px, relative, App, Bounds, DispatchPhase, ElementId, Entity, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point,
     SharedString, Window,
 };
 
@@ -63,6 +63,67 @@ fn valor_en(posicion: Point<Pixels>, pista: Bounds<Pixels>, vertical: bool, min:
     min + fraccion.clamp(0.0, 1.0) * (max - min)
 }
 
+/// Pista inactiva, parte activa, halo y bolita, colocados según `fraccion`.
+fn piezas(vertical: bool, fraccion: f32, arrastrando: bool, grupo: &SharedString, tema: &Tema) -> [gpui_kit::Div; 4] {
+    let barra = |grueso: f32| {
+        let d = div().absolute().rounded(px(grueso / 2.0));
+        if vertical {
+            d.w(px(grueso)).left(px(-grueso / 2.0))
+        } else {
+            d.h(px(grueso)).top(px(-grueso / 2.0))
+        }
+    };
+    let inactiva = barra(4.0).bg(tema.m3_contenedor_maximo);
+    let inactiva = if vertical { inactiva.top_0().bottom_0() } else { inactiva.left_0().right_0() };
+    let activa = barra(6.0).bg(tema.m3_primario);
+    let activa = if vertical { activa.bottom_0().h(relative(fraccion)) } else { activa.left_0().w(relative(fraccion)) };
+    let punto = |lado: f32| {
+        let d = div().absolute().size(px(lado)).rounded_full();
+        if vertical {
+            d.left(px(-lado / 2.0)).top(relative(1.0 - fraccion)).mt(px(-lado / 2.0))
+        } else {
+            d.top(px(-lado / 2.0)).left(relative(fraccion)).ml(px(-lado / 2.0))
+        }
+    };
+    let primario = tema.m3_primario;
+    let halo = punto(HALO);
+    let halo = if arrastrando { halo.bg(con_alfa(primario, 0.12)) } else { halo.group_hover(grupo.clone(), move |s| s.bg(con_alfa(primario, 0.08))) };
+    let bolita = punto(BOLITA).bg(primario).shadow(elevacion_1());
+    [inactiva, activa, halo, bolita]
+}
+
+/// Mide la pista y, mientras se arrastra, sigue al ratón hasta soltarlo.
+fn medidor(estado: Entity<Estado>, arrastrando: bool, al_cambiar: AlCambiar, vertical: bool, (min, max): (f32, f32)) -> impl IntoElement {
+    let estado_pista = estado.clone();
+    canvas(
+        move |limites, _, cx| estado_pista.update(cx, |e, _| e.pista = limites),
+        move |_, _, window, _| {
+            if !arrastrando {
+                return;
+            }
+            let (mover, soltar) = (estado.clone(), estado.clone());
+            window.on_mouse_event(move |ev: &MouseMoveEvent, fase, window, cx| {
+                if fase == DispatchPhase::Bubble {
+                    let pista = mover.read(cx).pista;
+                    al_cambiar(valor_en(ev.position, pista, vertical, min, max), window, cx);
+                }
+            });
+            window.on_mouse_event(move |_: &MouseUpEvent, fase, _, cx| {
+                if fase == DispatchPhase::Bubble {
+                    soltar.update(cx, |e, cx| {
+                        e.arrastrando = false;
+                        cx.notify();
+                    });
+                }
+            });
+        },
+    )
+    .absolute()
+    .top_0()
+    .left_0()
+    .size_full()
+}
+
 impl RenderOnce for Deslizador {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let tema = Tema::actual(cx);
@@ -71,63 +132,8 @@ impl RenderOnce for Deslizador {
         let (vertical, min, max) = (self.vertical, self.min, self.max);
         let fraccion = if max > min { ((self.valor - min) / (max - min)).clamp(0.0, 1.0) } else { 0.0 };
         let grupo = SharedString::from(format!("deslizador-{}", self.id));
-
-        let barra = |grueso: f32| {
-            let d = div().absolute().rounded(px(grueso / 2.0));
-            if vertical {
-                d.w(px(grueso)).left(px(-grueso / 2.0))
-            } else {
-                d.h(px(grueso)).top(px(-grueso / 2.0))
-            }
-        };
-        let inactiva = barra(4.0).bg(tema.m3_contenedor_maximo);
-        let inactiva = if vertical { inactiva.top_0().bottom_0() } else { inactiva.left_0().right_0() };
-        let activa = barra(6.0).bg(tema.m3_primario);
-        let activa = if vertical { activa.bottom_0().h(relative(fraccion)) } else { activa.left_0().w(relative(fraccion)) };
-        let punto = |lado: f32| {
-            let d = div().absolute().size(px(lado)).rounded_full();
-            if vertical {
-                d.left(px(-lado / 2.0)).top(relative(1.0 - fraccion)).mt(px(-lado / 2.0))
-            } else {
-                d.top(px(-lado / 2.0)).left(relative(fraccion)).ml(px(-lado / 2.0))
-            }
-        };
-        let primario = tema.m3_primario;
-        let halo = punto(HALO);
-        let halo = if arrastrando { halo.bg(con_alfa(primario, 0.12)) } else { halo.group_hover(grupo.clone(), move |s| s.bg(con_alfa(primario, 0.08))) };
-        let bolita = punto(BOLITA).bg(primario).shadow(elevacion_1());
-
-        let (estado_pista, estado_raton) = (estado.clone(), estado.clone());
-        let al_cambiar = self.al_cambiar.clone();
-        let medidor = canvas(
-            move |limites, _, cx| estado_pista.update(cx, |e, _| e.pista = limites),
-            move |_, _, window, _| {
-                if !arrastrando {
-                    return;
-                }
-                let (mover, soltar, cambiar) = (estado_raton.clone(), estado_raton.clone(), al_cambiar.clone());
-                window.on_mouse_event(move |ev: &MouseMoveEvent, fase, window, cx| {
-                    if fase == DispatchPhase::Bubble {
-                        let pista = mover.read(cx).pista;
-                        cambiar(valor_en(ev.position, pista, vertical, min, max), window, cx);
-                    }
-                });
-                window.on_mouse_event(move |_: &MouseUpEvent, fase, _, cx| {
-                    if fase == DispatchPhase::Bubble {
-                        soltar.update(cx, |e, cx| {
-                            e.arrastrando = false;
-                            cx.notify();
-                        });
-                    }
-                });
-            },
-        )
-        .absolute()
-        .top_0()
-        .left_0()
-        .size_full();
-
-        let pista = div().absolute().child(medidor).child(inactiva).child(activa).child(halo).child(bolita);
+        let medidor = medidor(estado.clone(), arrastrando, self.al_cambiar.clone(), vertical, (min, max));
+        let pista = div().absolute().child(medidor).children(piezas(vertical, fraccion, arrastrando, &grupo, &tema));
         let pista = if vertical {
             pista.top(px(MARGEN)).bottom(px(MARGEN)).left(relative(0.5)).w(px(0.0))
         } else {

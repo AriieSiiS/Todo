@@ -98,15 +98,11 @@ impl Menu {
 
 const FILA: f32 = 48.0;
 
-impl RenderOnce for Menu {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let tema = Tema::actual(cx);
-        let ventana = window.viewport_size();
-        let cerrar = self.cerrar.clone();
-        crate::dialogo::registrar_escape(self.prioridad + 1, self.cerrar.clone(), cx);
-        let barrera =
-            div().id("barrera-desplegable").w(ventana.width).h(ventana.height).occlude().on_mouse_down(MouseButton::Left, move |_, w, cx| cerrar(w, cx));
+impl Menu {
+    /// Una fila de 48 por opción; la elegida, sombreada.
+    fn filas(&self, tema: &Tema) -> Vec<gpui_kit::Stateful<gpui_kit::Div>> {
         let elegido = con_alfa(if tema.oscuro { argb(0xFFFF_FFFF) } else { argb(0xFF00_0000) }, 0.12);
+        let velo = tema.velo_raton();
         let filas = self.opciones.iter().enumerate().map(|(n, o)| {
             let al_elegir = self.al_elegir.clone();
             let cerrar = self.cerrar.clone();
@@ -119,16 +115,26 @@ impl RenderOnce for Menu {
                 .items_center()
                 .cursor_pointer()
                 .when(n == self.elegida, |d| d.bg(elegido))
-                .hover({
-                    let velo = tema.velo_raton();
-                    move |s| s.bg(velo)
-                })
+                .hover(move |s| s.bg(velo))
                 .on_click(move |_, w, cx| {
                     cerrar(w, cx);
                     al_elegir(n, w, cx);
                 })
-                .child(o.dibujar(&tema))
+                .child(o.dibujar(tema))
         });
+        filas.collect()
+    }
+}
+
+impl RenderOnce for Menu {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let tema = Tema::actual(cx);
+        let ventana = window.viewport_size();
+        let cerrar = self.cerrar.clone();
+        crate::dialogo::registrar_escape(self.prioridad + 1, self.cerrar.clone(), cx);
+        let barrera =
+            div().id("barrera-desplegable").w(ventana.width).h(ventana.height).occlude().on_mouse_down(MouseButton::Left, move |_, w, cx| cerrar(w, cx));
+        let filas = self.filas(&tema);
         let alto_max = f32::from(ventana.height) - 2.0 * FILA;
         let y = self.campo.top() - px(8.0 + FILA * self.elegida as f32);
         let panel = div()

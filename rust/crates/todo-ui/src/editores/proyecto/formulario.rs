@@ -89,6 +89,22 @@ fn estado(e: &EditorProyecto, tema: &Tema, window: &Window, cx: &Context<EditorP
     div().flex().child(botones("estado-proyecto", &textos, Eleccion { elegida: elegido, al_elegir }, tema, window))
 }
 
+/// Caja «Color personalizado»: muestra y código; abre el selector.
+fn personalizado(valor: u32, tema: &Tema, cx: &Context<EditorProyecto>) -> gpui_kit::Stateful<Div> {
+    caja_suave(tema)
+        .id("color-personalizado")
+        .p(px(10.0))
+        .flex()
+        .items_center()
+        .cursor_pointer()
+        .on_click(cx.listener(|e, _, window, cx| e.abrir_color(window, cx)))
+        .child(div().size(px(28.0)).flex_none().rounded_full().bg(argb(valor)))
+        .child(div().w(px(10.0)))
+        .child(Icono::new(i::EDIT_OUTLINED, argb(0xFF6A_665F)).tam(18.0))
+        .child(div().w(px(10.0)))
+        .child(div().flex_1().min_w_0().child(Texto::cuerpo(hex(valor), tema.texto_fuerte)))
+}
+
 /// Iconos, colores y «Color personalizado».
 fn icono_y_color(e: &EditorProyecto, tema: &Tema, cx: &Context<EditorProyecto>) -> Div {
     let color = argb(e.color);
@@ -114,18 +130,7 @@ fn icono_y_color(e: &EditorProyecto, tema: &Tema, cx: &Context<EditorProyecto>) 
     let mas = casilla("icono-proyecto-mas", 0, BORDE_CLARO)
         .on_click(cx.listener(|e, _, _, cx| e.abrir_icono(cx)))
         .child(Icono::new(i::MORE_HORIZ_ROUNDED, tema.m3_sobre_menu));
-    let personalizado = caja_suave(tema)
-        .id("color-personalizado")
-        .p(px(10.0))
-        .flex()
-        .items_center()
-        .cursor_pointer()
-        .on_click(cx.listener(|e, _, window, cx| e.abrir_color(window, cx)))
-        .child(div().size(px(28.0)).flex_none().rounded_full().bg(color))
-        .child(div().w(px(10.0)))
-        .child(Icono::new(i::EDIT_OUTLINED, argb(0xFF6A_665F)).tam(18.0))
-        .child(div().w(px(10.0)))
-        .child(div().flex_1().min_w_0().child(Texto::cuerpo(hex(e.color), tema.texto_fuerte)));
+    let personalizado = personalizado(e.color, tema, cx);
     div()
         .flex()
         .flex_col()

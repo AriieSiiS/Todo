@@ -45,7 +45,7 @@ pub(super) fn dialogo(p: &PantallaRecetas, id: &str, tema: &Tema, window: &mut W
             cx.notify();
         });
     });
-    Some(dialogo::libre("ficha-receta", Hueco::from((ANCHO, ALTO)), contenido, cerrar, PRIORIDAD, window, cx))
+    Some(dialogo::libre("ficha-receta", Hueco::from((ANCHO, ALTO)), contenido, (cerrar, PRIORIDAD)).dibujar(window, cx))
 }
 
 impl Eleccion {

@@ -51,7 +51,7 @@ fn formatos_como_dart() {
 }
 
 #[test]
-fn totales_filtros_y_resumenes() {
+fn totales_y_filtros() {
     let e = espacio();
     assert_eq!(ids(&e.gastos_del_mes(2026, 11)), ["b", "a"]);
     assert_eq!(e.total_mes(2026, 11), 58.5);
@@ -63,6 +63,11 @@ fn totales_filtros_y_resumenes() {
     assert_eq!(ids(&e.gastos_filtrados(2026, 11, &recurrentes)), ["b"]);
     let bizum = FiltroGastos { metodo: Some("bizum".into()), categoria: Some("ocio".into()), ..Default::default() };
     assert_eq!(ids(&e.gastos_filtrados(2026, 11, &bizum)), ["b"]);
+}
+
+#[test]
+fn resumenes() {
+    let e = espacio();
     let r = e.resumen_mes(2026, 11);
     assert_eq!((r.mayor_categoria.as_str(), r.diferencia, r.registrados), ("Supermercado", 28.5, 2));
     assert!((r.promedio_diario - 1.95).abs() < 1e-9);

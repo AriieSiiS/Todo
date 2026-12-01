@@ -74,7 +74,7 @@ impl FechaHora {
 fn texto_dart(valor: NaiveDateTime) -> String {
     let micros = valor.and_utc().timestamp_subsec_micros();
     let base = valor.format("%Y-%m-%dT%H:%M:%S");
-    if micros % 1000 == 0 {
+    if micros.is_multiple_of(1000) {
         format!("{base}.{:03}", micros / 1000)
     } else {
         format!("{base}.{micros:06}")

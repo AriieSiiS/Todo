@@ -109,80 +109,7 @@ impl Render for SelectorHora {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let tema = Tema::actual(cx);
         let ventana = window.viewport_size();
-        let valor = div()
-            .w(px(410.0))
-            .py(px(14.0))
-            .flex()
-            .justify_center()
-            .rounded(px(20.0))
-            .bg(tema.m3_contenedor_primario)
-            .child(Texto::new(self.texto_valor(), tema.m3_sobre_contenedor_primario).tam(62.0).alto(1.0).peso(800).espaciado(2.0).una_linea());
-        let ruedas = div()
-            .flex()
-            .items_end()
-            .child(rueda(self, Rueda::Horas, "Hora", &tema, cx))
-            .child(div().w(px(24.0)))
-            .child(div().w(px(1.0)).h(px(ALTO_RUEDA - 24.0)).bg(tema.m3_divisor))
-            .child(div().w(px(24.0)))
-            .child(rueda(self, Rueda::Minutos, "Minutos", &tema, cx));
-        let ahora = self.ahora;
-        let atajos = div()
-            .flex()
-            .gap(px(10.0))
-            .child(
-                atajo("hora-ahora", Some(iconos::SCHEDULE_ROUNDED), "Ahora", false, &tema).on_click(cx.listener(move |s, _, _, cx| s.poner_momento(ahora, cx))),
-            )
-            .child(
-                atajo("hora-mas-30", None, "+30 min", false, &tema)
-                    .on_click(cx.listener(move |s, _, _, cx| s.poner_momento(ahora + Duration::minutes(30), cx))),
-            )
-            .child(atajo("hora-sin-hora", None, "Sin hora", self.sin_hora, &tema).on_click(cx.listener(|s, _, _, cx| {
-                s.sin_hora = true;
-                cx.notify();
-            })));
-        let botones = div()
-            .flex()
-            .justify_end()
-            .gap(px(10.0))
-            .child(
-                boton::contorno("hora-cancelar", &tema)
-                    .px(px(18.0))
-                    .child(boton::etiqueta("Cancelar", tema.texto_fuerte))
-                    .on_click(cx.listener(|_, _, _, cx| cx.emit(EventoHora::Cerrar))),
-            )
-            .child(boton::relleno_de_color("hora-aceptar", "Aceptar", tema.acento, tinta_rellena(&tema)).on_click(cx.listener(|s, _, _, cx| s.aceptar(cx))));
-        let panel = div()
-            .id("selector-hora")
-            .relative()
-            .w(px(610.0))
-            .pt(px(28.0))
-            .px(px(34.0))
-            .pb(px(24.0))
-            .flex()
-            .flex_col()
-            .bg(tema.panel)
-            .rounded(px(28.0))
-            .shadow(vec![BoxShadow {
-                color: hsla(argb(0x2600_0000)),
-                offset: point(px(0.0), px(16.0)),
-                blur_radius: px(30.0),
-                spread_radius: px(0.0),
-                inset: false,
-            }])
-            .occlude()
-            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .child(crate::superficie::borde_de_color(tema.m3_divisor, 28.0))
-            .child(cabecera(&tema, cx))
-            .child(div().h(px(26.0)))
-            .child(div().flex().justify_center().child(valor))
-            .child(div().h(px(18.0)))
-            .child(ruedas)
-            .child(div().h(px(24.0)))
-            .child(div().h(px(16.0)).flex().items_center().child(crate::superficie::divisor(&tema)))
-            .child(div().h(px(16.0)))
-            .child(atajos)
-            .child(div().h(px(24.0)))
-            .child(botones);
+        let panel = panel(self, &tema, cx);
         let alto = 728.0;
         let barrera = div()
             .id("barrera-hora")
@@ -224,6 +151,101 @@ impl SelectorHora {
     }
 }
 
+/// La tarjeta del selector: cabecera, valor, ruedas, atajos y botones.
+fn panel(s: &SelectorHora, tema: &Tema, cx: &mut Context<SelectorHora>) -> gpui_kit::Stateful<Div> {
+    let (valor, ruedas) = (valor(s, tema), ruedas(s, tema, cx));
+    let (atajos, botones) = (atajos(s, tema, cx), botones(tema, cx));
+    div()
+        .id("selector-hora")
+        .relative()
+        .w(px(610.0))
+        .pt(px(28.0))
+        .px(px(34.0))
+        .pb(px(24.0))
+        .flex()
+        .flex_col()
+        .bg(tema.panel)
+        .rounded(px(28.0))
+        .shadow(vec![BoxShadow {
+            color: hsla(argb(0x2600_0000)),
+            offset: point(px(0.0), px(16.0)),
+            blur_radius: px(30.0),
+            spread_radius: px(0.0),
+            inset: false,
+        }])
+        .occlude()
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .child(crate::superficie::borde_de_color(tema.m3_divisor, 28.0))
+        .child(cabecera(tema, cx))
+        .child(div().h(px(26.0)))
+        .child(div().flex().justify_center().child(valor))
+        .child(div().h(px(18.0)))
+        .child(ruedas)
+        .child(div().h(px(24.0)))
+        .child(div().h(px(16.0)).flex().items_center().child(crate::superficie::divisor(tema)))
+        .child(div().h(px(16.0)))
+        .child(atajos)
+        .child(div().h(px(24.0)))
+        .child(botones)
+}
+
+/// El valor elegido en grande (o «Sin hora»).
+fn valor(s: &SelectorHora, tema: &Tema) -> Div {
+    div()
+        .w(px(410.0))
+        .py(px(14.0))
+        .flex()
+        .justify_center()
+        .rounded(px(20.0))
+        .bg(tema.m3_contenedor_primario)
+        .child(Texto::new(s.texto_valor(), tema.m3_sobre_contenedor_primario).tam(62.0).alto(1.0).peso(800).espaciado(2.0).una_linea())
+}
+
+/// Las ruedas de horas y minutos con su separador.
+fn ruedas(s: &SelectorHora, tema: &Tema, cx: &mut Context<SelectorHora>) -> Div {
+    div()
+        .flex()
+        .items_end()
+        .child(rueda(s, Rueda::Horas, "Hora", tema, cx))
+        .child(div().w(px(24.0)))
+        .child(div().w(px(1.0)).h(px(ALTO_RUEDA - 24.0)).bg(tema.m3_divisor))
+        .child(div().w(px(24.0)))
+        .child(rueda(s, Rueda::Minutos, "Minutos", tema, cx))
+}
+
+/// «Ahora», «+30 min» y «Sin hora».
+fn atajos(s: &SelectorHora, tema: &Tema, cx: &mut Context<SelectorHora>) -> Div {
+    let ahora = s.ahora;
+    div()
+        .flex()
+        .gap(px(10.0))
+        .child(
+            atajo("hora-ahora", Some(iconos::SCHEDULE_ROUNDED), "Ahora", false, tema).on_click(cx.listener(move |s, _, _, cx| s.poner_momento(ahora, cx))),
+        )
+        .child(
+            atajo("hora-mas-30", None, "+30 min", false, tema)
+                .on_click(cx.listener(move |s, _, _, cx| s.poner_momento(ahora + Duration::minutes(30), cx))),
+        )
+        .child(atajo("hora-sin-hora", None, "Sin hora", s.sin_hora, tema).on_click(cx.listener(|s, _, _, cx| {
+            s.sin_hora = true;
+            cx.notify();
+        })))
+}
+
+fn botones(tema: &Tema, cx: &mut Context<SelectorHora>) -> Div {
+    div()
+        .flex()
+        .justify_end()
+        .gap(px(10.0))
+        .child(
+            boton::contorno("hora-cancelar", tema)
+                .px(px(18.0))
+                .child(boton::etiqueta("Cancelar", tema.texto_fuerte))
+                .on_click(cx.listener(|_, _, _, cx| cx.emit(EventoHora::Cerrar))),
+        )
+        .child(boton::relleno_de_color("hora-aceptar", "Aceptar", tema.acento, tinta_rellena(tema)).on_click(cx.listener(|s, _, _, cx| s.aceptar(cx))))
+}
+
 fn tinta_rellena(tema: &Tema) -> gpui_kit::Rgba {
     if tema.oscuro {
         tema.m3_sobre_primario
@@ -254,21 +276,7 @@ const FILAS: [(i64, f32, f32, f32); 5] = [(-2, -90.0, 20.0, 0.8), (-1, -48.0, 22
 fn rueda(s: &SelectorHora, rueda: Rueda, titulo: &'static str, tema: &Tema, cx: &mut Context<SelectorHora>) -> Div {
     let valor = s.valor(rueda);
     let id = if rueda == Rueda::Horas { "rueda-horas" } else { "rueda-minutos" };
-    let filas = FILAS.iter().map(|&(desfase, y, tam, opacidad)| {
-        let numero = (valor + desfase).rem_euclid(rueda.cuenta());
-        let elegida = desfase == 0;
-        let (color, peso) = if elegida { (tema.m3_sobre_primario, 700) } else { (con_alfa(tema.m3_variante, opacidad), 500) };
-        div()
-            .absolute()
-            .left_0()
-            .w_full()
-            .top(px(CENTRO + y - FILA / 2.0))
-            .h(px(FILA))
-            .flex()
-            .items_center()
-            .justify_center()
-            .child(Texto::new(format!("{numero:02}"), color).tam(tam).alto(1.2).peso(peso).espaciado(0.0).una_linea())
-    });
+    let filas = filas_rueda(valor, rueda, tema);
     let centro = div()
         .id(id)
         .relative()
@@ -283,37 +291,15 @@ fn rueda(s: &SelectorHora, rueda: Rueda, titulo: &'static str, tema: &Tema, cx: 
         .on_mouse_down(MouseButton::Left, cx.listener(move |s, ev: &MouseDownEvent, _, _| s.arrastre = Some((rueda, ev.position.y, s.valor(rueda)))))
         .child(div().absolute().left(px(8.0)).right(px(8.0)).top(px(CENTRO - FILA / 2.0)).h(px(FILA)).rounded(px(18.0)).bg(tema.m3_primario))
         .children(filas);
-    let flecha = |icono: char, paso: i64, nombre: &'static str| {
-        let color = tema.m3_variante;
-        div()
-            .id(nombre)
-            .flex_none()
-            .h(px(FLECHA))
-            .flex()
-            .items_center()
-            .justify_center()
-            .cursor_pointer()
-            .child(
-                div()
-                    .size(px(40.0))
-                    .rounded_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .hover(move |s| s.bg(con_alfa(color, 0.08)))
-                    .child(Icono::new(icono, color).tam(30.0)),
-            )
-            .on_click(cx.listener(move |s, _, _, cx| s.mover(rueda, paso, cx)))
-    };
     let caja = div()
         .h(px(ALTO_RUEDA))
         .flex()
         .flex_col()
         .rounded(px(28.0))
         .bg(tema.m3_contenedor_maximo)
-        .child(flecha(iconos::ARROW_DROP_UP_ROUNDED, -1, if rueda == Rueda::Horas { "horas-arriba" } else { "minutos-arriba" }))
+        .child(flecha(rueda, (iconos::ARROW_DROP_UP_ROUNDED, -1), if rueda == Rueda::Horas { "horas-arriba" } else { "minutos-arriba" }, tema, cx))
         .child(centro)
-        .child(flecha(iconos::ARROW_DROP_DOWN_ROUNDED, 1, if rueda == Rueda::Horas { "horas-abajo" } else { "minutos-abajo" }));
+        .child(flecha(rueda, (iconos::ARROW_DROP_DOWN_ROUNDED, 1), if rueda == Rueda::Horas { "horas-abajo" } else { "minutos-abajo" }, tema, cx));
     div()
         .flex_1()
         .flex()
@@ -322,6 +308,52 @@ fn rueda(s: &SelectorHora, rueda: Rueda, titulo: &'static str, tema: &Tema, cx: 
         .child(Texto::new(titulo, tema.texto_fuerte).tam(16.0).peso(600))
         .child(div().h(px(8.0)))
         .child(caja.w_full())
+}
+
+/// Los cinco números visibles de una rueda, en cilindro.
+fn filas_rueda(valor: i64, rueda: Rueda, tema: &Tema) -> Vec<Div> {
+    FILAS
+        .iter()
+        .map(|&(desfase, y, tam, opacidad)| {
+            let numero = (valor + desfase).rem_euclid(rueda.cuenta());
+            let elegida = desfase == 0;
+            let (color, peso) = if elegida { (tema.m3_sobre_primario, 700) } else { (con_alfa(tema.m3_variante, opacidad), 500) };
+            div()
+                .absolute()
+                .left_0()
+                .w_full()
+                .top(px(CENTRO + y - FILA / 2.0))
+                .h(px(FILA))
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(Texto::new(format!("{numero:02}"), color).tam(tam).alto(1.2).peso(peso).espaciado(0.0).una_linea())
+        })
+        .collect()
+}
+
+/// Flecha que sube o baja la rueda un `paso`.
+fn flecha(rueda: Rueda, (icono, paso): (char, i64), nombre: &'static str, tema: &Tema, cx: &mut Context<SelectorHora>) -> gpui_kit::Stateful<Div> {
+    let color = tema.m3_variante;
+    div()
+        .id(nombre)
+        .flex_none()
+        .h(px(FLECHA))
+        .flex()
+        .items_center()
+        .justify_center()
+        .cursor_pointer()
+        .child(
+            div()
+                .size(px(40.0))
+                .rounded_full()
+                .flex()
+                .items_center()
+                .justify_center()
+                .hover(move |s| s.bg(con_alfa(color, 0.08)))
+                .child(Icono::new(icono, color).tam(30.0)),
+        )
+        .on_click(cx.listener(move |s, _, _, cx| s.mover(rueda, paso, cx)))
 }
 
 /// `FilledButton.tonalIcon` de los atajos: 48 de alto, en píldora.

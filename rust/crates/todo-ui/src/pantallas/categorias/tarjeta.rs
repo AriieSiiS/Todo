@@ -20,27 +20,8 @@ use crate::componentes::rejilla;
 pub fn tarjeta(espacio: &Espacio, c: &Categoria, elegida: bool, tema: &Tema, cx: &Context<PantallaCategorias>) -> AnyElement {
     let cifras = espacio.cifras_de_categoria(&c.id);
     let (borde, grosor) = if elegida { (tema.acento, 1.4) } else { (tema.borde_panel, 1.0) };
-    let descripcion = if c.descripcion.is_empty() { descripcion_por_nombre(&c.nombre).to_owned() } else { c.descripcion.clone() };
     let id = c.id.clone();
-    let asa = rejilla::asa(&c.id, div().p(px(4.0)).child(Icono::new(i::DRAG_INDICATOR_ROUNDED, tema.texto_suave).tam(18.0)), cx);
-    let cabecera = div()
-        .flex()
-        .items_start()
-        .child(icono(c, 42.0))
-        .child(div().w(px(14.0)).flex_none())
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .flex()
-                .flex_col()
-                .child(Texto::new(SharedString::from(c.nombre.clone()), tema.texto_fuerte).tam(17.0).peso(700).max_lineas(2))
-                .child(div().h(px(4.0)))
-                .child(Texto::new(SharedString::from(descripcion), tema.texto_suave).alto(1.3).max_lineas(2)),
-        )
-        .when(elegida, |d| d.child(Icono::new(i::CHECK_CIRCLE_ROUNDED, argb(0xFF70_835D)).tam(22.0)))
-        .child(div().w(px(6.0)).flex_none())
-        .child(div().cursor(gpui_kit::CursorStyle::OpenHand).child(asa));
+    let cabecera = cabecera(c, elegida, tema, cx);
     div()
         .id(SharedString::from(format!("categoria-{}", c.id)))
         .size_full()
@@ -61,6 +42,30 @@ pub fn tarjeta(espacio: &Espacio, c: &Categoria, elegida: bool, tema: &Tema, cx:
         .child(cifras_fila(cifras, tema))
         .child(anillo(borde, grosor, 20.0))
         .into_any_element()
+}
+
+/// Icono, nombre, descripción, marca de elegida y asa para arrastrar.
+fn cabecera(c: &Categoria, elegida: bool, tema: &Tema, cx: &Context<PantallaCategorias>) -> gpui_kit::Div {
+    let descripcion = if c.descripcion.is_empty() { descripcion_por_nombre(&c.nombre).to_owned() } else { c.descripcion.clone() };
+    let asa = rejilla::asa(&c.id, div().p(px(4.0)).child(Icono::new(i::DRAG_INDICATOR_ROUNDED, tema.texto_suave).tam(18.0)), cx);
+    div()
+        .flex()
+        .items_start()
+        .child(icono(c, 42.0))
+        .child(div().w(px(14.0)).flex_none())
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .flex()
+                .flex_col()
+                .child(Texto::new(SharedString::from(c.nombre.clone()), tema.texto_fuerte).tam(17.0).peso(700).max_lineas(2))
+                .child(div().h(px(4.0)))
+                .child(Texto::new(SharedString::from(descripcion), tema.texto_suave).alto(1.3).max_lineas(2)),
+        )
+        .when(elegida, |d| d.child(Icono::new(i::CHECK_CIRCLE_ROUNDED, argb(0xFF70_835D)).tam(22.0)))
+        .child(div().w(px(6.0)).flex_none())
+        .child(div().cursor(gpui_kit::CursorStyle::OpenHand).child(asa))
 }
 
 /// Caja del icono: color de la categoría al 18 % y radio 12.

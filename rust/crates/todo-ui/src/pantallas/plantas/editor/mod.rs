@@ -449,7 +449,7 @@ impl Render for EditorPlanta {
         });
         let hueco = Hueco::con_margen(ANCHO, ALTO, 28.0, (28.0, 22.0));
         div()
-            .child(dialogo::libre("editor-planta", hueco, contenido, cerrar, PRIORIDAD, window, cx))
+            .child(dialogo::libre("editor-planta", hueco, contenido, (cerrar, PRIORIDAD)).dibujar(window, cx))
             .children(formulario::menu(self, cx))
             .children(self.selector.clone())
             .children(self.aviso.as_ref().map(|(t, _)| Aviso::new(t.clone())))

@@ -29,7 +29,7 @@ pub(super) fn dialogo(p: &PantallaRopa, id: &str, tema: &Tema, window: &Window, 
     let cerrar: dialogo::Accion = Rc::new(move |_, cx| {
         let _ = yo.update(cx, |p, cx| p.cerrar_detalle(cx));
     });
-    Some(dialogo::libre("detalle-prenda", (ANCHO, ALTO), fila, cerrar, 10, window, cx))
+    Some(dialogo::libre("detalle-prenda", (ANCHO, ALTO), fila, (cerrar, 10)).dibujar(window, cx))
 }
 
 /// `_WardrobeItemDetailPanel`.

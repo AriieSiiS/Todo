@@ -72,66 +72,7 @@ impl Render for SelectorColor {
         let tema = Tema::actual(cx);
         let ventana = window.viewport_size();
         let ancho = (f32::from(ventana.width) - 80.0).min(ANCHO);
-        let color = self.color();
-        let cerrar = boton_cerrar("cerrar-color", &tema).on_click(cx.listener(|s, _, _, cx| s.terminar(None, cx)));
-        let cabecera = div()
-            .flex()
-            .items_center()
-            .child(
-                div()
-                    .flex_1()
-                    .flex()
-                    .flex_col()
-                    .child(Texto::titular(self.titulo, tema.texto_fuerte))
-                    // 8 en Flutter; su línea de 33,4 px deja un píxel más que la nuestra.
-                    .child(div().h(px(9.0)))
-                    .child(Texto::cuerpo(self.subtitulo, argb(0xFF7A_7369))),
-            )
-            .child(cerrar);
-        let pie = div()
-            .flex()
-            .items_center()
-            .child(
-                boton::contorno("cancelar-color", &tema)
-                    .child(boton::etiqueta("Cancelar", tema.texto_fuerte))
-                    .on_click(cx.listener(|s, _, _, cx| s.terminar(None, cx))),
-            )
-            .child(div().flex_1())
-            .child(
-                boton::relleno_de_color("usar-color", "Usar color", tema.acento, tinta_rellena(&tema))
-                    .on_click(cx.listener(|s, _, _, cx| s.terminar(Some(s.color()), cx))),
-            );
-        let panel = div()
-            .id("selector-color")
-            .w(px(ancho))
-            // 24/20 de Flutter menos el borde, que aquí ocupa sitio.
-            .px(px(23.0))
-            .py(px(19.0))
-            .bg(tema.panel)
-            .border_1()
-            .border_color(argb(0xFFE2_D5C4))
-            .rounded(px(28.0))
-            .occlude()
-            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .flex()
-            .flex_col()
-            .child(cabecera)
-            .child(hueco(18.0))
-            .child(subtitulo("Colores sugeridos", &tema))
-            .child(hueco(12.0))
-            .child(self.sugeridos(color, cx))
-            .child(hueco(22.0))
-            .child(subtitulo("Color personalizado", &tema))
-            .child(hueco(12.0))
-            .child(self.personalizado(cx))
-            .child(hueco(12.0))
-            .child(self.codigo_y_muestra(color, &tema, window, cx))
-            .child(hueco(18.0))
-            .child(subtitulo("Vista previa", &tema))
-            .child(hueco(12.0))
-            .child(vista_previa(color))
-            .child(hueco(22.0))
-            .child(pie);
+        let panel = panel(self, ancho, &tema, window, cx);
         let barrera = div()
             .id("barrera-color")
             .track_focus(&self.foco)
@@ -152,6 +93,79 @@ impl Render for SelectorColor {
             .child(panel);
         deferred(anchored().position(point(px(0.0), px(0.0))).child(barrera)).with_priority(PRIORIDAD)
     }
+}
+
+/// La tarjeta: sugeridos, personalizado, código, vista previa y botones.
+fn panel(s: &mut SelectorColor, ancho: f32, tema: &Tema, window: &mut Window, cx: &mut Context<SelectorColor>) -> gpui_kit::Stateful<Div> {
+    let color = s.color();
+    let (cabecera, pie) = (cabecera(s, tema, cx), pie(tema, cx));
+    div()
+        .id("selector-color")
+        .w(px(ancho))
+        // 24/20 de Flutter menos el borde, que aquí ocupa sitio.
+        .px(px(23.0))
+        .py(px(19.0))
+        .bg(tema.panel)
+        .border_1()
+        .border_color(argb(0xFFE2_D5C4))
+        .rounded(px(28.0))
+        .occlude()
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .flex()
+        .flex_col()
+        .child(cabecera)
+        .child(hueco(18.0))
+        .child(subtitulo("Colores sugeridos", tema))
+        .child(hueco(12.0))
+        .child(s.sugeridos(color, cx))
+        .child(hueco(22.0))
+        .child(subtitulo("Color personalizado", tema))
+        .child(hueco(12.0))
+        .child(s.personalizado(cx))
+        .child(hueco(12.0))
+        .child(s.codigo_y_muestra(color, tema, window, cx))
+        .child(hueco(18.0))
+        .child(subtitulo("Vista previa", tema))
+        .child(hueco(12.0))
+        .child(vista_previa(color))
+        .child(hueco(22.0))
+        .child(pie)
+}
+
+/// Título, subtítulo y botón de cerrar.
+fn cabecera(s: &SelectorColor, tema: &Tema, cx: &mut Context<SelectorColor>) -> Div {
+    let cerrar = boton_cerrar("cerrar-color", tema).on_click(cx.listener(|s, _, _, cx| s.terminar(None, cx)));
+    div()
+        .flex()
+        .items_center()
+        .child(
+            div()
+                .flex_1()
+                .flex()
+                .flex_col()
+                .child(Texto::titular(s.titulo, tema.texto_fuerte))
+                // 8 en Flutter; su línea de 33,4 px deja un píxel más que la nuestra.
+                .child(div().h(px(9.0)))
+                .child(Texto::cuerpo(s.subtitulo, argb(0xFF7A_7369))),
+        )
+        .child(cerrar)
+}
+
+/// «Cancelar» a la izquierda y «Usar color» a la derecha.
+fn pie(tema: &Tema, cx: &mut Context<SelectorColor>) -> Div {
+    div()
+        .flex()
+        .items_center()
+        .child(
+            boton::contorno("cancelar-color", tema)
+                .child(boton::etiqueta("Cancelar", tema.texto_fuerte))
+                .on_click(cx.listener(|s, _, _, cx| s.terminar(None, cx))),
+        )
+        .child(div().flex_1())
+        .child(
+            boton::relleno_de_color("usar-color", "Usar color", tema.acento, tinta_rellena(tema))
+                .on_click(cx.listener(|s, _, _, cx| s.terminar(Some(s.color()), cx))),
+        )
 }
 
 impl SelectorColor {

@@ -1,6 +1,7 @@
 //! Subtareas y notas del editor.
 
-use gpui_kit::{div, prelude::*, px, Context, Div, SharedString, Window};
+use gpui_kit::{div, prelude::*, px, Context, Div, Entity, SharedString, Window};
+use todo_ui_kit::campo::Campo;
 use todo_ui_kit::icono::Icono;
 use todo_ui_kit::superficie::divisor;
 use todo_ui_kit::tema::{argb, con_alfa};
@@ -36,31 +37,34 @@ pub(super) fn subtareas(e: &EditorTarea, tema: &Tema, cx: &mut Context<EditorTar
     let cabecera = div().h(px(24.0)).flex().items_center().child(etiqueta("Subtareas", tema)).child(div().flex_1()).child(anadir);
     let mut columna = div().flex().flex_col().child(cabecera).child(hueco(6.0));
     if !e.subtareas.is_empty() {
-        let filas = e.subtareas.iter().enumerate().map(|(n, campo)| {
-            let quitar = boton_pequeno(SharedString::from(format!("quitar-subtarea-{n}")), iconos::DELETE_OUTLINE_ROUNDED, tema).on_click(cx.listener(
-                move |e, _, _, cx| {
-                    if n < e.subtareas.len() {
-                        e.subtareas.remove(n);
-                    }
-                    cx.notify();
-                },
-            ));
-            let fila = div()
-                .px(px(12.0))
-                .py(px(10.0))
-                .flex()
-                .items_center()
-                .child(Icono::new(iconos::DRAG_INDICATOR_ROUNDED, argb(0xFFB6_ADA0)))
-                .child(div().w(px(8.0)))
-                .child(Icono::new(iconos::CHECK_BOX_OUTLINE_BLANK_ROUNDED, argb(0xFF8D_8477)).tam(18.0))
-                .child(div().w(px(10.0)))
-                .child(div().flex_1().min_w_0().child(campo.clone()))
-                .child(quitar);
-            div().flex().flex_col().when(n > 0, |d| d.child(divisor(tema))).child(fila)
-        });
+        let filas = e.subtareas.iter().enumerate().map(|(n, campo)| fila_subtarea(n, campo, tema, cx));
         columna = columna.child(caja_suave(tema).flex().flex_col().children(filas));
     }
     columna
+}
+
+/// Una subtarea: asa, casilla, su campo y el botón de quitar.
+fn fila_subtarea(n: usize, campo: &Entity<Campo>, tema: &Tema, cx: &mut Context<EditorTarea>) -> Div {
+    let quitar = boton_pequeno(SharedString::from(format!("quitar-subtarea-{n}")), iconos::DELETE_OUTLINE_ROUNDED, tema).on_click(cx.listener(
+        move |e, _, _, cx| {
+            if n < e.subtareas.len() {
+                e.subtareas.remove(n);
+            }
+            cx.notify();
+        },
+    ));
+    let fila = div()
+        .px(px(12.0))
+        .py(px(10.0))
+        .flex()
+        .items_center()
+        .child(Icono::new(iconos::DRAG_INDICATOR_ROUNDED, argb(0xFFB6_ADA0)))
+        .child(div().w(px(8.0)))
+        .child(Icono::new(iconos::CHECK_BOX_OUTLINE_BLANK_ROUNDED, argb(0xFF8D_8477)).tam(18.0))
+        .child(div().w(px(10.0)))
+        .child(div().flex_1().min_w_0().child(campo.clone()))
+        .child(quitar);
+    div().flex().flex_col().when(n > 0, |d| d.child(divisor(tema))).child(fila)
 }
 
 /// Notas: de 3 a 5 líneas y el contador «N/300» (visible con foco o texto).

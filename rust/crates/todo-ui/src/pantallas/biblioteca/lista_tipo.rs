@@ -56,7 +56,7 @@ pub fn dialogo(p: &PantallaBiblioteca, window: &Window, cx: &Context<PantallaBib
     let cerrar: dialogo::Accion = Rc::new(move |_, cx| {
         let _ = yo.update(cx, |p, cx| p.ver_lista_tipo(None, cx));
     });
-    Some(dialogo::libre("lista-tipo-biblioteca", (ancho, alto, 18.0), contenido, cerrar, PRIORIDAD, window, cx))
+    Some(dialogo::libre("lista-tipo-biblioteca", (ancho, alto, 18.0), contenido, (cerrar, PRIORIDAD)).dibujar(window, cx))
 }
 
 fn cabecera(tipo: TipoBiblioteca, cuenta: usize, estado: Option<EstadoBiblioteca>, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> impl IntoElement {

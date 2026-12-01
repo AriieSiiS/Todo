@@ -24,10 +24,10 @@ pub(super) fn con_etiqueta(campo: Stateful<Div>, etiqueta: &'static str, tema: &
     div().relative().w_full().child(campo).child(marco::etiqueta_flotante(etiqueta, tema.m3_variante, tema.panel, 17.0))
 }
 
-/// Menú de una lista: al elegir llama a `elegir` con la posición.
+/// Menú de una lista (sus opciones y la elegida): al elegir llama a
+/// `elegir` con la posición.
 pub(super) fn menu_lista<E: 'static>(
-    opciones: Vec<String>,
-    elegida: usize,
+    (opciones, elegida): (Vec<String>, usize),
     medida: &Medida,
     cx: &Context<E>,
     elegir: impl Fn(&mut E, usize) + 'static,

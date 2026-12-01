@@ -413,7 +413,7 @@ impl Render for EditorObjeto {
             let _ = yo.update(cx, |e, cx| e.cerrar(cx));
         });
         div()
-            .child(dialogo::libre("editor-hogar", (ANCHO, ALTO), contenido, cerrar, PRIORIDAD, window, cx))
+            .child(dialogo::libre("editor-hogar", (ANCHO, ALTO), contenido, (cerrar, PRIORIDAD)).dibujar(window, cx))
             .children(formulario::menu(self, cx))
             .children(self.selector.as_ref().map(|(_, s)| s.clone()))
             .children(self.aviso.as_ref().map(|(t, _)| AvisoKit::new(t.clone())))

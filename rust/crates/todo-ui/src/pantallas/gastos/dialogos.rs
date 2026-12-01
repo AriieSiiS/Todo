@@ -5,7 +5,7 @@
 use std::rc::Rc;
 
 use chrono::Datelike;
-use gpui_kit::{div, prelude::*, px, AnyElement, App, AppContext, Context, Window};
+use gpui_kit::{div, prelude::*, px, AnyElement, App, AppContext, Context, WeakEntity, Window};
 use todo_aplicacion::gastos::nombre_mes;
 use todo_ui_kit::campo::{Campo, Estilo};
 use todo_ui_kit::desplegable::{self, Opcion as OpcionLista};
@@ -94,50 +94,57 @@ pub(super) fn borrar(p: &PantallaGastos, tema: &Tema, cx: &mut Context<PantallaG
 /// El menú abierto, dibujado en la raíz de la pantalla.
 pub(super) fn menu(p: &PantallaGastos, cx: &mut Context<PantallaGastos>) -> Option<AnyElement> {
     let yo = cx.weak_entity();
-    let cerrar = {
-        let yo = yo.clone();
-        move |_: &mut Window, cx: &mut App| {
-            let _ = yo.update(cx, |p, cx| p.cerrar_menu(cx));
-        }
-    };
-    let elegir = |cambio: Rc<dyn Fn(&mut PantallaGastos)>| {
-        let yo = yo.clone();
-        move |_: &mut Window, cx: &mut App| {
-            let _ = yo.update(cx, |p, cx| {
-                cambio(p);
-                p.cerrar_menu(cx);
-            });
-        }
-    };
     match p.menu.clone()? {
         MenuGastos::Mes => {
-            let opciones = (1..=12).map(|m| Opcion::new(nombre_mes(m), elegir(Rc::new(move |p| p.mes = m)))).collect();
-            Some(Menu::new(opciones, p.medida_mes.ancla(), cerrar).desplazado(0.0, Some(p.mes as usize - 1)).into_any_element())
+            let opciones = (1..=12).map(|m| Opcion::new(nombre_mes(m), elegir(&yo, move |p| p.mes = m))).collect();
+            Some(Menu::new(opciones, p.medida_mes.ancla(), cerrar(&yo)).desplazado(0.0, Some(p.mes as usize - 1)).into_any_element())
         }
         MenuGastos::Anio => {
             let actual = chrono::Local::now().year();
             let anios: Vec<i32> = (actual - 3..=actual + 3).collect();
             let elegida = anios.iter().position(|a| *a == p.anio);
-            let opciones = anios.iter().map(|&a| Opcion::new(a.to_string(), elegir(Rc::new(move |p| p.anio = a)))).collect();
-            Some(Menu::new(opciones, p.medida_anio.ancla(), cerrar).desplazado(0.0, elegida).into_any_element())
+            let opciones = anios.iter().map(|&a| Opcion::new(a.to_string(), elegir(&yo, move |p| p.anio = a))).collect();
+            Some(Menu::new(opciones, p.medida_anio.ancla(), cerrar(&yo)).desplazado(0.0, elegida).into_any_element())
         }
         MenuGastos::Categoria | MenuGastos::Metodo => Some(lista_filtro(p, cx)),
-        MenuGastos::Fijo(id) => {
-            let medida = p.medidas_fijos.get(&id)?.clone();
-            let editar = {
-                let (yo, id) = (yo.clone(), id.clone());
-                move |w: &mut Window, cx: &mut App| {
-                    let _ = yo.update(cx, |p, cx| {
-                        p.menu = None;
-                        p.abrir_pago(Some(id.clone()), w, cx);
-                    });
-                }
-            };
-            let eliminar = elegir(Rc::new(move |p| p.borrar = Some(id.clone())));
-            let opciones = vec![Opcion::new("Editar", editar), Opcion::new("Eliminar", eliminar)];
-            Some(Menu::new(opciones, medida.ancla(), cerrar).into_any_element())
-        }
+        MenuGastos::Fijo(id) => menu_fijo(p, &yo, id),
     }
+}
+
+/// Cierra el menú abierto.
+fn cerrar(yo: &WeakEntity<PantallaGastos>) -> impl Fn(&mut Window, &mut App) + 'static {
+    let yo = yo.clone();
+    move |_, cx| {
+        let _ = yo.update(cx, |p, cx| p.cerrar_menu(cx));
+    }
+}
+
+/// Aplica `cambio` y cierra el menú.
+fn elegir(yo: &WeakEntity<PantallaGastos>, cambio: impl Fn(&mut PantallaGastos) + 'static) -> impl Fn(&mut Window, &mut App) + 'static {
+    let yo = yo.clone();
+    move |_, cx| {
+        let _ = yo.update(cx, |p, cx| {
+            cambio(p);
+            p.cerrar_menu(cx);
+        });
+    }
+}
+
+/// «Más opciones» de un pago fijo: Editar y Eliminar.
+fn menu_fijo(p: &PantallaGastos, yo: &WeakEntity<PantallaGastos>, id: String) -> Option<AnyElement> {
+    let medida = p.medidas_fijos.get(&id)?.clone();
+    let editar = {
+        let (yo, id) = (yo.clone(), id.clone());
+        move |w: &mut Window, cx: &mut App| {
+            let _ = yo.update(cx, |p, cx| {
+                p.menu = None;
+                p.abrir_pago(Some(id.clone()), w, cx);
+            });
+        }
+    };
+    let eliminar = elegir(yo, move |p| p.borrar = Some(id.clone()));
+    let opciones = vec![Opcion::new("Editar", editar), Opcion::new("Eliminar", eliminar)];
+    Some(Menu::new(opciones, medida.ancla(), cerrar(yo)).into_any_element())
 }
 
 /// Lista desplegable del filtro de categoría o de método («Todas»/«Todos»).

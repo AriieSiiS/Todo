@@ -148,7 +148,7 @@ impl Render for PantallaCategorias {
             self.rutinas_abiertas = None;
         }
         let amplia = f32::from(window.viewport_size().width) >= ANCHO_AMPLIO;
-        let cuerpo = if ids.is_empty() { vacia(&tema).into_any_element() } else { self.cuerpo(&ids, elegida.as_deref(), amplia, &tema, window, cx) };
+        let cuerpo = if ids.is_empty() { vacia(&tema).into_any_element() } else { self.cuerpo(&ids, (elegida.as_deref(), amplia), &tema, window, cx) };
         let nueva = boton::accion_cabecera("nueva-categoria", i::ADD_ROUNDED, "Nueva categoría")
             .on_click(cx.listener(|p, _, window, cx| p.abrir_categoria(None, window, cx)));
         let raiz = div()
@@ -178,15 +178,8 @@ impl Render for PantallaCategorias {
 }
 
 impl PantallaCategorias {
-    fn cuerpo(
-        &mut self,
-        ids: &[String],
-        elegida: Option<&str>,
-        amplia: bool,
-        tema: &Tema,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> gpui_kit::AnyElement {
+    /// Rejilla de tarjetas y el detalle de la elegida (al lado si es amplia).
+    fn cuerpo(&mut self, ids: &[String], (elegida, amplia): (Option<&str>, bool), tema: &Tema, window: &mut Window, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
         let orden = self.rejilla.orden(ids);
         let datos = self.datos.read(cx);
         let espacio = &datos.espacio;

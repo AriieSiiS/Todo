@@ -202,7 +202,7 @@ impl Ficha {
                     .await;
                 match guardada {
                     Some(g) => {
-                        let _ = ficha.update(cx, |f, cx| f.cambiar(cx, |e, c| e.anadir_foto(c, &id, &g.imagen, &g.miniatura, "")));
+                        let _ = ficha.update(cx, |f, cx| f.cambiar(cx, |e, c| e.anadir_foto(c, &id, &g.imagen, &g.miniatura)));
                     }
                     None => fallos += 1,
                 }

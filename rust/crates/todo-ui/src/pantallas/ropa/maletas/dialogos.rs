@@ -94,7 +94,7 @@ impl Maletas {
         let Some(Abierto::Duplicar(d)) = &self.abierto else { return };
         let (id, nombre, inicio, fin, conservar) = (d.original.clone(), d.nombre.read(cx).texto().to_owned(), d.inicio, d.fin, d.conservar);
         let mut copia = None;
-        self.cambiar(cx, |e| copia = e.duplicar_maleta(&id, &nombre, inicio, fin, conservar));
+        self.cambiar(cx, |e| copia = e.duplicar_maleta(&id, &nombre, (inicio, fin), conservar));
         self.abierto = None;
         match copia {
             Some(copia) => self.elegir(Some(copia), cx),

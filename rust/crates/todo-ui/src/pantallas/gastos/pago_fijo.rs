@@ -238,5 +238,5 @@ fn menu(e: &EditorPagoFijo, cx: &Context<EditorPagoFijo>) -> Option<AnyElement> 
     let elegida = opciones.iter().position(|(id, _)| *id == actual).unwrap_or(0);
     let nombres = opciones.iter().map(|(_, n)| n.clone()).collect();
     let ids: Vec<Option<String>> = opciones.into_iter().map(|(id, _)| id).collect();
-    Some(menu_lista(nombres, elegida, &e.medidas[lista.indice()], cx, move |e: &mut EditorPagoFijo, n| e.poner(lista, ids.get(n).cloned().flatten()), |e| e.lista = None))
+    Some(menu_lista((nombres, elegida), &e.medidas[lista.indice()], cx, move |e: &mut EditorPagoFijo, n| e.poner(lista, ids.get(n).cloned().flatten()), |e| e.lista = None))
 }

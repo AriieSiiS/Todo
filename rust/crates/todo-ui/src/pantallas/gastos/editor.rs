@@ -108,7 +108,7 @@ impl EditorGasto {
     fn guardar(&mut self, cx: &mut Context<Self>) {
         let importe = leer_importe(self.importe.read(cx).texto()).filter(|v| *v > 0.0);
         let Some(importe) = importe.filter(|_| !self.categoria.is_empty()) else {
-            self.error = Some(IMPORTE_MALO).filter(|_| importe.is_none());
+            self.error = importe.is_none().then_some(IMPORTE_MALO);
             cx.notify();
             return;
         };
@@ -247,5 +247,5 @@ fn menu(e: &EditorGasto, cx: &Context<EditorGasto>) -> Option<AnyElement> {
     let elegida = opciones.iter().position(|(id, _)| *id == actual).unwrap_or(0);
     let nombres = opciones.iter().map(|(_, n)| n.clone()).collect();
     let ids: Vec<Option<String>> = opciones.into_iter().map(|(id, _)| id).collect();
-    Some(menu_lista(nombres, elegida, &e.medidas[indice(lista)], cx, move |e: &mut EditorGasto, n| e.poner(lista, ids.get(n).cloned().flatten()), |e| e.lista = None))
+    Some(menu_lista((nombres, elegida), &e.medidas[indice(lista)], cx, move |e: &mut EditorGasto, n| e.poner(lista, ids.get(n).cloned().flatten()), |e| e.lista = None))
 }

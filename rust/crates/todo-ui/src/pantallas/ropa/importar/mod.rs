@@ -136,7 +136,7 @@ impl Render for Importar {
             let _ = yo.update(cx, |_, cx| cx.emit(Cerrar));
         });
         div()
-            .child(dialogo::libre("importar-ropa", (ANCHO, ALTO), contenido, cerrar, 10, window, cx))
+            .child(dialogo::libre("importar-ropa", (ANCHO, ALTO), contenido, (cerrar, 10)).dibujar(window, cx))
             .children(lote::revision(self, &tema, window, cx))
             .children(self.aviso.as_ref().map(|(t, _)| Aviso::new(t.clone())))
     }

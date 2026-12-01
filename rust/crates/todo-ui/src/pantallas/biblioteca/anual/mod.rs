@@ -115,7 +115,7 @@ pub fn capas(p: &PantallaBiblioteca, window: &mut Window, cx: &Context<PantallaB
     });
     let ventana = window.viewport_size();
     let hueco = dialogo::Hueco::con_margen(f32::from(ventana.width), f32::from(ventana.height), 18.0, (20.0, 20.0));
-    let mut capas = vec![dialogo::libre("anual-lectura", hueco, contenido, cerrar, PRIORIDAD, window, cx)];
+    let mut capas = vec![dialogo::libre("anual-lectura", hueco, contenido, (cerrar, PRIORIDAD)).dibujar(window, cx)];
     capas.extend(a.menu_anio.then(|| menu_anio(a, &datos.anios, cx)));
     capas
 }

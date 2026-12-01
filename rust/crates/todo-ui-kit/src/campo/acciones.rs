@@ -52,8 +52,13 @@ const CONTEXTO: &str = "Campo";
 
 /// Atajos de Windows, como en un `TextField`.
 pub fn registrar_teclas(cx: &mut App) {
+    cx.bind_keys(teclas_de_movimiento());
+    cx.bind_keys(teclas_de_edicion());
+}
+
+fn teclas_de_movimiento() -> Vec<KeyBinding> {
     let c = Some(CONTEXTO);
-    cx.bind_keys([
+    vec![
         KeyBinding::new("backspace", Borrar, c),
         KeyBinding::new("ctrl-backspace", BorrarPalabra, c),
         KeyBinding::new("delete", Suprimir, c),
@@ -76,6 +81,12 @@ pub fn registrar_teclas(cx: &mut App) {
         KeyBinding::new("ctrl-shift-right", ElegirPalabraDerecha, c),
         KeyBinding::new("shift-home", ElegirInicio, c),
         KeyBinding::new("shift-end", ElegirFin, c),
+    ]
+}
+
+fn teclas_de_edicion() -> Vec<KeyBinding> {
+    let c = Some(CONTEXTO);
+    vec![
         KeyBinding::new("ctrl-a", ElegirTodo, c),
         KeyBinding::new("ctrl-c", Copiar, c),
         KeyBinding::new("ctrl-insert", Copiar, c),
@@ -93,7 +104,7 @@ pub fn registrar_teclas(cx: &mut App) {
         KeyBinding::new("ctrl-u", Subrayado, c),
         KeyBinding::new("ctrl-shift-s", Tachado, c),
         KeyBinding::new("ctrl-e", Codigo, c),
-    ]);
+    ]
 }
 
 macro_rules! con {
@@ -103,6 +114,13 @@ macro_rules! con {
 }
 
 pub(super) fn con_acciones(raiz: Stateful<Div>, cx: &mut Context<Campo>) -> Stateful<Div> {
+    let raiz = con_borrado(raiz, cx);
+    let raiz = con_movimiento(raiz, cx);
+    let raiz = con_seleccion(raiz, cx);
+    con_edicion(raiz, cx)
+}
+
+fn con_borrado(raiz: Stateful<Div>, cx: &mut Context<Campo>) -> Stateful<Div> {
     con!(raiz, cx,
         Borrar => |c: &mut Campo, w, cx: &mut Context<Campo>| {
             if c.en_borde(0) {
@@ -118,6 +136,11 @@ pub(super) fn con_acciones(raiz: Stateful<Div>, cx: &mut Context<Campo>) -> Stat
             c.borrar_hacia(e::siguiente(&c.texto, c.cursor()), w, cx)
         },
         SuprimirPalabra => |c: &mut Campo, w, cx| c.borrar_hacia(e::palabra_siguiente(&c.texto, c.cursor()), w, cx),
+    )
+}
+
+fn con_movimiento(raiz: Stateful<Div>, cx: &mut Context<Campo>) -> Stateful<Div> {
+    con!(raiz, cx,
         Izquierda => |c: &mut Campo, w, cx: &mut Context<Campo>| {
             if c.en_borde(0) {
                 return cx.emit(EventoCampo::Salir(Borde::Izquierda));
@@ -150,6 +173,11 @@ pub(super) fn con_acciones(raiz: Stateful<Div>, cx: &mut Context<Campo>) -> Stat
         Fin => |c: &mut Campo, w, cx| c.mover(c.fin_de_linea(), w, cx),
         InicioTexto => |c: &mut Campo, w, cx| c.mover(0, w, cx),
         FinTexto => |c: &mut Campo, w, cx| c.mover(c.texto.len(), w, cx),
+    )
+}
+
+fn con_seleccion(raiz: Stateful<Div>, cx: &mut Context<Campo>) -> Stateful<Div> {
+    con!(raiz, cx,
         ElegirIzquierda => |c: &mut Campo, w, cx| c.elegir_hasta(e::anterior(&c.texto, c.cursor()), w, cx),
         ElegirDerecha => |c: &mut Campo, w, cx| c.elegir_hasta(e::siguiente(&c.texto, c.cursor()), w, cx),
         ElegirArriba => |c: &mut Campo, w, cx| c.elegir_hasta(c.vertical(-1), w, cx),
@@ -162,6 +190,11 @@ pub(super) fn con_acciones(raiz: Stateful<Div>, cx: &mut Context<Campo>) -> Stat
             c.mover(0, w, cx);
             c.elegir_hasta(c.texto.len(), w, cx)
         },
+    )
+}
+
+fn con_edicion(raiz: Stateful<Div>, cx: &mut Context<Campo>) -> Stateful<Div> {
+    con!(raiz, cx,
         Copiar => |c: &mut Campo, _: &mut Window, cx: &mut Context<Campo>| c.copiar(cx),
         Cortar => |c: &mut Campo, w, cx: &mut Context<Campo>| {
             c.copiar(cx);

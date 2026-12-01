@@ -120,6 +120,29 @@ impl EditorDiario {
             cx.emit(Cerrar);
             return;
         };
+        self.guardar_foto(id, ruta, cx);
+    }
+
+    /// Ánimo, texto, foto y el error si lo hay.
+    fn contenido(&self, tema: &Tema, window: &mut Window, cx: &mut Context<Self>) -> gpui_kit::Stateful<gpui_kit::Div> {
+        div()
+            .id("editor-diario")
+            .w(px(520.0))
+            .max_h(px(f32::from(window.viewport_size().height) - 260.0))
+            .overflow_y_scroll()
+            .flex()
+            .flex_col()
+            .child(self.animos(tema, cx))
+            .child(div().h(px(14.0)))
+            .child(marco::con_etiqueta(tema, &self.texto, None, window, cx))
+            .child(div().h(px(12.0)))
+            .child(self.zona_foto(tema, cx))
+            .children(self.error.clone().map(|e| div().pt(px(6.0)).child(Texto::cuerpo(e, tema.peligro))))
+    }
+
+    /// Copia la foto elegida a la carpeta del diario y la enlaza con la
+    /// entrada `id`; al acabar cierra el editor o enseña el error.
+    fn guardar_foto(&mut self, id: String, ruta: std::path::PathBuf, cx: &mut Context<Self>) {
         cx.spawn(async move |editor, cx| {
             let clave = id.clone();
             let resultado = cx
@@ -229,19 +252,7 @@ impl Render for EditorDiario {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let tema = Tema::actual(cx);
         let existe = self.datos.read(cx).espacio.entrada_del_dia(self.dia).is_some();
-        let contenido = div()
-            .id("editor-diario")
-            .w(px(520.0))
-            .max_h(px(f32::from(window.viewport_size().height) - 260.0))
-            .overflow_y_scroll()
-            .flex()
-            .flex_col()
-            .child(self.animos(&tema, cx))
-            .child(div().h(px(14.0)))
-            .child(marco::con_etiqueta(&tema, &self.texto, None, window, cx))
-            .child(div().h(px(12.0)))
-            .child(self.zona_foto(&tema, cx))
-            .children(self.error.clone().map(|e| div().pt(px(6.0)).child(Texto::cuerpo(e, tema.peligro))));
+        let contenido = self.contenido(&tema, window, cx);
         let yo = cx.weak_entity();
         let cerrar: Accion = Rc::new(move |_, cx: &mut App| {
             let _ = yo.update(cx, |e, cx| {

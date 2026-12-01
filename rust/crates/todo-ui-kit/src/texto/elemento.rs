@@ -209,9 +209,9 @@ impl Element for ElementoTexto {
                     Alineacion::Fin => libre,
                 };
             let glifos = &forma.parrafos[*n][linea.inicio..linea.fin];
-            let x = pintar(glifos, izquierda, base, forma.engorde, &self.texto, window);
+            let x = pintar(glifos, (izquierda, base), forma.engorde, &self.texto, window);
             if linea.puntos {
-                pintar(&forma.puntos, x, base, forma.engorde, &self.texto, window);
+                pintar(&forma.puntos, (x, base), forma.engorde, &self.texto, window);
             }
             if self.texto.tachado {
                 rayar(izquierda, base - self.texto.tam * 0.3, linea.ancho, &self.texto, window);
@@ -231,9 +231,9 @@ fn minimo(t: &Texto, forma: &Forma) -> f32 {
     forma.parrafos.iter().map(|p| maquetar::palabra_mas_larga(p)).fold(0.0, f32::max)
 }
 
-/// Pinta los glifos desde `x`; con `engorde` repite cada uno desplazado a
+/// Pinta los glifos desde `x` sobre la línea base; con `engorde` repite cada uno desplazado a
 /// ambos lados para engordar el trazo sin mover los avances.
-fn pintar(glifos: &[Glifo<Dato>], mut x: f32, base: f32, engorde: f32, t: &Texto, window: &mut Window) -> f32 {
+fn pintar(glifos: &[Glifo<Dato>], (mut x, base): (f32, f32), engorde: f32, t: &Texto, window: &mut Window) -> f32 {
     let color: Hsla = t.color.into();
     let pasadas: &[(f32, f32)] = if engorde > 0.0 { &[(-0.5, 0.0), (0.5, 0.0), (0.0, -0.5), (0.0, 0.5)] } else { &[(0.0, 0.0)] };
     for g in glifos {

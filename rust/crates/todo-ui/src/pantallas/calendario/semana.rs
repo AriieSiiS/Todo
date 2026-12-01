@@ -45,7 +45,7 @@ pub(super) fn vista(p: &PantallaCalendario, entradas: &[Entrada], tema: &Tema, c
         .flex()
         .child(div().flex_1().min_w_0().h_full().child(tarjeta))
         .child(div().w(px(18.0)).flex_none())
-        .child(div().w(px(330.0)).flex_none().h_full().child(lateral::panel(p, entradas, p.elegido, BotonAgenda::Nada, tema, cx)))
+        .child(div().w(px(330.0)).flex_none().h_full().child(lateral::panel(p, (entradas, p.elegido), BotonAgenda::Nada, tema, cx)))
 }
 
 fn horario(p: &PantallaCalendario, dias: &[NaiveDate], entradas: &[Entrada], tema: &Tema, cx: &Context<PantallaCalendario>) -> Div {
@@ -61,7 +61,7 @@ fn horario(p: &PantallaCalendario, dias: &[NaiveDate], entradas: &[Entrada], tem
     for hora in 0..24u32 {
         let etiqueta =
             div().w(px(MARGEN)).flex_none().pt(px(5.0)).pr(px(10.0)).child(Texto::new(format!("{hora:02}:00"), tema.texto_suave).tam(12.0).a_la_derecha());
-        let fila = div().h(px(HORA)).flex_none().flex().child(etiqueta).children(dias.iter().map(|&d| franja(p, d, hora, d == hoy, entradas, tema, cx)));
+        let fila = div().h(px(HORA)).flex_none().flex().child(etiqueta).children(dias.iter().map(|&d| franja(p, (d, hora, d == hoy), entradas, tema, cx)));
         horas = horas.child(fila);
     }
     let lista = div().id("horas-semana").flex_1().min_h_0().overflow_y_scroll().track_scroll(&p.horas).child(horas);
@@ -140,15 +140,7 @@ fn celda_dia(p: &PantallaCalendario, dia: NaiveDate, entradas: &[Entrada], tema:
 
 /// Franja de una hora: el chip de lo que empieza en ella y el color del
 /// bloque que la cubre. Doble clic reserva un bloque a esa hora.
-fn franja(
-    p: &PantallaCalendario,
-    dia: NaiveDate,
-    hora: u32,
-    hoy: bool,
-    entradas: &[Entrada],
-    tema: &Tema,
-    cx: &Context<PantallaCalendario>,
-) -> impl IntoElement {
+fn franja(p: &PantallaCalendario, (dia, hora, hoy): (NaiveDate, u32, bool), entradas: &[Entrada], tema: &Tema, cx: &Context<PantallaCalendario>) -> impl IntoElement {
     let inicio = dia.and_hms_opt(hora, 0, 0).unwrap_or_default();
     let fin = inicio + Duration::hours(1);
     let con_hora: Vec<&Entrada> = entradas.iter().filter(|e| !e.de_todo_el_dia_en(dia) && !e.todo_el_dia).collect();

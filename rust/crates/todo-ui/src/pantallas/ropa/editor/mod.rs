@@ -329,7 +329,7 @@ impl Render for EditorPrenda {
             let _ = yo.update(cx, |e, cx| e.cerrar(cx));
         });
         div()
-            .child(dialogo::libre("editor-prenda", (ANCHO, ALTO), contenido, cerrar, PRIORIDAD, window, cx))
+            .child(dialogo::libre("editor-prenda", (ANCHO, ALTO), contenido, (cerrar, PRIORIDAD)).dibujar(window, cx))
             .children(formulario::menus(self, &tema, window, cx))
             .children(eleccion::dialogo(self, &tema, cx))
             .children(self.aviso.as_ref().map(|(t, _)| Aviso::new(t.clone())))

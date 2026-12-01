@@ -108,17 +108,31 @@ pub fn medir(texto: &str, estilo: &Estilo, tramos: &[Tramo], ancho: Option<f32>,
                 sueltas.push((f32::from(g.position.x), letra));
             }
         }
-        let total = f32::from(maqueta.width);
-        let glifos: Vec<Glifo<Letra>> = (0..sueltas.len())
-            .map(|i| {
-                let siguiente = sueltas.get(i + 1).map_or(total, |s| s.0);
-                let letra = sueltas[i].1;
-                let espacio = texto[letra.indice..].starts_with(' ');
-                Glifo { dato: letra, avance: siguiente - sueltas[i].0 + estilo.espaciado, espacio }
-            })
-            .collect();
+        let glifos = con_avance(&sueltas, f32::from(maqueta.width), texto, estilo.espaciado);
         let fin_parrafo = inicio + parrafo.len();
-        for corte in maquetar::partir(&glifos, ancho) {
+        lineas.extend(lineas_del_parrafo(&glifos, ancho, (inicio, fin_parrafo)));
+        inicio = fin_parrafo + 1;
+    }
+    Forma { lineas, alto_linea, ascenso: ascenso + (alto_linea - natural) / 2.0, natural }
+}
+
+/// Cada letra con su avance: hasta la siguiente o, la última, hasta `total`.
+fn con_avance(sueltas: &[(f32, Letra)], total: f32, texto: &str, espaciado: f32) -> Vec<Glifo<Letra>> {
+    (0..sueltas.len())
+        .map(|i| {
+            let siguiente = sueltas.get(i + 1).map_or(total, |s| s.0);
+            let letra = sueltas[i].1;
+            let espacio = texto[letra.indice..].starts_with(' ');
+            Glifo { dato: letra, avance: siguiente - sueltas[i].0 + espaciado, espacio }
+        })
+        .collect()
+}
+
+/// Corta un párrafo (de `inicio` a `fin` en el texto) en líneas de `ancho`.
+fn lineas_del_parrafo(glifos: &[Glifo<Letra>], ancho: Option<f32>, (inicio, fin): (usize, usize)) -> Vec<Linea> {
+    maquetar::partir(glifos, ancho)
+        .into_iter()
+        .map(|corte| {
             let mut x = 0.0;
             let letras: Vec<Letra> = glifos[corte.inicio..corte.fin]
                 .iter()
@@ -129,12 +143,10 @@ pub fn medir(texto: &str, estilo: &Estilo, tramos: &[Tramo], ancho: Option<f32>,
                 })
                 .collect();
             let desde = glifos.get(corte.inicio).map_or(inicio, |g| g.dato.indice);
-            let hasta = glifos.get(corte.fin).map_or(fin_parrafo, |g| g.dato.indice);
-            lineas.push(Linea { inicio: desde, fin: hasta, letras, ancho: x });
-        }
-        inicio = fin_parrafo + 1;
-    }
-    Forma { lineas, alto_linea, ascenso: ascenso + (alto_linea - natural) / 2.0, natural }
+            let hasta = glifos.get(corte.fin).map_or(fin, |g| g.dato.indice);
+            Linea { inicio: desde, fin: hasta, letras, ancho: x }
+        })
+        .collect()
 }
 
 fn fuente(estilo: &Estilo, bits: u8) -> gpui_kit::Font {

@@ -4,7 +4,7 @@
 use gpui_kit::{div, prelude::*, px, AnyElement, App, AppContext, Context, Div, Entity, EventEmitter, ObjectFit, UniformListScrollHandle, Window};
 use todo_almacen::ropa_imagenes;
 use todo_almacen::rutas::imagen_ropa;
-use todo_aplicacion::ropa_cambios::separar_etiquetas;
+use todo_aplicacion::ropa_cambios::{separar_etiquetas, DatosConjunto};
 use todo_dominio::ropa::Prenda;
 use todo_ui_kit::campo::{Campo, Estilo, EventoCampo};
 use todo_ui_kit::dialogo::Dialogo;
@@ -76,12 +76,15 @@ impl EditarConjunto {
         if self.elegidas.is_empty() {
             return;
         }
-        let (id, ids) = (self.id.clone(), self.elegidas.clone());
-        let nombre = self.nombre.read(cx).texto().to_owned();
-        let ocasion = self.ocasion.read(cx).texto().to_owned();
-        let etiquetas = separar_etiquetas(self.etiquetas.read(cx).texto());
+        let id = self.id.clone();
+        let datos = DatosConjunto {
+            nombre: self.nombre.read(cx).texto().to_owned(),
+            prendas: self.elegidas.clone(),
+            ocasion: self.ocasion.read(cx).texto().to_owned(),
+            etiquetas: separar_etiquetas(self.etiquetas.read(cx).texto()),
+        };
         let mut quitado = None;
-        self.datos.update(cx, |d, cx| d.cambiar(cx, |e| quitado = e.editar_conjunto(&id, &nombre, &ids, &ocasion, &etiquetas)));
+        self.datos.update(cx, |d, cx| d.cambiar(cx, |e| quitado = e.editar_conjunto(&id, &datos)));
         let texto = match quitado {
             Some(render) => {
                 ropa_imagenes::borrar(&render);

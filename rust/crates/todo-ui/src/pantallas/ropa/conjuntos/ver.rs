@@ -31,7 +31,7 @@ pub(in crate::pantallas::ropa) fn dialogo(p: &PantallaRopa, id: &str, tema: &Tem
     let cerrar: dialogo::Accion = Rc::new(move |_, cx| {
         let _ = yo.update(cx, |p, cx| p.cerrar_conjunto(cx));
     });
-    Some(dialogo::libre("ver-conjunto", (ANCHO, ALTO), fila, cerrar, 10, window, cx))
+    Some(dialogo::libre("ver-conjunto", (ANCHO, ALTO), fila, (cerrar, 10)).dibujar(window, cx))
 }
 
 fn lado(c: &Conjunto, prendas: &[&Prenda], tema: &Tema, cx: &Context<PantallaRopa>) -> Div {

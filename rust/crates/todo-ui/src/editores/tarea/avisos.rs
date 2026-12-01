@@ -36,7 +36,8 @@ pub(super) fn seccion(e: &EditorTarea, tema: &Tema, cx: &mut Context<EditorTarea
     dos_columnas(recordatorios(e, tema, cx), calendario(e, tema, cx), 18.0)
 }
 
-fn recordatorios(e: &EditorTarea, tema: &Tema, cx: &mut Context<EditorTarea>) -> Div {
+/// «Sin aviso», los avisos rápidos y «Personalizar».
+fn chips_aviso(e: &EditorTarea, tema: &Tema, cx: &mut Context<EditorTarea>) -> Vec<gpui_kit::AnyElement> {
     let mut chips = vec![chip::filtro("sin-aviso", "Sin aviso", None, e.avisos.is_empty(), tema)
         .on_click(cx.listener(|e, _, _, cx| e.tocar_avisos(cx, |e| e.avisos.clear())))
         .into_any_element()];
@@ -57,6 +58,11 @@ fn recordatorios(e: &EditorTarea, tema: &Tema, cx: &mut Context<EditorTarea>) ->
             .on_click(cx.listener(|e, _, window, cx| e.abrir_aviso(window, cx)))
             .into_any_element(),
     );
+    chips
+}
+
+fn recordatorios(e: &EditorTarea, tema: &Tema, cx: &mut Context<EditorTarea>) -> Div {
+    let chips = chips_aviso(e, tema, cx);
     let (icono, resumen) = if e.avisos.is_empty() {
         (iconos::NOTIFICATIONS_OFF_OUTLINED, "Avisos activos: ninguno".to_owned())
     } else {

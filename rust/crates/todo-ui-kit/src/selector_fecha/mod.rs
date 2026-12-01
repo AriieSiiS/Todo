@@ -96,21 +96,8 @@ impl Render for SelectorFecha {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let tema = Tema::actual(cx);
         let ventana = window.viewport_size();
-        let (alto, cuerpo) = match self.escribir.clone() {
-            Some(campo) => (ALTO_ESCRIBIR, escribir::formulario(self, &campo, &tema, window, cx)),
-            None => (ALTO, calendario::cuerpo(self, &tema, cx)),
-        };
-        let derecha = div().flex_1().flex().flex_col().child(cuerpo).child(
-            div()
-                .flex_1()
-                .flex()
-                .items_center()
-                .justify_end()
-                .pr(px(8.0))
-                .gap(px(8.0))
-                .child(boton::texto("fecha-cancelar", "Cancelar", &tema).on_click(cx.listener(|_, _, _, cx| cx.emit(EventoFecha::Cerrar))))
-                .child(boton::texto("fecha-aceptar", "ACEPTAR", &tema).on_click(cx.listener(|s, _, _, cx| s.aceptar(cx)))),
-        );
+        let (alto, cuerpo) = cuerpo(self, &tema, window, cx);
+        let derecha = div().flex_1().flex().flex_col().child(cuerpo).child(botones(&tema, cx));
         let panel = div()
             .id("selector-fecha")
             .w(px(ANCHO))
@@ -143,15 +130,40 @@ impl Render for SelectorFecha {
             .pt(px(((f32::from(ventana.height) - alto) / 2.0).round()))
             .on_mouse_down(MouseButton::Left, cx.listener(|_, _, _, cx| cx.emit(EventoFecha::Cerrar)))
             .child(panel);
-        // Esc cierra el selector antes que el diálogo de debajo, aunque el
-        // foco siga en un campo de ese diálogo.
-        let yo = cx.weak_entity();
-        let cerrar: crate::dialogo::Accion = std::rc::Rc::new(move |_, cx| {
-            let _ = yo.update(cx, |_, cx| cx.emit(EventoFecha::Cerrar));
-        });
-        let barrera = barrera.child(crate::dialogo::escape_de(1000, cerrar));
+        let barrera = barrera.child(escape(cx));
         deferred(anchored().position(point(px(0.0), px(0.0))).child(barrera)).with_priority(30)
     }
+}
+
+/// Alto del selector y su cuerpo: el calendario o el campo para escribir.
+fn cuerpo(s: &SelectorFecha, tema: &Tema, window: &Window, cx: &mut Context<SelectorFecha>) -> (f32, Div) {
+    match s.escribir.clone() {
+        Some(campo) => (ALTO_ESCRIBIR, escribir::formulario(s, &campo, tema, window, cx)),
+        None => (ALTO, calendario::cuerpo(s, tema, cx)),
+    }
+}
+
+/// Esc cierra el selector antes que el diálogo de debajo, aunque el foco
+/// siga en un campo de ese diálogo.
+fn escape(cx: &mut Context<SelectorFecha>) -> impl IntoElement {
+    let yo = cx.weak_entity();
+    let cerrar: crate::dialogo::Accion = std::rc::Rc::new(move |_, cx| {
+        let _ = yo.update(cx, |_, cx| cx.emit(EventoFecha::Cerrar));
+    });
+    crate::dialogo::escape_de(1000, cerrar)
+}
+
+/// «Cancelar» y «ACEPTAR», abajo a la derecha.
+fn botones(tema: &Tema, cx: &mut Context<SelectorFecha>) -> Div {
+    div()
+        .flex_1()
+        .flex()
+        .items_center()
+        .justify_end()
+        .pr(px(8.0))
+        .gap(px(8.0))
+        .child(boton::texto("fecha-cancelar", "Cancelar", tema).on_click(cx.listener(|_, _, _, cx| cx.emit(EventoFecha::Cerrar))))
+        .child(boton::texto("fecha-aceptar", "ACEPTAR", tema).on_click(cx.listener(|s, _, _, cx| s.aceptar(cx))))
 }
 
 /// Cabecera: «Seleccionar fecha» cortado, la fecha y el botón de modo
