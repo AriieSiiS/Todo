@@ -199,6 +199,17 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
       `Documents\Todo-rust\plants`. Como en Flutter, los botones de imagen
       del editor apenas se ven en modo oscuro (fondo claro fijo y tinta del
       tema).
+- [x] Recetas: catálogo con búsqueda, píldoras (todo, favoritas y
+      categorías) y corazón de favorita; ficha con ingredientes
+      (condimentos marcados), pasos, crear compra, planificar cocina,
+      editar y archivar; editor con imagen (elegir o pegar); importar desde
+      una dirección web (schema.org) o un JSON; lista de la compra a mano.
+      Menús semanales: tarjetas con sus platos, semana abierta con
+      selección por días y comidas, lista consolidada con precios, comprar
+      la semana o una selección y editar la planificación (elegir receta
+      por comida). Las compras crean listas en «Compras» como Flutter. Las
+      imágenes nuevas van a `Documents\Todo-rust\recipes`. Cambio
+      respecto a Flutter: «1 comida planificada» en singular.
 - [x] Comprobar pantallas sin tocar la de verdad: `TODO_RUST_DATOS=<copia>
       todo-rust --comprobar <carpeta> seccion:journal clic:x,y foto:nombre…`
       abre la app en una ventana oculta, simula ratón y teclas y guarda

@@ -14,6 +14,7 @@ mod notas;
 mod pendiente;
 mod plantas;
 mod proyectos;
+mod recetas;
 pub(crate) mod ropa;
 mod viajes;
 
@@ -52,6 +53,7 @@ impl Pantallas {
             Seccion::Diario => Some(cx.new(|cx| diario::PantallaDiario::new(datos, cx)).into()),
             Seccion::Viajes => Some(cx.new(|cx| viajes::PantallaViajes::new(datos, cx)).into()),
             Seccion::Plantas => Some(cx.new(|cx| plantas::PantallaPlantas::new(datos, window, cx)).into()),
+            Seccion::Recetas => Some(cx.new(|cx| recetas::PantallaRecetas::new(datos, window, cx)).into()),
             Seccion::Completadas => Some(cx.new(|cx| completadas::PantallaCompletadas::new(datos, cx)).into()),
             _ => None,
         };

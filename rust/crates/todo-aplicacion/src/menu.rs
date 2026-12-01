@@ -5,7 +5,7 @@ use todo_dominio::enumerados::Seccion;
 use crate::Espacio;
 
 /// Secciones que ya existen en la app en Rust (el resto sigue en Flutter).
-pub const MIGRADAS: [Seccion; 14] = [
+pub const MIGRADAS: [Seccion; 15] = [
     Seccion::Hoy,
     Seccion::Notas,
     Seccion::Proyectos,
@@ -19,6 +19,7 @@ pub const MIGRADAS: [Seccion; 14] = [
     Seccion::Diario,
     Seccion::Viajes,
     Seccion::Plantas,
+    Seccion::Recetas,
     Seccion::Ajustes,
 ];
 
@@ -80,9 +81,9 @@ mod pruebas {
         let menu = e.menu();
         // Lo que falta va detrás de su anterior en el orden por defecto:
         // Diario y Viajes tras Recetas (que va tras Hoy) y Proyectos tras Notas.
-        assert_eq!(&menu[..4], &[Seccion::Hoy, Seccion::Diario, Seccion::Viajes, Seccion::Proyectos]);
+        assert_eq!(&menu[..5], &[Seccion::Hoy, Seccion::Recetas, Seccion::Diario, Seccion::Viajes, Seccion::Proyectos]);
         assert_eq!(menu.last(), Some(&Seccion::Ajustes));
-        assert!(!menu.contains(&Seccion::Recetas));
+        assert!(!menu.contains(&Seccion::Gastos));
         assert!(!menu.contains(&Seccion::Completadas));
     }
 
@@ -98,9 +99,11 @@ mod pruebas {
 
     #[test]
     fn lo_no_migrado_no_se_mueve() {
-        let mut e = espacio(r#"{"navOrder":["today","recipes","inbox","journal","trips","focus","completed","settings"]}"#);
+        let mut e = espacio(r#"{"navOrder":["today","expenses","inbox","recipes","journal","trips","focus","completed","settings"]}"#);
+        // La segunda entrada del menú pasa delante de Hoy; Gastos no se mueve.
+        let segunda = e.menu()[1];
         e.ordenar_menu(1, 0);
-        assert_eq!(&e.estado.orden_menu[..3], &[Seccion::Notas, Seccion::Recetas, Seccion::Hoy]);
+        assert_eq!(&e.estado.orden_menu[..3], &[segunda, Seccion::Gastos, Seccion::Hoy]);
     }
 
     #[test]

@@ -28,6 +28,12 @@ pub mod plantas;
 pub mod plantas_tareas;
 #[cfg(test)]
 mod plantas_pruebas;
+pub mod recetas;
+pub mod recetas_clasificador;
+pub mod recetas_compra;
+pub mod recetas_importar;
+#[cfg(test)]
+mod recetas_pruebas;
 pub mod proyectos;
 pub mod resumen;
 pub mod ropa;

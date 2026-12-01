@@ -27,6 +27,8 @@ pub enum ErrorImagen {
     Pequena,
     #[error("La imagen debe medir al menos 400 × 400 píxeles.")]
     Pequena400,
+    #[error("La imagen debe medir al menos 300 × 200 píxeles.")]
+    Pequena300,
     #[error("No se pudo codificar la imagen.")]
     Codificar,
     #[error("No se pudo guardar la imagen: {0}")]

@@ -7,6 +7,7 @@
 //! - `comparar`: comparación de JSON para la prueba de ida y vuelta.
 //! - `gemelo`: el servidor local del gemelo 3D de la casa y sus persianas.
 //! - `imagenes`: imágenes de Hogar y de Miniaturas.
+//! - `recetas`: imágenes de Recetas y descargas de internet.
 //! - `ropa_imagenes`: imágenes de las prendas y de los conjuntos.
 //! - `ropa_lotes`: lotes de ropa que se importan desde una carpeta.
 //! - `sistema`: copias, conexión Kindle y Steam, solo para consultarlos.
@@ -19,6 +20,7 @@ pub mod copia;
 pub mod escritor;
 pub mod gemelo;
 pub mod imagenes;
+pub mod recetas;
 pub mod ropa_imagenes;
 pub mod ropa_lotes;
 pub mod rutas;

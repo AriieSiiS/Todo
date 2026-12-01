@@ -10,6 +10,7 @@ use crate::biblioteca::{ElementoBiblioteca, PropositoBiblioteca};
 use crate::calendario::EventoCalendario;
 use crate::diario::EntradaDiario;
 use crate::plantas::Planta;
+use crate::recetas::{MenuSemanal, Receta};
 use crate::viajes::Viaje;
 use crate::enumerados::{OrdenHoy, Seccion};
 use crate::fecha::FechaHora;
@@ -81,6 +82,10 @@ pub struct Estado {
     pub viajes: Vec<Viaje>,
     #[serde(rename = "plants", default)]
     pub plantas: Vec<Planta>,
+    #[serde(rename = "recipes", default)]
+    pub recetas: Vec<Receta>,
+    #[serde(rename = "weeklyMenus", default)]
+    pub menus: Vec<MenuSemanal>,
     #[serde(rename = "daySettings", default)]
     pub ajustes_dia: AjustesDia,
     #[serde(rename = "visibilitySettings", default)]
