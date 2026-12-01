@@ -225,6 +225,9 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
       eliminar, activar), categorías y métodos de pago con su interruptor.
       Datos tipados en `todo-dominio/src/gastos.rs`. Cambio respecto a
       Flutter: «Mayor categoría» muestra «-» si no hay gastos.
+- [x] Enfoque: solo la cabecera y un aviso de sección vacía, como
+      marcador (decisión de Ale). Con esto todas las secciones del menú
+      están en Rust (Conocimiento y el modo mini quedan fuera).
 - [x] Comprobar pantallas sin tocar la de verdad: `TODO_RUST_DATOS=<copia>
       todo-rust --comprobar <carpeta> seccion:journal clic:x,y foto:nombre…`
       abre la app en una ventana oculta, simula ratón y teclas y guarda

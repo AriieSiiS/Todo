@@ -7,12 +7,12 @@ mod calendario;
 mod categorias;
 mod completadas;
 mod diario;
+mod enfoque;
 mod gastos;
 mod hogar;
 mod hoy;
 mod miniaturas;
 mod notas;
-mod pendiente;
 mod plantas;
 mod proyectos;
 mod recetas;
@@ -62,7 +62,8 @@ impl Pantallas {
         self.actual = vista.clone().map(|v| (seccion, v));
         match vista {
             Some(v) => v.into_any_element(),
-            None => pendiente::Pendiente::new(seccion).into_any_element(),
+            // Solo Enfoque, que es un marcador sin estado.
+            None => enfoque::Enfoque.into_any_element(),
         }
     }
 }

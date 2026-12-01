@@ -5,8 +5,9 @@ use todo_dominio::enumerados::Seccion;
 use crate::Espacio;
 
 /// Secciones que ya existen en la app en Rust (el resto sigue en Flutter).
-pub const MIGRADAS: [Seccion; 16] = [
+pub const MIGRADAS: [Seccion; 17] = [
     Seccion::Hoy,
+    Seccion::Enfoque,
     Seccion::Notas,
     Seccion::Proyectos,
     Seccion::Categorias,
@@ -81,10 +82,11 @@ mod pruebas {
         let e = espacio(r#"{"navOrder":["today","recipes","inbox","settings"],"visibilitySettings":{"hiddenSections":["inbox"]}}"#);
         let menu = e.menu();
         // Lo que falta va detrás de su anterior en el orden por defecto:
-        // Diario y Viajes tras Recetas (que va tras Hoy) y Proyectos tras Notas.
-        assert_eq!(&menu[..5], &[Seccion::Hoy, Seccion::Recetas, Seccion::Diario, Seccion::Viajes, Seccion::Proyectos]);
+        // Diario, Viajes y Enfoque tras Recetas (que va tras Hoy) y Proyectos
+        // tras Notas.
+        assert_eq!(&menu[..6], &[Seccion::Hoy, Seccion::Recetas, Seccion::Diario, Seccion::Viajes, Seccion::Enfoque, Seccion::Proyectos]);
         assert_eq!(menu.last(), Some(&Seccion::Ajustes));
-        assert!(!menu.contains(&Seccion::Enfoque));
+        assert!(!menu.contains(&Seccion::Notas));
         assert!(!menu.contains(&Seccion::Completadas));
     }
 
@@ -99,12 +101,11 @@ mod pruebas {
     }
 
     #[test]
-    fn lo_no_migrado_no_se_mueve() {
-        let mut e = espacio(r#"{"navOrder":["today","focus","inbox","recipes","journal","trips","expenses","completed","settings"]}"#);
-        // La segunda entrada del menú pasa delante de Hoy; Enfoque no se mueve.
-        let segunda = e.menu()[1];
+    fn lo_oculto_no_se_mueve() {
+        // Enfoque está oculto: no sale en el menú y conserva su sitio.
+        let mut e = espacio(r#"{"navOrder":["today","focus","inbox","completed","settings"],"visibilitySettings":{"hiddenSections":["focus"]}}"#);
         e.ordenar_menu(1, 0);
-        assert_eq!(&e.estado.orden_menu[..3], &[segunda, Seccion::Enfoque, Seccion::Hoy]);
+        assert_eq!(&e.estado.orden_menu[..3], &[Seccion::Notas, Seccion::Enfoque, Seccion::Hoy]);
     }
 
     #[test]
