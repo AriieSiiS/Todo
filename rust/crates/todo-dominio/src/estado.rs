@@ -14,6 +14,7 @@ use crate::recetas::{MenuSemanal, Receta};
 use crate::viajes::Viaje;
 use crate::enumerados::{OrdenHoy, Seccion};
 use crate::fecha::FechaHora;
+use crate::compras::ArticuloCompra;
 use crate::hogar::ObjetoHogar;
 use crate::miniaturas::CajaMiniaturas;
 use crate::organizacion::{Categoria, Nota, Proyecto};
@@ -72,6 +73,8 @@ pub struct Estado {
     pub importaciones: Vec<LoteImportacion>,
     #[serde(rename = "householdItems", default)]
     pub hogar: Vec<ObjetoHogar>,
+    #[serde(rename = "shoppingItems", default)]
+    pub compras: Vec<ArticuloCompra>,
     #[serde(rename = "miniatureKits", default)]
     pub miniaturas: Vec<CajaMiniaturas>,
     #[serde(rename = "calendarEvents", default)]

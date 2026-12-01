@@ -210,6 +210,13 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
       por comida). Las compras crean listas en «Compras» como Flutter. Las
       imágenes nuevas van a `Documents\Todo-rust\recipes`. Cambio
       respecto a Flutter: «1 comida planificada» en singular.
+- [x] Compras (pestaña de Hogar) como lista de deseos: búsqueda,
+      píldoras de estado, prioritarias, categorías y subcategorías,
+      carpetas por subcategoría (desagrupar y agrupar de nuevo), ficha con
+      precios y enlace, menú del botón derecho, editor con opciones de
+      compra e imagen, comprado o pendiente y eliminar. Sin seguimiento de
+      precios ni avisos (decisión de Ale). Las imágenes nuevas van a
+      `Documents\Todo-rust\shopping`.
 - [x] Comprobar pantallas sin tocar la de verdad: `TODO_RUST_DATOS=<copia>
       todo-rust --comprobar <carpeta> seccion:journal clic:x,y foto:nombre…`
       abre la app en una ventana oculta, simula ratón y teclas y guarda

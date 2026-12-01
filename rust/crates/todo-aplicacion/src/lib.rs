@@ -16,6 +16,9 @@ pub mod diario;
 pub mod edicion_tarea;
 pub mod espacio;
 pub mod formato;
+pub mod compras;
+#[cfg(test)]
+mod compras_pruebas;
 pub mod hogar;
 pub mod hoy;
 pub mod menu;

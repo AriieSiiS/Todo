@@ -6,11 +6,12 @@
 //! - `qr`: la pestaña de códigos QR, el QR con flores y su ampliación.
 //! - `gemelo`: la pestaña del gemelo 3D (un WebView con el visor web).
 //! - `imagen`: dónde están las imágenes y cómo se pintan.
+//! - `compras`: la pestaña Compras, como lista de deseos.
 //!
 //! Los archivos de Flutter se leen de `Documents\Todo\household` sin
 //! tocarlos; los nuevos se guardan en `Documents\Todo-rust\household`.
-//! Compras queda fuera de la migración por ahora.
 
+mod compras;
 mod editor;
 mod ficha;
 mod gemelo;
@@ -24,12 +25,12 @@ use todo_aplicacion::Espacio;
 use todo_ui_kit::aviso::Aviso;
 use todo_ui_kit::campo::{Campo, Estilo, EventoCampo};
 use todo_ui_kit::menu::Medida;
-use todo_ui_kit::texto::Texto;
 use todo_ui_kit::visor::Visor;
 use todo_ui_kit::{boton, iconos as i, pagina, pestanas, Tema};
 
 use crate::datos::Datos;
 use crate::editores::Cerrar;
+use compras::PantallaCompras;
 use editor::EditorObjeto;
 use gemelo::Gemelo;
 
@@ -85,6 +86,7 @@ pub struct PantallaHogar {
     aviso: Option<(String, u32)>,
     /// Solo existe mientras se ve su pestaña (al salir se cierra el visor).
     gemelo: Option<Entity<Gemelo>>,
+    compras: Entity<PantallaCompras>,
 }
 
 impl PantallaHogar {
@@ -95,6 +97,10 @@ impl PantallaHogar {
             Campo::new("", Estilo::campo(&tema), window, cx).etiqueta("Buscar en el hogar").pista("Lavadora, Bosch, cocina, modelo o número de serie…")
         });
         cx.subscribe(&busqueda, |_, _, _: &EventoCampo, cx| cx.notify()).detach();
+        let compras = {
+            let datos = datos.clone();
+            cx.new(|cx| PantallaCompras::new(datos, window, cx))
+        };
         Self {
             datos,
             pestana: Pestana::Inventario,
@@ -113,6 +119,7 @@ impl PantallaHogar {
             editor: None,
             aviso: None,
             gemelo: None,
+            compras,
         }
     }
 
@@ -198,7 +205,7 @@ impl Render for PantallaHogar {
                 gemelo.update(cx, |g, _| g.ocultar(encima));
                 gemelo.into_any_element()
             }
-            Pestana::Compras => pendiente(self.pestana, &tema).into_any_element(),
+            Pestana::Compras => self.compras.clone().into_any_element(),
         };
         div()
             .size_full()
@@ -225,7 +232,7 @@ impl Render for PantallaHogar {
 fn cabecera(pestana: Pestana, tema: &Tema, cx: &Context<PantallaHogar>) -> Div {
     let boton = if pestana == Pestana::Compras {
         boton::accion_cabecera("anadir-compras", i::ADD_ROUNDED, "Añadir a compras")
-            .on_click(cx.listener(|p, _, _, cx| p.avisar("Compras todavía no está en la versión nueva.", cx)))
+            .on_click(cx.listener(|p, _, window, cx| p.compras.update(cx, |c, cx| c.abrir_editor(None, window, cx))))
     } else {
         boton::accion_cabecera("anadir-compra", i::ADD_ROUNDED, "Añadir compra").on_click(cx.listener(|p, _, window, cx| p.abrir_editor(None, window, cx)))
     };
@@ -239,10 +246,4 @@ fn barra(actual: Pestana, pestanas: &[Pestana], tema: &Tema, cx: &Context<Pantal
             cx.notify();
         }))
     }))
-}
-
-/// Pestañas que todavía no están en la versión nueva.
-fn pendiente(pestana: Pestana, tema: &Tema) -> Div {
-    let texto = format!("{} todavía no está en la versión nueva.", pestana.texto());
-    div().size_full().flex().items_center().justify_center().child(Texto::cuerpo(texto, tema.texto_suave))
 }
