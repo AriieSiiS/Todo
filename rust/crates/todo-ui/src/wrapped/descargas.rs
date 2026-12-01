@@ -203,10 +203,12 @@ async fn fotogramas(progreso: Progreso<'_>, v: &Video<'_>, destino: &Path, cance
             }
         }
     }
-    drop(fuera);
     codificador.terminar(cx).await?;
     let _ = std::fs::remove_file(destino);
     std::fs::rename(&parcial.0, destino).map_err(|e| e.to_string())?;
+    // La ventana oculta se cierra al final: sin ventanas, la exportación por
+    // órdenes saldría antes de que ffmpeg acabe.
+    drop(fuera);
     Ok(true)
 }
 
