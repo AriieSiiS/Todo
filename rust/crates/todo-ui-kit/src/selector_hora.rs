@@ -198,6 +198,12 @@ impl Render for SelectorHora {
             .on_mouse_move(cx.listener(|s, ev: &MouseMoveEvent, _, cx| s.arrastrar(ev, cx)))
             .on_mouse_up(MouseButton::Left, cx.listener(|s, _, _, _| s.arrastre = None))
             .child(panel);
+        // Esc cierra el selector antes que el diálogo de debajo.
+        let yo = cx.weak_entity();
+        let cerrar: crate::dialogo::Accion = std::rc::Rc::new(move |_, cx| {
+            let _ = yo.update(cx, |_, cx| cx.emit(EventoHora::Cerrar));
+        });
+        let barrera = barrera.child(crate::dialogo::escape_de(1000, cerrar));
         deferred(anchored().position(point(px(0.0), px(0.0))).child(barrera)).with_priority(30)
     }
 }

@@ -7,15 +7,15 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::rc::Rc;
 use std::sync::mpsc::{sync_channel, SyncSender, TrySendError};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
-use gpui_kit::{div, prelude::*, px, size, App, AppContext, AsyncApp, Context, Render, Window, WindowBounds, WindowHandle, WindowKind, WindowOptions};
-use gpui_windows::captura;
+use gpui_kit::{div, prelude::*, App, AppContext, AsyncApp, Context, Render, Window};
 use image::RgbaImage;
 
 use super::diapositiva::Diapositiva;
 use super::fondo::fondo;
 use super::lienzo::{Lienzo, ANCHO};
+use crate::oculta::Oculta;
 
 pub const ANCHO_PX: u32 = 1080;
 pub const ALTO_PX: u32 = 1920;
@@ -46,96 +46,34 @@ impl Render for Lamina {
     }
 }
 
-/// Ventana oculta de 1080 × 1920 píxeles reales.
-pub struct FueraDePantalla {
-    ventana: WindowHandle<Lamina>,
-    hwnd: isize,
-}
+/// Ventana oculta de 1080 × 1920 píxeles reales con una diapositiva.
+pub struct FueraDePantalla(Oculta<Lamina>);
 
 impl FueraDePantalla {
     pub fn abrir(diapositivas: Rc<Vec<Diapositiva>>, cx: &mut App) -> Result<Self, String> {
-        let opciones = WindowOptions {
-            window_bounds: Some(WindowBounds::Windowed(gpui_kit::Bounds::new(gpui_kit::point(px(0.0), px(0.0)), size(px(360.0), px(640.0))))),
-            titlebar: None,
-            focus: false,
-            show: false,
-            kind: WindowKind::PopUp,
-            is_movable: false,
-            is_resizable: false,
-            is_minimizable: false,
-            inactive_frame_interval: None,
-            low_power_frame_interval: None,
-            ..Default::default()
-        };
-        let ventana = cx.open_window(opciones, |_, cx| cx.new(|_| Lamina { diapositivas, indice: 0, t: 1.0 })).map_err(|e| e.to_string())?;
-        let hwnd = ventana
-            .update(cx, |_, window, _| {
-                let hwnd = captura::hwnd_de(window)?;
-                captura::registrar(hwnd);
-                let k = window.scale_factor();
-                window.resize(size(px(ANCHO_PX as f32 / k), px(ALTO_PX as f32 / k)));
-                Some(hwnd)
+        Oculta::abrir((ANCHO_PX, ALTO_PX), |_, cx| cx.new(|_| Lamina { diapositivas, indice: 0, t: 1.0 }), cx).map(Self)
+    }
+
+    fn poner(&self, indice: usize, t: f32, cx: &mut AsyncApp) -> Result<(), String> {
+        self.0
+            .ventana
+            .update(cx, |l, _, cx| {
+                (l.indice, l.t) = (indice, t);
+                cx.notify();
             })
-            .map_err(|e| e.to_string())?
-            .ok_or("No se pudo preparar la ventana de exportación.")?;
-        Ok(FueraDePantalla { ventana, hwnd })
+            .map_err(|e| e.to_string())
     }
 
     /// Un fotograma de la diapositiva `indice` en el instante `t`.
     pub async fn capturar(&self, indice: usize, t: f32, cx: &mut AsyncApp) -> Result<RgbaImage, String> {
-        self.ventana
-            .update(cx, |l, window, cx| {
-                l.indice = indice;
-                l.t = t;
-                cx.notify();
-                window.refresh();
-            })
-            .map_err(|e| e.to_string())?;
-        let inicio = Instant::now();
-        loop {
-            if !captura::pedir(self.hwnd) {
-                return Err("La ventana de exportación se cerró.".into());
-            }
-            let pedido = Instant::now();
-            while pedido.elapsed() < Duration::from_millis(500) {
-                if let Some(r) = captura::tomar(self.hwnd) {
-                    let imagen = r?;
-                    // Mientras la ventana aún no tiene su tamaño se vuelve a pedir.
-                    if imagen.dimensions() == (ANCHO_PX, ALTO_PX) {
-                        return Ok(imagen);
-                    }
-                    break;
-                }
-                cx.background_executor().timer(Duration::from_millis(1)).await;
-            }
-            if inicio.elapsed() > Duration::from_secs(8) {
-                return Err("No se pudo dibujar la diapositiva.".into());
-            }
-            cx.background_executor().timer(Duration::from_millis(20)).await;
-        }
+        self.poner(indice, t, cx)?;
+        self.0.capturar(cx).await
     }
 
-    /// El fotograma ya estable: repite hasta que dos seguidos coinciden, para
-    /// que las portadas que se cargan aparte ya estén.
+    /// El fotograma ya estable (con las portadas cargadas).
     pub async fn capturar_estable(&self, indice: usize, t: f32, cx: &mut AsyncApp) -> Result<RgbaImage, String> {
-        let mut anterior = self.capturar(indice, t, cx).await?;
-        for _ in 0..12 {
-            cx.background_executor().timer(Duration::from_millis(80)).await;
-            let nueva = self.capturar(indice, t, cx).await?;
-            if nueva.as_raw() == anterior.as_raw() {
-                return Ok(nueva);
-            }
-            anterior = nueva;
-        }
-        Ok(anterior)
-    }
-
-}
-
-/// Se cierra sola al acabar, al cancelar o si se cierra el Wrapped a medias.
-impl Drop for FueraDePantalla {
-    fn drop(&mut self) {
-        captura::cerrar(self.hwnd);
+        self.poner(indice, t, cx)?;
+        self.0.capturar_estable(cx).await
     }
 }
 

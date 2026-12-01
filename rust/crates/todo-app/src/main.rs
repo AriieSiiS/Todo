@@ -23,6 +23,10 @@ fn main() {
         exportar_wrapped(&argumentos[2..]);
         return;
     }
+    if argumentos.get(1).map(String::as_str) == Some("--comprobar") {
+        comprobar(&argumentos[2..]);
+        return;
+    }
     // Enlace de un aviso pulsado (`todo-rust:tarea/<id>`).
     let enlace = std::env::args().nth(1).filter(|a| a.starts_with("todo-rust:")).unwrap_or_default();
     let Some(enlaces) = instancia::reclamar(&enlace) else {
@@ -90,19 +94,28 @@ fn escuchar_enlaces(ventana: WindowHandle<Raiz>, datos: Entity<Datos>, enlaces: 
     .detach();
 }
 
-/// `--exportar-wrapped <tipo> <año> <carpeta> [video]`: guarda las imágenes
-/// (y el vídeo) sin abrir ninguna ventana visible, para comprobarlo.
-fn exportar_wrapped(argumentos: &[String]) {
-    let tipo = argumentos.first().and_then(|t| todo_aplicacion::wrapped::Tipo::desde_clave(t));
-    let anio = argumentos.get(1).and_then(|a| a.parse::<i32>().ok());
-    let (Some(tipo), Some(anio), Some(destino)) = (tipo, anio, argumentos.get(2).map(std::path::PathBuf::from)) else {
-        eprintln!("Uso: --exportar-wrapped <libros|pantalla|juegos|general> <año> <carpeta> [video]");
+/// `--comprobar <carpeta> <pasos…>`: la app en una ventana oculta, con
+/// clics simulados y capturas (ver `todo_ui::comprobar`).
+fn comprobar(argumentos: &[String]) {
+    let Some(carpeta) = argumentos.first().map(std::path::PathBuf::from) else {
+        eprintln!("Uso: --comprobar <carpeta> <pasos…>");
         return;
     };
-    let video = argumentos.get(3).is_some_and(|v| v == "video");
+    // Los clics pueden cambiar datos: solo con una carpeta de pruebas.
+    if std::env::var_os("TODO_RUST_DATOS").is_none() {
+        eprintln!("--comprobar necesita TODO_RUST_DATOS con una carpeta de datos de prueba.");
+        return;
+    }
+    let pasos = argumentos[1..].to_vec();
+    sin_ventana(move |datos, cx| todo_ui::comprobar::comprobar(datos, carpeta, pasos, cx));
+}
+
+/// Arranca GPUI con los datos, sin la ventana principal ni avisos.
+fn sin_ventana(seguir: impl FnOnce(Entity<Datos>, &mut App) + 'static) {
     let preparado = arranque::preparar();
     gpui_kit::application().run(move |cx: &mut App| {
         gpui_kit::init(cx);
+        todo_ui_kit::campo::registrar_teclas(cx);
         if let Err(error) = todo_ui_kit::fuentes::cargar(cx) {
             eprintln!("No se pudieron cargar las fuentes: {error}");
         }
@@ -114,6 +127,19 @@ fn exportar_wrapped(argumentos: &[String]) {
         let datos = Datos::crear(espacio, ruta, avisos, cx);
         let portadas = [rutas::carpeta_rust("library_covers"), rutas::carpeta_flutter("library_covers"), rutas::recurso("assets/colecciones/portadas")];
         todo_ui_kit::imagen::preparar_medianas(portadas.into());
-        todo_ui::wrapped::exportar_sin_ventana(tipo, anio, datos, destino, video, cx);
+        seguir(datos, cx);
     });
+}
+
+/// `--exportar-wrapped <tipo> <año> <carpeta> [video]`: guarda las imágenes
+/// (y el vídeo) sin abrir ninguna ventana visible, para comprobarlo.
+fn exportar_wrapped(argumentos: &[String]) {
+    let tipo = argumentos.first().and_then(|t| todo_aplicacion::wrapped::Tipo::desde_clave(t));
+    let anio = argumentos.get(1).and_then(|a| a.parse::<i32>().ok());
+    let (Some(tipo), Some(anio), Some(destino)) = (tipo, anio, argumentos.get(2).map(std::path::PathBuf::from)) else {
+        eprintln!("Uso: --exportar-wrapped <libros|pantalla|juegos|general> <año> <carpeta> [video]");
+        return;
+    };
+    let video = argumentos.get(3).is_some_and(|v| v == "video");
+    sin_ventana(move |datos, cx| todo_ui::wrapped::exportar_sin_ventana(tipo, anio, datos, destino, video, cx));
 }

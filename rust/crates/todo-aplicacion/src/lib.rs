@@ -12,6 +12,7 @@ pub mod calendario;
 pub mod calendario_cambios;
 pub mod categorias;
 pub mod completadas;
+pub mod diario;
 pub mod edicion_tarea;
 pub mod espacio;
 pub mod formato;

@@ -143,6 +143,13 @@ impl Render for SelectorFecha {
             .pt(px(((f32::from(ventana.height) - alto) / 2.0).round()))
             .on_mouse_down(MouseButton::Left, cx.listener(|_, _, _, cx| cx.emit(EventoFecha::Cerrar)))
             .child(panel);
+        // Esc cierra el selector antes que el diálogo de debajo, aunque el
+        // foco siga en un campo de ese diálogo.
+        let yo = cx.weak_entity();
+        let cerrar: crate::dialogo::Accion = std::rc::Rc::new(move |_, cx| {
+            let _ = yo.update(cx, |_, cx| cx.emit(EventoFecha::Cerrar));
+        });
+        let barrera = barrera.child(crate::dialogo::escape_de(1000, cerrar));
         deferred(anchored().position(point(px(0.0), px(0.0))).child(barrera)).with_priority(30)
     }
 }

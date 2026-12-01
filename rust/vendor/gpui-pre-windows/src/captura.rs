@@ -5,13 +5,20 @@
 //! la pantalla y suele estar oculta). `pedir` fuerza un fotograma y, en
 //! lugar de presentarlo, el renderizador lo copia a memoria; `tomar` lo
 //! devuelve cuando está.
+//!
+//! Para comprobar pantallas sin tocar la de verdad, a estas ventanas también
+//! se les pueden mandar clics, la rueda y teclas (`raton`, `rueda`, `tecla`,
+//! `caracter`); no capturan el ratón real ni siguen su salida.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
 
 use raw_window_handle as rwh;
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
-use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_CLOSE};
+use windows::Win32::UI::WindowsAndMessaging::{
+    PostMessageW, WM_CHAR, WM_CLOSE, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL,
+    WM_RBUTTONDOWN, WM_RBUTTONUP,
+};
 
 use windows::Win32::UI::WindowsAndMessaging::WM_USER;
 
@@ -96,4 +103,59 @@ pub fn tomar(hwnd: isize) -> Option<Result<image::RgbaImage, String>> {
             }
         }
     })
+}
+
+/// Coordenadas de cliente en un `LPARAM`.
+fn punto(x: i32, y: i32) -> LPARAM {
+    LPARAM((((y as u32 & 0xFFFF) << 16) | (x as u32 & 0xFFFF)) as isize)
+}
+
+fn mandar(hwnd: isize, mensaje: u32, wparam: usize, lparam: LPARAM) {
+    unsafe {
+        let _ = PostMessageW(Some(HWND(hwnd as _)), mensaje, WPARAM(wparam), lparam);
+    }
+}
+
+/// Qué hace el ratón en el punto (píxeles reales de la ventana).
+pub enum Raton {
+    Mover,
+    Clic,
+    ClicDerecho,
+}
+
+pub fn raton(hwnd: isize, accion: Raton, x: i32, y: i32) {
+    let p = punto(x, y);
+    mandar(hwnd, WM_MOUSEMOVE, 0, p);
+    match accion {
+        Raton::Mover => {}
+        Raton::Clic => {
+            mandar(hwnd, WM_LBUTTONDOWN, 0x0001, p);
+            mandar(hwnd, WM_LBUTTONUP, 0, p);
+        }
+        Raton::ClicDerecho => {
+            mandar(hwnd, WM_RBUTTONDOWN, 0x0002, p);
+            mandar(hwnd, WM_RBUTTONUP, 0, p);
+        }
+    }
+}
+
+/// Rueda en el punto: `delta` en múltiplos de 120 (negativo baja). La
+/// ventana oculta está en (0, 0), así que la pantalla y el cliente coinciden.
+pub fn rueda(hwnd: isize, x: i32, y: i32, delta: i16) {
+    mandar(hwnd, WM_MOUSEMOVE, 0, punto(x, y));
+    mandar(hwnd, WM_MOUSEWHEEL, (delta as u16 as usize) << 16, punto(x, y));
+}
+
+/// Pulsa y suelta una tecla virtual (p. ej. 0x1B, Esc).
+pub fn tecla(hwnd: isize, virtual_: u16) {
+    mandar(hwnd, WM_KEYDOWN, virtual_ as usize, LPARAM(1));
+    mandar(hwnd, WM_KEYUP, virtual_ as usize, LPARAM((0xC000_0001_u32) as isize));
+}
+
+/// Escribe un carácter como si se tecleara.
+pub fn caracter(hwnd: isize, c: char) {
+    let mut unidades = [0u16; 2];
+    for u in c.encode_utf16(&mut unidades) {
+        mandar(hwnd, WM_CHAR, *u as usize, LPARAM(1));
+    }
 }

@@ -60,11 +60,12 @@ fn resumen_semanal_con_tareas_y_gastos() {
     let extra = serde_json::json!({
         "expenses": [{"date": "2026-11-24T00:00:00.000", "amount": 12.5, "categoryId": "g"}, {"date": "2026-11-25T00:00:00.000", "amount": 3.0}],
         "expenseCategories": [{"id": "g", "name": "Comida"}],
-        "journalEntries": [{"date": "2026-11-24T00:00:00.000", "mood": 4}, {"date": "2026-11-25T00:00:00.000", "mood": 5}]
     });
     for (clave, valor) in extra.as_object().unwrap() {
         e.estado.extra.insert(clave.clone(), valor.clone());
     }
+    let diario = serde_json::json!([{"date": "2026-11-24T00:00:00.000", "mood": 4}, {"date": "2026-11-25T00:00:00.000", "mood": 5}]);
+    e.estado.diario = serde_json::from_value(diario).unwrap();
     let texto = e.resumen_semanal(e.inicio_semana());
     let esperado = "# Resumen de la semana\n23 de noviembre – 29 de noviembre de 2026\n\n## Tareas\nHas completado 1.\n- hoy\n\n\
         ## Biblioteca\nNo has terminado nada esta semana.\n\n## Gastos\nTotal: 15,50 € en 2 gastos.\n- Comida: 12,50 €\n- Sin categoría: 3,00 €\n\n\

@@ -12,7 +12,7 @@ mod calculado;
 mod descargas;
 mod diapositiva;
 mod diapositivas;
-mod exportar;
+pub(crate) mod exportar;
 mod fondo;
 mod lienzo;
 mod musica;

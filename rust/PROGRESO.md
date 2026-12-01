@@ -182,6 +182,14 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
       oculta, con progreso y cancelar. Para probar sin abrir la app:
       `todo-rust --exportar-wrapped libros 2026 <carpeta> [video]`.
       Comparado con el vídeo exportado desde Flutter: misma disposición.
+- [x] Diario: recuerdos de un día como hoy, ánimo de las dos últimas
+      semanas, entradas por mes y editor del día (ánimo, texto, foto,
+      cambiar de día y eliminar). Las fotos nuevas van a
+      `Documents\Todo-rust\journal`.
+- [x] Comprobar pantallas sin tocar la de verdad: `TODO_RUST_DATOS=<copia>
+      todo-rust --comprobar <carpeta> seccion:journal clic:x,y foto:nombre…`
+      abre la app en una ventana oculta, simula ratón y teclas y guarda
+      capturas (pasos en `todo-ui/src/comprobar.rs`).
 
 ## Pendiente
 

@@ -360,7 +360,10 @@ impl WindowsWindowInner {
 
     fn handle_mouse_move_msg(&self, handle: HWND, lparam: LPARAM, wparam: WPARAM) -> Option<isize> {
         self.start_tracking_mouse(handle, TME_LEAVE);
-        self.restore_cursor_after_hide();
+        // Todo: las ventanas de captura reciben ratón simulado; el cursor real no se toca.
+        if !crate::captura::es_de_exportacion(handle) {
+            self.restore_cursor_after_hide();
+        }
 
         let x = lparam.signed_loword() as f32;
         let y = lparam.signed_hiword() as f32;
@@ -493,7 +496,9 @@ impl WindowsWindowInner {
         button: MouseButton,
         lparam: LPARAM,
     ) -> Option<isize> {
-        unsafe { SetCapture(handle) };
+        if !crate::captura::es_de_exportacion(handle) {
+            unsafe { SetCapture(handle) };
+        }
 
         let Some(mut func) = self.state.callbacks.input.take() else {
             return Some(1);
@@ -1466,15 +1471,17 @@ impl WindowsWindowInner {
     fn start_tracking_mouse(&self, handle: HWND, flags: TRACKMOUSEEVENT_FLAGS) {
         if !self.state.hovered.get() {
             self.state.hovered.set(true);
-            unsafe {
+            // Todo: en las ventanas de captura no se sigue la salida del ratón
+            // real (llegaría enseguida y quitaría el «encima»).
+            if !crate::captura::es_de_exportacion(handle) { unsafe {
                 TrackMouseEvent(&mut TRACKMOUSEEVENT {
                     cbSize: std::mem::size_of::<TRACKMOUSEEVENT>() as u32,
                     dwFlags: flags,
                     hwndTrack: handle,
                     dwHoverTime: HOVER_DEFAULT,
                 })
-                .log_err()
-            };
+                .log_err();
+            } }
             if let Some(mut callback) = self.state.callbacks.hovered_status_change.take() {
                 callback(true);
                 self.state

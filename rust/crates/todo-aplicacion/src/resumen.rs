@@ -210,8 +210,8 @@ impl Espacio {
     }
 
     fn resumen_diario(&self, s: &mut String, semana: &Semana) {
-        let entradas: Vec<&Value> = self.lista_extra("journalEntries").iter().filter(|e| semana.contiene_texto(texto(e, "date"))).collect();
-        let animos: Vec<i64> = entradas.iter().map(|e| e.get("mood").and_then(Value::as_i64).unwrap_or(0).clamp(0, 5)).filter(|&m| m > 0).collect();
+        let entradas: Vec<_> = self.estado.diario.iter().filter(|e| semana.contiene(&e.fecha)).collect();
+        let animos: Vec<i64> = entradas.iter().map(|e| e.animo() as i64).filter(|&m| m > 0).collect();
         s.push_str("## Diario\n");
         if entradas.is_empty() {
             s.push_str("No has escrito entradas.\n");

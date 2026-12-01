@@ -14,7 +14,9 @@ Copia de la crate publicada con dos cambios (buscar «Todo:» y `captura`):
    Wrapped a 1080×1920 sin que aparezca nada en pantalla. Una ventana
    registrada recibe el mensaje `WM_CAPTURA`, se dibuja aunque esté oculta y
    el fotograma se lee de la GPU con `render_to_image` (que la crate solo
-   expone en pruebas). Esas ventanas pueden medir hasta 16000 px.
+   expone en pruebas). Esas ventanas pueden medir hasta 16000 px y aceptan
+   ratón y teclas simulados (`captura::raton`, `tecla`…) sin capturar el
+   ratón real ni seguir su salida (`events.rs`).
 
 Se enlaza desde `[patch.crates-io]` en `rust/Cargo.toml`. Al subir de versión
 gpui, volver a copiar la crate nueva y repetir el cambio.

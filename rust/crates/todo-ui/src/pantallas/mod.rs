@@ -6,6 +6,7 @@ pub(crate) use biblioteca::catalogo_colecciones;
 mod calendario;
 mod categorias;
 mod completadas;
+mod diario;
 mod hogar;
 mod hoy;
 mod miniaturas;
@@ -46,6 +47,7 @@ impl Pantallas {
             Seccion::Ajustes => Some(cx.new(|cx| ajustes::PantallaAjustes::new(datos, cx)).into()),
             Seccion::Notas => Some(cx.new(|cx| notas::PantallaNotas::new(datos, window, cx)).into()),
             Seccion::Biblioteca => Some(cx.new(|cx| biblioteca::PantallaBiblioteca::new(datos, window, cx)).into()),
+            Seccion::Diario => Some(cx.new(|cx| diario::PantallaDiario::new(datos, cx)).into()),
             Seccion::Completadas => Some(cx.new(|cx| completadas::PantallaCompletadas::new(datos, cx)).into()),
             _ => None,
         };

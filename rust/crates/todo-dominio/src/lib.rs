@@ -8,6 +8,7 @@ pub mod agenda;
 pub mod avisos;
 pub mod biblioteca;
 pub mod calendario;
+pub mod diario;
 pub mod enumerados;
 pub mod estado;
 pub mod fecha;
