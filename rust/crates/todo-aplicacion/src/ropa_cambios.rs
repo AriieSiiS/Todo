@@ -253,14 +253,19 @@ impl Espacio {
 
     /// `createWardrobePackingList`: de hoy a dentro de tres días.
     pub fn crear_maleta(&mut self, nombre: &str) -> String {
-        let id = nuevo_id("wardrobe-packing");
         let ahora = self.ahora();
+        self.crear_maleta_entre(nombre, ahora, ahora + Duration::days(3))
+    }
+
+    /// `createWardrobePackingList` con fechas (la de un viaje).
+    pub fn crear_maleta_entre(&mut self, nombre: &str, inicio: NaiveDateTime, fin: NaiveDateTime) -> String {
+        let id = nuevo_id("wardrobe-packing");
         let nombre = nombre.trim();
         self.estado.maletas.push(Maleta {
             id: id.clone(),
             nombre: if nombre.is_empty() { "Nuevo viaje".into() } else { nombre.into() },
-            inicio: FechaHora::local(ahora),
-            fin: FechaHora::local(ahora + Duration::days(3)),
+            inicio: FechaHora::local(inicio),
+            fin: FechaHora::local(fin),
             prendas: Vec::new(),
             descartadas: Vec::new(),
             extra: Extra::new(),

@@ -14,6 +14,7 @@ mod notas;
 mod pendiente;
 mod proyectos;
 pub(crate) mod ropa;
+mod viajes;
 
 use gpui_kit::{AnyElement, AnyView, AppContext, Context, Entity, IntoElement, Window};
 use todo_dominio::enumerados::Seccion;
@@ -48,6 +49,7 @@ impl Pantallas {
             Seccion::Notas => Some(cx.new(|cx| notas::PantallaNotas::new(datos, window, cx)).into()),
             Seccion::Biblioteca => Some(cx.new(|cx| biblioteca::PantallaBiblioteca::new(datos, window, cx)).into()),
             Seccion::Diario => Some(cx.new(|cx| diario::PantallaDiario::new(datos, cx)).into()),
+            Seccion::Viajes => Some(cx.new(|cx| viajes::PantallaViajes::new(datos, cx)).into()),
             Seccion::Completadas => Some(cx.new(|cx| completadas::PantallaCompletadas::new(datos, cx)).into()),
             _ => None,
         };

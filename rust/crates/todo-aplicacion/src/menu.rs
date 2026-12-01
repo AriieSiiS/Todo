@@ -5,7 +5,7 @@ use todo_dominio::enumerados::Seccion;
 use crate::Espacio;
 
 /// Secciones que ya existen en la app en Rust (el resto sigue en Flutter).
-pub const MIGRADAS: [Seccion; 12] = [
+pub const MIGRADAS: [Seccion; 13] = [
     Seccion::Hoy,
     Seccion::Notas,
     Seccion::Proyectos,
@@ -17,6 +17,7 @@ pub const MIGRADAS: [Seccion; 12] = [
     Seccion::Ropa,
     Seccion::Completadas,
     Seccion::Diario,
+    Seccion::Viajes,
     Seccion::Ajustes,
 ];
 
@@ -77,8 +78,8 @@ mod pruebas {
         let e = espacio(r#"{"navOrder":["today","recipes","inbox","settings"],"visibilitySettings":{"hiddenSections":["inbox"]}}"#);
         let menu = e.menu();
         // Lo que falta va detrás de su anterior en el orden por defecto:
-        // Diario tras Recetas (que va tras Hoy) y Proyectos tras Notas.
-        assert_eq!(&menu[..3], &[Seccion::Hoy, Seccion::Diario, Seccion::Proyectos]);
+        // Diario y Viajes tras Recetas (que va tras Hoy) y Proyectos tras Notas.
+        assert_eq!(&menu[..4], &[Seccion::Hoy, Seccion::Diario, Seccion::Viajes, Seccion::Proyectos]);
         assert_eq!(menu.last(), Some(&Seccion::Ajustes));
         assert!(!menu.contains(&Seccion::Recetas));
         assert!(!menu.contains(&Seccion::Completadas));

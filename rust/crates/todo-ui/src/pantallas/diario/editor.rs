@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use chrono::{Datelike, NaiveDate};
+use chrono::NaiveDate;
 use gpui_kit::{div, prelude::*, px, AnyElement, App, Context, Div, Entity, EventEmitter, ObjectFit, PathPromptOptions, SharedString, Window};
 use todo_almacen::imagenes;
 use todo_almacen::rutas::archivo_de;
@@ -214,7 +214,7 @@ impl EditorDiario {
         let si: Accion = Rc::new(move |_, cx: &mut App| {
             let _ = yo2.update(cx, |e, cx| e.eliminar(cx));
         });
-        let fecha = format!("{} de {} de {}", self.dia.day(), formato::mes_largo(self.dia), self.dia.year());
+        let fecha = formato::fecha_completa(self.dia);
         let cancelar = {
             let no = no.clone();
             boton::texto("diario-cancelar-borrar", "Cancelar", tema).on_click(move |_, w, cx| no(w, cx))

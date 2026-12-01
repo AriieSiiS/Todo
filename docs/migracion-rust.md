@@ -10,6 +10,8 @@ Objetivo de Ale: pasar Todo de Flutter/Dart a Rust, solo para **Windows y Mac**,
 
 **Entra en la migración solo lo que aparece en la barra lateral:** Hoy, Notas, Proyectos, Categorías, Calendario, Biblioteca, Hogar, Miniaturas, Ropa y Ajustes. Todo lo demás queda **fuera por ahora**: Conocimiento (editor de bloques, visor PDF y reproductor), Wrapped, Diario, Enfoque, Plantas, Recetas, Compras y seguimiento de precios, Gastos, Viajes, Completadas como pantalla propia, modo mini y Club de lectura, salvo que se demuestre que forman parte de una de las diez pantallas.
 
+> **Alcance ampliado (Ale, 2026-11-30):** entra TODO salvo Conocimiento y el modo mini: también Completadas, Club de lectura, Wrapped, Diario, Viajes, Plantas, Recetas, Gastos, Compras (solo como lista de deseos, sin avisos ni seguimiento de precios) y Enfoque (solo una pantalla vacía de marcador). El resto de este apartado queda como historia del plan inicial.
+
 Respuestas de Ale: sin Android (se retira), sin Mac por ahora (se diseña con capa de plataforma pero solo se prueba Windows), «igual» = posiciones, tamaños, colores, fuentes y comportamiento, el gemelo 3D sigue como vista web, el MCP en Python se mantiene hasta que el de Rust pase las pruebas, la versión Rust trabaja con una copia de los datos, no habrá funciones nuevas durante la migración y el orden de pantallas lo decide el plan.
 
 Consecuencias del recorte:
@@ -199,7 +201,7 @@ Cada pantalla es un hito independiente: ficha de migración, componentes, vista,
 | 6 | Hogar (y gemelo 3D si Ale lo confirma) | M-L | Incrustar la web (ver §7.3) |
 | 7 | Biblioteca (pestañas, fichas, colecciones, propósitos) | XL | La más delicada: barra de filtros, portadas, chapas, efectos (borde plateado de 100 %), arrastre persistente |
 
-**Fuera de alcance por ahora:** Conocimiento, Wrapped, Diario, Enfoque, Plantas, Recetas, Compras, Gastos, Viajes, Club de lectura y modo mini.
+**Fuera de alcance:** Conocimiento y modo mini (alcance ampliado el 2026-11-30; ver arriba).
 
 La app Rust se prueba **junto a** la de Flutter, no encima (ver §3.5).
 

@@ -17,6 +17,7 @@ pub mod miniaturas;
 pub mod organizacion;
 pub mod ropa;
 pub mod tarea;
+pub mod viajes;
 
 pub use estado::Estado;
 

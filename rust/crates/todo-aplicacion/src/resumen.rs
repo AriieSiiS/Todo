@@ -9,6 +9,7 @@ use chrono::{Datelike, Duration, NaiveDate, NaiveDateTime};
 use serde_json::Value;
 use todo_dominio::enumerados::{EstadoBiblioteca, EstadoTarea};
 use todo_dominio::fecha::FechaHora;
+use todo_dominio::viajes::Viaje;
 
 use crate::formato;
 use crate::Espacio;
@@ -228,23 +229,13 @@ impl Espacio {
 
     fn resumen_viajes(&self, s: &mut String, inicio: NaiveDate, fin: NaiveDate) {
         let hasta = fin + Duration::days(7);
-        let viajes: Vec<(&Value, NaiveDate, NaiveDate)> = self
-            .lista_extra("trips")
-            .iter()
-            .filter(|v| !v.get("archived").and_then(Value::as_bool).unwrap_or(false))
-            .filter_map(|v| {
-                let ida = fecha(v, "startDate")?;
-                Some((v, ida, fecha(v, "endDate").unwrap_or(ida)))
-            })
-            .filter(|(_, ida, vuelta)| *ida <= hasta && *vuelta >= inicio)
-            .collect();
+        let viajes: Vec<&Viaje> = self.estado.viajes.iter().filter(|v| !v.archivado && v.ida() <= hasta && v.vuelta() >= inicio).collect();
         if viajes.is_empty() {
             return;
         }
         s.push_str("## Viajes\n");
-        for (v, ida, vuelta) in viajes {
-            let destino = texto(v, "destination").filter(|d| !d.is_empty()).map(|d| format!(" ({d})")).unwrap_or_default();
-            let _ = writeln!(s, "- {}{destino}: {} – {}", texto(v, "name").unwrap_or_default(), dia(ida), dia(vuelta));
+        for v in viajes {
+            let destino = if v.destino.is_empty() { String::new() } else { format!(" ({})", v.destino) };
+            let _ = writeln!(s, "- {}{destino}: {} – {}", v.nombre, dia(v.ida()), dia(v.vuelta()));
         }
-    }
-}
+    }}

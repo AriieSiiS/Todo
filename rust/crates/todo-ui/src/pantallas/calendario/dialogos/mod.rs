@@ -11,9 +11,8 @@ mod bloque;
 mod evento;
 
 use chrono::{NaiveDate, NaiveDateTime, NaiveTime};
-use gpui_kit::{div, prelude::*, px, App, Context, Div, Entity, EventEmitter, Stateful, Window};
+use gpui_kit::{div, prelude::*, App, Context, Div, Entity, EventEmitter, Stateful, Window};
 use todo_aplicacion::Espacio;
-use todo_ui_kit::icono::Icono;
 use todo_ui_kit::selector_fecha::{EventoFecha, SelectorFecha};
 use todo_ui_kit::selector_hora::{EventoHora, SelectorHora};
 use todo_ui_kit::tema::argb;
@@ -140,8 +139,7 @@ impl Render for Dialogo {
 
 /// `OutlinedButton.icon` de las fechas y horas.
 fn boton_con_icono(id: &'static str, icono: char, texto: String, tema: &Tema) -> Stateful<Div> {
-    let tinta = tema.texto_fuerte;
-    boton::contorno(id, tema).child(Icono::new(icono, tinta).tam(18.0)).child(div().w(px(8.0))).child(boton::etiqueta(texto, tinta))
+    boton::contorno_icono_tinta(id, icono, texto, tema)
 }
 
 /// Un desplegable con `labelText`: la etiqueta siempre va sobre el borde.

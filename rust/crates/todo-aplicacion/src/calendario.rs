@@ -11,6 +11,7 @@ use todo_dominio::calendario::EventoCalendario;
 use todo_dominio::enumerados::{EstadoTarea, TipoRecurrencia};
 use todo_dominio::fecha::{clave_dia, FechaHora};
 use todo_dominio::tarea::Tarea;
+use todo_dominio::viajes::Viaje;
 
 use crate::formato;
 use crate::Espacio;
@@ -187,11 +188,7 @@ impl Espacio {
 
     /// Un viaje ocupa una entrada de día completo por cada día que dura.
     fn entradas_viajes(&self) -> Vec<Entrada> {
-        let Some(viajes) = self.estado.extra.get("trips").and_then(Value::as_array) else {
-            return Vec::new();
-        };
-        let vigentes = viajes.iter().filter(|v| !v.get("archived").and_then(Value::as_bool).unwrap_or(false));
-        vigentes.flat_map(entradas_de_viaje).collect()
+        self.estado.viajes.iter().filter(|v| !v.archivado).flat_map(entradas_de_viaje).collect()
     }
 
     /// `calendarConflicts`: bloques de tareas activas y eventos con hora que
@@ -244,20 +241,17 @@ impl Espacio {
     }
 }
 
-fn entradas_de_viaje(viaje: &Value) -> Vec<Entrada> {
-    let texto = |clave: &str| viaje.get(clave).and_then(Value::as_str).unwrap_or_default().to_owned();
-    let Some(inicio) = FechaHora::leer(&texto("startDate")).map(|f| f.dia()) else {
-        return Vec::new();
-    };
-    let dias = viaje.get("durationDays").and_then(Value::as_i64).unwrap_or(1);
-    let destino = texto("destination");
+fn entradas_de_viaje(viaje: &Viaje) -> Vec<Entrada> {
+    let inicio = viaje.ida();
+    let dias = viaje.duracion();
+    let destino = &viaje.destino;
     (0..dias.clamp(1, 60))
         .map(|n| {
             let medianoche = (inicio + Duration::days(n)).and_time(NaiveTime::MIN);
             let detalle = if destino.is_empty() { format!("Día {} de {dias}", n + 1) } else { format!("{destino} · día {}", n + 1) };
             Entrada {
-                id: format!("trip:{}:{n}", texto("id")),
-                titulo: texto("name"),
+                id: format!("trip:{}:{n}", viaje.id),
+                titulo: viaje.nombre.clone(),
                 inicio: medianoche,
                 fin: medianoche + Duration::days(1),
                 todo_el_dia: true,

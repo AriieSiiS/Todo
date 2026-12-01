@@ -38,6 +38,13 @@ pub fn contorno_con_icono(id: impl Into<SharedString>, icono: char, texto: impl 
     contorno(id, tema).pl(px(15.0)).child(Icono::new(icono, tema.m3_primario).tam(18.0)).child(div().w(px(8.0))).child(etiqueta(texto, tema.texto_fuerte))
 }
 
+/// `OutlinedButton.icon` del tema de Todo: el icono va en la tinta del
+/// texto (`foregroundColor: ink`), como en las fechas de los diálogos.
+pub fn contorno_icono_tinta(id: impl Into<SharedString>, icono: char, texto: impl Into<SharedString>, tema: &Tema) -> Stateful<Div> {
+    let tinta = tema.texto_fuerte;
+    contorno(id, tema).child(Icono::new(icono, tinta).tam(18.0)).child(div().w(px(8.0))).child(etiqueta(texto, tinta))
+}
+
 /// Botón relleno (`FilledButton` del tema): fondo musgo, radio 16.
 pub fn relleno(id: impl Into<SharedString>, tema: &Tema) -> Stateful<Div> {
     base(id).h(px(32.0)).px(px(14.0)).bg(tema.acento).rounded(px(16.0))

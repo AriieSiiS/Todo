@@ -31,6 +31,11 @@ pub fn fecha_numerica(dia: NaiveDate) -> String {
     format!("{}/{}/{}", dia.day(), dia.month(), dia.year())
 }
 
+/// «03/12/2026» (`_fechaNumerica`).
+pub fn fecha_numerica_cero(dia: NaiveDate) -> String {
+    dia.format("%d/%m/%Y").to_string()
+}
+
 /// «Lun 3 dic» (`_formatInboxDate`).
 pub fn fecha_corta(dia: NaiveDate) -> String {
     format!("{} {} {}", dia_corto(dia), dia.day(), MESES_CORTOS[dia.month0() as usize])
@@ -49,6 +54,16 @@ pub fn mes_largo(dia: NaiveDate) -> &'static str {
 /// «Viernes, 27 de noviembre» (`_dateLabel` del editor).
 pub fn fecha_larga(dia: NaiveDate) -> String {
     format!("{}, {} de {}", dia_largo(dia), dia.day(), mes_largo(dia))
+}
+
+/// «domingo, 18 de octubre» (`_fechaConDia`).
+pub fn fecha_con_dia(dia: NaiveDate) -> String {
+    fecha_larga(dia).to_lowercase()
+}
+
+/// «3 de diciembre de 2026» (`_fechaLarga`).
+pub fn fecha_completa(dia: NaiveDate) -> String {
+    format!("{} de {} de {}", dia.day(), mes_largo(dia), dia.year())
 }
 
 /// «09:05» (`_timeLabel`).

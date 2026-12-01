@@ -14,11 +14,6 @@ use todo_ui_kit::{globo, iconos as i, Tema};
 
 use super::{color_animo, PantallaDiario, ETIQUETAS_ANIMO, ICONOS_ANIMO, SECCION};
 
-/// «lunes, 30 de noviembre» (`_fechaConDia`).
-pub fn fecha_con_dia(dia: NaiveDate) -> String {
-    formato::fecha_larga(dia).to_lowercase()
-}
-
 pub fn vista(p: &PantallaDiario, hoy: NaiveDate, tema: &Tema, cx: &mut Context<PantallaDiario>) -> Div {
     let espacio = &p.datos.read(cx).espacio;
     let entradas: Vec<EntradaDiario> = espacio.diario_ordenado().into_iter().cloned().collect();
@@ -105,7 +100,7 @@ fn franja_animo(animos: &[(NaiveDate, usize)], tema: &Tema) -> Div {
             .h(px(8.0 + animo as f32 * 7.0))
             .rounded(px(6.0))
             .bg(color)
-            .tooltip(globo::de(format!("{}: {etiqueta}", fecha_con_dia(dia))));
+            .tooltip(globo::de(format!("{}: {etiqueta}", formato::fecha_con_dia(dia))));
         div().flex_1().min_w_0().child(barra)
     });
     superficie(tema)
