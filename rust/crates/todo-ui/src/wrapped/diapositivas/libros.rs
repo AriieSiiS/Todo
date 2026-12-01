@@ -67,13 +67,20 @@ pub(super) fn vacio() -> AnyElement {
 }
 
 /// Cifra grande con su unidad al lado, alineadas abajo.
+///
+/// Como la `Row` de Flutter con dos `Flexible`: cada lado tiene como mucho la
+/// mitad del ancho útil y se encoge (`FittedBox`) si no cabe.
 pub(super) fn cifra_con(l: &Lienzo, (valor, tam, ancho): (f64, f32, f32), (unidad, tam_unidad, bajo): (&str, f32, f32), desde_unidad: f32, window: &mut Window) -> Div {
+    let mitad = (ANCHO_UTIL - 8.0) / 2.0;
+    let texto = l.titular(unidad.to_owned(), tam_unidad).una_linea();
+    let natural = texto.ancho(None, window);
+    let texto = if natural > mitad * l.k { texto.tam(tam_unidad * l.k * mitad * l.k / natural) } else { texto };
     div()
         .flex()
         .items_end()
-        .child(cifra(l, 0.04, valor, tam, entero, ancho, window))
+        .child(cifra(l, 0.04, valor, tam, entero, ancho.min(mitad), window))
         .child(l.ancho(8.0))
-        .child(div().pb(l.px(bajo)).child(l.aparece(desde_unidad, l.titular(unidad.to_owned(), tam_unidad).una_linea())))
+        .child(div().pb(l.px(bajo)).child(l.aparece(desde_unidad, texto)))
 }
 
 /// 3. Páginas: el total, lo que medirían apiladas y los extremos.

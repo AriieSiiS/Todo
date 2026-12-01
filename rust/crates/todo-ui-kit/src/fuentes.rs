@@ -32,6 +32,17 @@ pub fn fuente(familia: &'static str) -> Font {
     f
 }
 
+/// Nombre con que DirectWrite agrupa las familias con eje óptico o de
+/// estilo en su tabla STAT («Bricolage Grotesque 14pt», «Fraunces
+/// NonWonky»): con el nombre tipográfico no las encuentra y pinta Segoe UI.
+pub fn familia_real(familia: &'static str) -> &'static str {
+    match familia {
+        BRICOLAGE => "Bricolage Grotesque 14pt",
+        FRAUNCES => "Fraunces NonWonky",
+        otra => otra,
+    }
+}
+
 /// Registra todas las fuentes y pinta el texto en escala de grises, como
 /// Flutter. Devuelve el error como texto si alguna falla.
 pub fn cargar(cx: &mut App) -> Result<(), String> {

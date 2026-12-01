@@ -2,11 +2,13 @@
 //! (`ReproductorWrapped`): avanza solo, se pausa con Espacio, se mueve con
 //! las flechas y suena con música.
 
+use std::path::PathBuf;
 use std::time::Instant;
 
-use gpui_kit::{Context, EventEmitter, FocusHandle, KeyDownEvent, Window};
+use gpui_kit::{Context, EventEmitter, FocusHandle, KeyDownEvent, Task, Window};
 use todo_aplicacion::wrapped::modelo::{musica, pista, Tipo};
 
+use super::descargas::Tarea;
 use super::diapositiva::{duraciones, Diapositiva};
 use super::musica::{ruta_de, Musica};
 
@@ -20,8 +22,9 @@ pub enum EventoReproductor {
 
 pub struct Reproductor {
     pub(super) tipo: Tipo,
+    pub(super) anio: i32,
     pub(super) diapositivas: Vec<Diapositiva>,
-    duraciones: Vec<f32>,
+    pub(super) duraciones: Vec<f32>,
     pub(super) indice: usize,
     /// Avance guardado al pausar o al cambiar de diapositiva.
     avance: f32,
@@ -35,6 +38,11 @@ pub struct Reproductor {
     pub(super) vista_previa: Option<String>,
     pub(super) menu_musica: bool,
     pub(super) aviso: Option<String>,
+    /// Carpeta que abre «Abrir carpeta» en el aviso.
+    pub(super) carpeta_aviso: Option<PathBuf>,
+    /// Descarga en marcha y su trabajo.
+    pub(super) tarea: Option<Tarea>,
+    pub(super) _trabajo: Option<Task<()>>,
     pub(super) foco: FocusHandle,
 }
 
@@ -43,6 +51,7 @@ impl EventEmitter<EventoReproductor> for Reproductor {}
 /// Lo que necesita el reproductor para empezar.
 pub struct Arranque {
     pub tipo: Tipo,
+    pub anio: i32,
     pub diapositivas: Vec<Diapositiva>,
     pub segundos: i64,
     pub musica: Option<String>,
@@ -56,6 +65,7 @@ impl Reproductor {
         window.focus(&foco, cx);
         let mut r = Reproductor {
             tipo: a.tipo,
+            anio: a.anio,
             duraciones: duraciones(&a.diapositivas, a.segundos),
             indice: a.indice.min(a.diapositivas.len().saturating_sub(1)),
             diapositivas: a.diapositivas,
@@ -69,6 +79,9 @@ impl Reproductor {
             vista_previa: a.vista_previa,
             menu_musica: false,
             aviso: None,
+            carpeta_aviso: None,
+            tarea: None,
+            _trabajo: None,
             foco,
         };
         r.iniciar_musica();
@@ -118,6 +131,9 @@ impl Reproductor {
     }
 
     pub(super) fn ir(&mut self, nuevo: usize, cx: &mut Context<Self>) {
+        if self.tarea.is_some() {
+            return;
+        }
         if nuevo >= self.diapositivas.len() {
             self.terminado = true;
             self.avance = 1.0;
@@ -158,7 +174,18 @@ impl Reproductor {
         cx.notify();
     }
 
-    fn reanudar(&mut self) {
+    /// Para el reloj y la música (para una descarga); devuelve si ya estaba en pausa.
+    pub(super) fn detener(&mut self) -> bool {
+        let estaba = self.pausado();
+        if !estaba {
+            self.avance = self.t();
+            self.desde = None;
+        }
+        self.musica.pausar();
+        estaba
+    }
+
+    pub(super) fn reanudar(&mut self) {
         self.desde = Some(Instant::now());
         if self.musica_activa {
             self.musica.seguir();
@@ -197,6 +224,9 @@ impl Reproductor {
     }
 
     pub(super) fn tecla(&mut self, e: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+        if self.tarea.is_some() {
+            return;
+        }
         match e.keystroke.key.as_str() {
             "space" => self.alternar_pausa(cx),
             "right" => self.siguiente(cx),
@@ -213,6 +243,7 @@ impl Reproductor {
     }
 
     pub(super) fn avisar(&mut self, texto: &str, cx: &mut Context<Self>) {
+        self.carpeta_aviso = None;
         self.aviso = Some(texto.to_owned());
         cx.notify();
     }

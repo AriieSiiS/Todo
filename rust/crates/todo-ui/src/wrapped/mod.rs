@@ -9,16 +9,20 @@
 
 mod aviso;
 mod calculado;
+mod descargas;
 mod diapositiva;
 mod diapositivas;
+mod exportar;
 mod fondo;
 mod lienzo;
 mod musica;
 mod pantalla;
 mod personalizar;
 mod piezas;
+mod prueba;
 mod reproductor;
 mod vista;
 
 pub use aviso::AvisoWrapped;
 pub use pantalla::{leer_ajustes, EventoWrapped, PantallaWrapped};
+pub use prueba::exportar_sin_ventana;

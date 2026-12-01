@@ -84,7 +84,8 @@ pub fn marca_agua(l: &Lienzo, m: Marca) -> Div {
         .child(chapa)
         .child(l.ancho(7.0))
         .child(div().flex_1().min_w_0().child(l.etiqueta(&format!("Todo · Wrapped {}", m.anio), blanco(0.54)).tam(8.5 * l.k).una_linea()))
-        .child(l.etiqueta(m.rotulos.seccion, blanco(0.38)).tam(8.5 * l.k).una_linea())
+        // La sección va tal cual («Libros»), sin pasar a mayúsculas.
+        .child(l.texto(m.rotulos.seccion, 8.5).peso(800).espaciado(2.6 * l.k).color(blanco(0.38)).una_linea())
 }
 
 /// Ancho útil dentro del marco (360 − 2 × 28).

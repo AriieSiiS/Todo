@@ -18,6 +18,11 @@ use todo_ui::Raiz;
 
 fn main() {
     fallos::registrar();
+    let argumentos: Vec<String> = std::env::args().collect();
+    if argumentos.get(1).map(String::as_str) == Some("--exportar-wrapped") {
+        exportar_wrapped(&argumentos[2..]);
+        return;
+    }
     // Enlace de un aviso pulsado (`todo-rust:tarea/<id>`).
     let enlace = std::env::args().nth(1).filter(|a| a.starts_with("todo-rust:")).unwrap_or_default();
     let Some(enlaces) = instancia::reclamar(&enlace) else {
@@ -83,4 +88,32 @@ fn escuchar_enlaces(ventana: WindowHandle<Raiz>, datos: Entity<Datos>, enlaces: 
         }
     })
     .detach();
+}
+
+/// `--exportar-wrapped <tipo> <año> <carpeta> [video]`: guarda las imágenes
+/// (y el vídeo) sin abrir ninguna ventana visible, para comprobarlo.
+fn exportar_wrapped(argumentos: &[String]) {
+    let tipo = argumentos.first().and_then(|t| todo_aplicacion::wrapped::Tipo::desde_clave(t));
+    let anio = argumentos.get(1).and_then(|a| a.parse::<i32>().ok());
+    let (Some(tipo), Some(anio), Some(destino)) = (tipo, anio, argumentos.get(2).map(std::path::PathBuf::from)) else {
+        eprintln!("Uso: --exportar-wrapped <libros|pantalla|juegos|general> <año> <carpeta> [video]");
+        return;
+    };
+    let video = argumentos.get(3).is_some_and(|v| v == "video");
+    let preparado = arranque::preparar();
+    gpui_kit::application().run(move |cx: &mut App| {
+        gpui_kit::init(cx);
+        if let Err(error) = todo_ui_kit::fuentes::cargar(cx) {
+            eprintln!("No se pudieron cargar las fuentes: {error}");
+        }
+        let Ok((espacio, ruta)) = preparado else {
+            cx.quit();
+            return;
+        };
+        let avisos = todo_avisos::Avisos::iniciar(false, rutas::recurso("assets/branding/todo_logo.png"));
+        let datos = Datos::crear(espacio, ruta, avisos, cx);
+        let portadas = [rutas::carpeta_rust("library_covers"), rutas::carpeta_flutter("library_covers"), rutas::recurso("assets/colecciones/portadas")];
+        todo_ui_kit::imagen::preparar_medianas(portadas.into());
+        todo_ui::wrapped::exportar_sin_ventana(tipo, anio, datos, destino, video, cx);
+    });
 }

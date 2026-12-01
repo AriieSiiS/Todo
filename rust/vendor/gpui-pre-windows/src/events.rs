@@ -160,6 +160,8 @@ impl WindowsWindowInner {
             WM_GPUI_CURSOR_STYLE_CHANGED
             | WM_GPUI_FORCE_UPDATE_WINDOW
             | WM_GPUI_GPU_DEVICE_LOST => self.handle_gpui_events(handle, msg, wparam, lparam),
+            // Todo: fotograma pedido para exportar (ver `captura`).
+            crate::captura::WM_CAPTURA => self.draw_window(handle, true),
             _ => None,
         };
         if let Some(n) = handled {
@@ -204,6 +206,15 @@ impl WindowsWindowInner {
     }
 
     fn handle_get_min_max_info_msg(&self, lparam: LPARAM) -> Option<isize> {
+        // Todo: las ventanas de exportación pueden ser más altas que la pantalla.
+        if crate::captura::es_de_exportacion(self.hwnd) {
+            unsafe {
+                let minmax_info = &mut *(lparam.0 as *mut MINMAXINFO);
+                minmax_info.ptMaxTrackSize.x = 16_000;
+                minmax_info.ptMaxTrackSize.y = 16_000;
+            }
+            return Some(0);
+        }
         let min_size = self.state.min_size?;
         let scale_factor = self.state.scale_factor.get();
         let boarder_offset = &self.state.border_offset;

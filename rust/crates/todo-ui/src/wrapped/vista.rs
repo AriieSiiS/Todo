@@ -12,6 +12,7 @@ use todo_ui_kit::texto::Texto;
 
 use super::fondo::fondo;
 use super::lienzo::{blanco, color, Lienzo, ALTO, ANCHO, BLANCO};
+use super::descargas::Descarga;
 use super::reproductor::Reproductor;
 
 /// Prioridad de Esc: por encima de todo lo de Biblioteca.
@@ -49,7 +50,11 @@ impl Render for Reproductor {
             .child(div().absolute().top_0().bottom_0().left(px((w + ancho) / 2.0 + 22.0)).flex().items_center().child(self.controles(cx)))
             .children(self.vista_previa.clone().map(|v| aviso_vista_previa(v, ((w - ancho) / 2.0 - 48.0).clamp(0.0, 280.0))))
             .child(div().absolute().left_0().right_0().bottom(px(10.0)).flex().justify_center().child(texto("Espacio: pausa · ← →: moverse · M: música · Esc: salir", 11.0).color(blanco(0.38))))
-            .children(self.aviso.clone().map(|a| self.barra_aviso(a, cx)));
+            .children(self.aviso.clone().map(|a| self.barra_aviso(a, cx)))
+            .children(self.tarea.as_ref().map(|t| super::descargas::panel(t, cx)));
+        if self.tarea.as_ref().is_some_and(|t| t.avance <= 0.0) {
+            window.request_animation_frame();
+        }
         deferred(gpui_kit::anchored().position(gpui_kit::point(px(0.0), px(0.0))).child(capa)).with_priority(PRIORIDAD)
     }
 }
@@ -129,9 +134,9 @@ impl Reproductor {
                 cx.notify();
             }))).children(self.menu_musica.then(|| self.menu_pistas(cx))))
             .child(div().h(px(10.0)))
-            .child(control("imagen", i::DOWNLOAD_ROUNDED, "Descargar esta imagen", cx.listener(|r, _, _, cx| r.avisar("La descarga de imágenes llega en el siguiente paso.", cx))))
-            .child(control("imagenes", i::COLLECTIONS_ROUNDED, "Descargar todas las imágenes", cx.listener(|r, _, _, cx| r.avisar("La descarga de imágenes llega en el siguiente paso.", cx))))
-            .child(control("video", i::MOVIE_CREATION_OUTLINED, "Descargar el vídeo entero con música", cx.listener(|r, _, _, cx| r.avisar("La descarga del vídeo llega en el siguiente paso.", cx))))
+            .child(control("imagen", i::DOWNLOAD_ROUNDED, "Descargar esta imagen", cx.listener(|r, _, _, cx| r.descargar(Descarga::Actual, cx))))
+            .child(control("imagenes", i::COLLECTIONS_ROUNDED, "Descargar todas las imágenes", cx.listener(|r, _, _, cx| r.descargar(Descarga::Todas, cx))))
+            .child(control("video", i::MOVIE_CREATION_OUTLINED, "Descargar el vídeo entero con música", cx.listener(|r, _, _, cx| r.descargar(Descarga::Video, cx))))
             .child(div().h(px(10.0)))
             .child(control("personalizar", i::TUNE_ROUNDED, "Personalizar", cx.listener(move |_, _, _, cx| cx.emit(super::reproductor::EventoReproductor::Personalizar(indice)))))
             .child(div().h(px(10.0)))
@@ -170,6 +175,16 @@ impl Reproductor {
             r.aviso = None;
             cx.notify();
         }));
+        // «Abrir carpeta» (`SnackBarAction`) cuando el aviso es de una descarga.
+        let abrir = self.carpeta_aviso.clone().map(|carpeta| {
+            div()
+                .id("abrir-carpeta-wrapped")
+                .cursor_pointer()
+                .child(texto("Abrir carpeta", 14.0).peso(600).color(color(0xFFD0_BCFF)))
+                .on_click(move |_, _, _| {
+                    let _ = std::process::Command::new("explorer.exe").arg(&carpeta).spawn();
+                })
+        });
         div()
             .absolute()
             .left_0()
@@ -177,7 +192,7 @@ impl Reproductor {
             .bottom(px(40.0))
             .flex()
             .justify_center()
-            .child(div().px(px(16.0)).py(px(12.0)).rounded(px(4.0)).bg(color(0xFF31_3033)).flex().items_center().gap(px(16.0)).child(texto(texto_aviso, 14.0)).child(cerrar.child(Icono::new(i::CLOSE_ROUNDED, blanco(0.7)).tam(18.0))))
+            .child(div().px(px(16.0)).py(px(12.0)).rounded(px(4.0)).bg(color(0xFF31_3033)).flex().items_center().gap(px(16.0)).child(texto(texto_aviso, 14.0)).children(abrir).child(cerrar.child(Icono::new(i::CLOSE_ROUNDED, blanco(0.7)).tam(18.0))))
     }
 }
 

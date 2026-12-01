@@ -94,7 +94,7 @@ pub struct WindowsWindowState {
 }
 
 pub(crate) struct WindowsWindowInner {
-    hwnd: HWND,
+    pub(crate) hwnd: HWND,
     pub(crate) dialog_owner: Rc<crate::dialog::DialogOwner>,
     drop_target_helper: IDropTargetHelper,
     pub(crate) state: WindowsWindowState,
@@ -1036,6 +1036,12 @@ impl PlatformWindow for WindowsWindow {
     }
 
     fn draw(&self, scene: &Scene) {
+        // Todo: fotograma pedido para exportar, a memoria en vez de a pantalla.
+        if crate::captura::pedida(self.0.hwnd) {
+            let imagen = self.state.renderer.borrow_mut().render_to_image(scene, self.state.background_appearance.get());
+            crate::captura::guardar(self.0.hwnd, imagen);
+            return;
+        }
         self.state
             .renderer
             .borrow_mut()

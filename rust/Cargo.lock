@@ -6573,6 +6573,7 @@ dependencies = [
  "chrono",
  "futures",
  "gpui-kit",
+ "gpui-pre-windows",
  "image",
  "qrcode",
  "rodio",

@@ -1,5 +1,6 @@
 #![cfg(target_os = "windows")]
 
+pub mod captura;
 mod clipboard;
 mod destination_list;
 mod dialog;

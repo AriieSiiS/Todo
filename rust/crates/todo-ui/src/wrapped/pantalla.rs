@@ -120,6 +120,7 @@ impl PantallaWrapped {
         let propios = self.ajustes.para(self.tipo, self.anio);
         let arranque = Arranque {
             tipo: self.tipo,
+            anio: self.anio,
             diapositivas,
             segundos: propios.segundos(),
             musica: propios.musica.clone(),

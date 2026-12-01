@@ -45,7 +45,7 @@ impl ElementoTexto {
 /// al pintar).
 fn fuente_de(t: &Texto) -> gpui_kit::Font {
     let base = t.familia == fuentes::SANS_BASE;
-    let mut fuente = fuentes::fuente(if base { fuentes::SANS } else { t.familia });
+    let mut fuente = fuentes::fuente(if base { fuentes::SANS } else { fuentes::familia_real(t.familia) });
     fuente.weight = if base { FontWeight::NORMAL } else { t.peso };
     if t.cursiva {
         fuente.style = gpui_kit::FontStyle::Italic;

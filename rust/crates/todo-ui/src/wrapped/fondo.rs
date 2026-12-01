@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::f32::consts::PI;
 use std::sync::{Arc, LazyLock, Mutex};
 
-use gpui_kit::{canvas, fill, point, prelude::*, px, size, Bounds, Canvas, Corners, Pixels, RenderImage, Rgba};
+use gpui_kit::{canvas, fill, point, prelude::*, px, size, Bounds, Canvas, ContentMask, Corners, Pixels, RenderImage, Rgba};
 use image::{Rgba as Pixel, RgbaImage};
 
 use super::lienzo::{color, ANCHO, ALTO};
@@ -34,7 +34,9 @@ fn clave_color(c: Rgba) -> u32 {
     (u32::from(byte(c.r)) << 16) | (u32::from(byte(c.g)) << 8) | u32::from(byte(c.b))
 }
 
-/// Degradado radial del color con `alfa` en el centro a transparente.
+/// Degradado radial del color con `alfa` en el centro a transparente. El
+/// borde de la imagen queda del todo transparente: al ampliarla, GPUI mezcla
+/// el último píxel con su vecino en el atlas y se veía una raya fina.
 fn mancha(c: Rgba, alfa: f32) -> Arc<RenderImage> {
     let clave = (clave_color(c), (alfa * 1000.0) as u32);
     if let Some(imagen) = MANCHAS.lock().ok().and_then(|m| m.get(&clave).cloned()) {
@@ -42,7 +44,7 @@ fn mancha(c: Rgba, alfa: f32) -> Arc<RenderImage> {
     }
     let medio = LADO_MANCHA as f32 / 2.0;
     let datos = RgbaImage::from_fn(LADO_MANCHA, LADO_MANCHA, |x, y| {
-        let d = ((x as f32 + 0.5 - medio).hypot(y as f32 + 0.5 - medio) / medio).min(1.0);
+        let d = ((x as f32 + 0.5 - medio).hypot(y as f32 + 0.5 - medio) / (medio - 2.0)).min(1.0);
         Pixel([byte(c.r), byte(c.g), byte(c.b), byte(alfa * (1.0 - d))])
     });
     let imagen = a_imagen(datos);
@@ -125,7 +127,12 @@ pub fn fondo(paleta: Paleta, t: f32, semilla: u32, radio: f32) -> Canvas<Pintado
             let esquinas = Corners::all(px(radio));
             window.paint_quad(fill(b, color(0xFF07_070C)).corner_radii(esquinas));
             for (sitio, imagen) in p.manchas {
-                let _ = window.paint_image(b, sitio, Corners::default(), imagen, 0, false);
+                // Se recorta un píxel de la imagen por cada lado para no pintar su borde.
+                let margen = sitio.size.width / LADO_MANCHA as f32;
+                let mascara = ContentMask { bounds: sitio.dilate(-margen) };
+                window.with_content_mask(Some(mascara), |window| {
+                    let _ = window.paint_image(b, sitio, Corners::default(), imagen, 0, false);
+                });
             }
             let _ = window.paint_image(b, b, esquinas, p.velo, 0, false);
         },

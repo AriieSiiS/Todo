@@ -174,6 +174,14 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
       con hoja de calendario, «Próxima» y «Por confirmar»; menú (añadir a
       Biblioteca, Goodreads, editar, quitar) y editor de sesión con
       sugerencias de libros y clubes.
+- [x] Wrapped (Libros, Pantalla, Juegos y General): las mismas
+      diapositivas, reproductor con música y transiciones, «Personalizar»
+      (portada, libro del año, colores, música, diapositivas y qué cuenta) y
+      el aviso de Wrapped listo. «Descargar» guarda las imágenes y el vídeo
+      a 1080×1920 y 30 fps (vídeo con ffmpeg) dibujando en una ventana
+      oculta, con progreso y cancelar. Para probar sin abrir la app:
+      `todo-rust --exportar-wrapped libros 2026 <carpeta> [video]`.
+      Comparado con el vídeo exportado desde Flutter: misma disposición.
 
 ## Pendiente
 

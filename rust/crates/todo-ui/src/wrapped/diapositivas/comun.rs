@@ -5,7 +5,7 @@ use gpui_kit::{div, prelude::*, AnyElement, Div, Window};
 use todo_aplicacion::wrapped::obras::Obra;
 use todo_aplicacion::wrapped::Resumen;
 
-use super::piezas::{ANCHO_UTIL, cifra, encoger, entero, etiqueta, marco, marca_agua, portada_obra, titular, Marca, MOV_CORTO};
+use super::piezas::{alto_de, ALTO_UTIL, ANCHO_UTIL, cifra, encoger, entero, etiqueta, marco, marca_agua, portada_obra, titular, Marca, MOV_CORTO};
 use super::{comun2, comun3, comun4, Lista, Pinta};
 use todo_aplicacion::wrapped::cifras::perfil;
 use crate::wrapped::lienzo::{blanco, Curva, Lienzo, Mov, BLANCO};
@@ -127,7 +127,8 @@ pub fn muro(l: &Lienzo, obras: &[Obra<'_>], desde: f32, (ancho_caja, alto_caja):
     let mostrados = &obras[..obras.len().min(caben)];
     let mov = Mov { duracion: 0.14, dy: 40.0, dx: 0.0 };
     let n = mostrados.len() as f32;
-    div().flex().flex_wrap().gap(l.px(HUECO)).w(l.px(ancho_caja)).children(
+    // El medio píxel evita que el redondeo mande la última portada de cada fila a la siguiente.
+    div().flex().flex_wrap().gap(l.px(HUECO)).w(l.px(ancho_caja + 0.5)).children(
         mostrados.iter().enumerate().map(|(i, o)| l.aparece_con((desde + i as f32 * (0.3 / n)).min(0.7), mov, portada_obra(l, o, ancho, 4.0))),
     )
 }
@@ -145,7 +146,10 @@ fn resumen(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
         .child(div().pb(l.px(8.0)).child(l.aparece(0.05, encoger(l.serif(r.rotulos().en_resumen, 22.0), 200.0 * l.k, 22.0 * l.k, window))));
     let filas = datos.len().div_ceil(3) as f32;
     let alto_dato = (ANCHO_UTIL - 16.0) / 3.0 / 1.45;
-    let alto_muro = 640.0 - 66.0 - 24.0 - 60.0 - 12.0 - 14.0 - filas * (alto_dato + 8.0) - 12.0 - 24.0;
+    let texto_final = l.serif(mensaje, 16.0);
+    let alto_rejilla = filas * alto_dato + (filas - 1.0).max(0.0) * 8.0;
+    let alto_cabeza = alto_de(l, &l.titular(c.anio.to_string(), 62.0), None, window);
+    let alto_muro = ALTO_UTIL - alto_cabeza - 12.0 - 14.0 - alto_rejilla - 12.0 - alto_de(l, &texto_final, None, window);
     let rejilla = div().flex().flex_wrap().gap(l.px(8.0)).children(datos.iter().enumerate().map(|(i, (valor, texto))| {
         let caja = div()
             .w(l.px((ANCHO_UTIL - 16.0) / 3.0))
@@ -168,7 +172,7 @@ fn resumen(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
         l.alto(14.0).into_any_element(),
         rejilla.into_any_element(),
         l.alto(12.0).into_any_element(),
-        l.aparece(0.62, l.serif(mensaje, 16.0)).into_any_element(),
+        l.aparece(0.62, texto_final).into_any_element(),
     ];
     marco(l, Marca::de(r), hijos, true).into_any_element()
 }
