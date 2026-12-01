@@ -57,7 +57,7 @@ impl Render for Raiz {
             .font_family(todo_ui_kit::fuentes::SANS)
             .child(self.barra.clone())
             .child(
-                div().flex_1().h_full().pt(px(20.0)).pr(px(20.0)).pb(px(36.0)).pl(px(20.0)).child(
+                div().flex_1().min_w_0().h_full().pt(px(20.0)).pr(px(20.0)).pb(px(36.0)).pl(px(20.0)).child(
                     div()
                         .size_full()
                         .bg(tema.superficie_pagina)

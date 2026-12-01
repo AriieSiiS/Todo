@@ -240,14 +240,20 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
       de Wrapped (`--exportar-wrapped`) y los editores de Plantas, Hogar
       y Compras se ven igual que antes, píxel a píxel.
 
+- [x] Documentación final: «Todo en Rust: guía de pantallas» (Claude Docs)
+      con qué hace cada pantalla, sus capturas (Rust en ventana oculta a
+      1920×1040 lógicos sobre una copia de los datos,
+      `target/capturas_doc4.ps1`) y la columna de importancia para Ale.
+- [x] Comprobado: Categorías con ventana estrecha pone el detalle debajo
+      en dos columnas, como Flutter; el título del editor de Notas sale ya
+      con el borde de foco. El espaciado de párrafos del editor de Notas se
+      queda como está en Rust (decisión de Ale).
+- [x] La página ya no se sale de la ventana cuando es más estrecha que la
+      pantalla (Notas la ensanchaba): el hueco de la página en la raíz
+      lleva `min_w_0`.
+
 ## Pendiente
 
-- Documentación final de cada pantalla, para que Ale las ordene por
-  importancia (vídeo de presentación y referencia).
 - Cambio final a los datos reales: probar entonces los avisos programados,
   pulsar un aviso y «Crear copia ahora» de verdad.
-- Categorías: comprobar la disposición estrecha (ventana < 1260 px); el
-  script de capturas no consigue estrechar la ventana.
-- Notas, editor: el título no sale con el borde de foco. (El espaciado
-  de párrafos se queda como está en Rust, decisión de Ale.)
 - Notas: separación de los títulos de bloque.
