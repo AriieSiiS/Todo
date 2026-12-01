@@ -20,6 +20,10 @@ use crate::wrapped::piezas::{insignia, portada_con, ruta, Estilo, Paleta};
 
 const ORO: u32 = 0xFFFF_D166;
 
+/// Diapositivas comunes del final, en orden.
+const FINALES: [&str; 13] =
+    ["meses", "creador", "sagas", "generos", "epocas", "curiosidades", "notas", "propositos", "destacado", "comparativa", "perfil", "lo-que-viene", "resumen"];
+
 /// Orden de las diapositivas de videojuegos.
 pub(super) fn lista(d: &mut Lista<'_>, r: &Resumen<'_>) {
     let Resumen::Juegos(j) = r else { return };
@@ -54,21 +58,7 @@ pub(super) fn lista(d: &mut Lista<'_>, r: &Resumen<'_>) {
         let p = d.paleta(j.por_horas.first().map(|e| e.juego));
         d.anadir("horas", p, d.con(horas), 1.1);
     }
-    for id in [
-        "meses",
-        "creador",
-        "sagas",
-        "generos",
-        "epocas",
-        "curiosidades",
-        "notas",
-        "propositos",
-        "destacado",
-        "comparativa",
-        "perfil",
-        "lo-que-viene",
-        "resumen",
-    ] {
+    for id in FINALES {
         d.comunes(id);
     }
 }
@@ -252,32 +242,7 @@ fn cien(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
     let filas = n.div_ceil(columnas) as f32;
     let ancho = 150.0_f32.min((ANCHO_UTIL - (columnas - 1) as f32 * 14.0) / columnas as f32).min(((caja - 14.0 * (filas - 1.0)) / filas - 44.0) / 1.5 + 6.0);
     let mov = Mov { duracion: 0.16, dy: 20.0, dx: 0.0 };
-    let tarjetas = juegos.iter().enumerate().map(|(k, e)| {
-        let brillo = BoxShadow {
-            color: Rgba { a: 0.4 + 0.2 * deriva(l.t, k as f32), ..color(ORO) }.into(),
-            offset: point(px(0.0), px(0.0)),
-            blur_radius: l.px(24.0),
-            spread_radius: px(0.0),
-            inset: false,
-        };
-        let marco_oro = div()
-            .p(l.px(3.0))
-            .rounded(l.px(8.0))
-            .bg(linear_gradient(90.0, linear_color_stop(color(0xFFFF_E08A), 0.0), linear_color_stop(color(0xFFB8_860B), 1.0)))
-            .shadow(vec![brillo])
-            .child(portada_obra(l, e.juego, ancho - 6.0, 5.0));
-        let fecha = e.completado_en.map(|c| fecha_larga(c.date_naive(), false)).unwrap_or_default();
-        let ficha = div()
-            .w(l.px(ancho))
-            .flex()
-            .flex_col()
-            .items_center()
-            .child(marco_oro)
-            .child(l.alto(8.0))
-            .child(l.texto(e.juego.titulo.clone(), 12.0).peso(800).centrado().max_lineas(2))
-            .child(l.texto(format!("{} logros · {fecha}", e.total), 10.5).color(blanco(0.6)).centrado());
-        l.aparece_con(0.2 + k as f32 * 0.07, mov, ficha)
-    });
+    let tarjetas = juegos.iter().enumerate().map(|(k, e)| l.aparece_con(0.2 + k as f32 * 0.07, mov, ficha_cien(l, e, k, ancho)));
     let hijos = vec![
         etiqueta(l, 0.0, "Al 100 %").into_any_element(),
         l.alto(6.0).into_any_element(),
@@ -288,6 +253,33 @@ fn cien(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
         div().flex_1().min_h_0().flex().flex_wrap().justify_center().gap(l.px(14.0)).children(tarjetas).into_any_element(),
     ];
     marco(l, Marca::de(r), hijos, true).into_any_element()
+}
+
+/// Un juego al 100 %: portada en marco dorado que brilla, título y fecha.
+fn ficha_cien(l: &Lienzo, e: &JuegoConLogros<'_>, k: usize, ancho: f32) -> Div {
+    let brillo = BoxShadow {
+        color: Rgba { a: 0.4 + 0.2 * deriva(l.t, k as f32), ..color(ORO) }.into(),
+        offset: point(px(0.0), px(0.0)),
+        blur_radius: l.px(24.0),
+        spread_radius: px(0.0),
+        inset: false,
+    };
+    let marco_oro = div()
+        .p(l.px(3.0))
+        .rounded(l.px(8.0))
+        .bg(linear_gradient(90.0, linear_color_stop(color(0xFFFF_E08A), 0.0), linear_color_stop(color(0xFFB8_860B), 1.0)))
+        .shadow(vec![brillo])
+        .child(portada_obra(l, e.juego, ancho - 6.0, 5.0));
+    let fecha = e.completado_en.map(|c| fecha_larga(c.date_naive(), false)).unwrap_or_default();
+    div()
+        .w(l.px(ancho))
+        .flex()
+        .flex_col()
+        .items_center()
+        .child(marco_oro)
+        .child(l.alto(8.0))
+        .child(l.texto(e.juego.titulo.clone(), 12.0).peso(800).centrado().max_lineas(2))
+        .child(l.texto(format!("{} logros · {fecha}", e.total), 10.5).color(blanco(0.6)).centrado())
 }
 
 /// Horas en Steam de los juegos tocados este año.

@@ -159,29 +159,7 @@ impl EditorSesion {
             return None;
         }
         let consulta = normalizar(campo.read(cx).texto().trim());
-        let espacio = &self.datos.read(cx).espacio;
-        let filas: Vec<AnyElement> = match lista {
-            Lista::Libro => libros(&espacio.estado.biblioteca, &consulta)
-                .into_iter()
-                .map(|l| {
-                    let elegido = l.clone();
-                    fila(format!("sugerencia-libro-{}", l.id), l.titulo.clone(), tema)
-                        .on_click(cx.listener(move |e, _, _, cx| e.elegir_libro(elegido.clone(), cx)))
-                        .into_any_element()
-                })
-                .collect(),
-            Lista::Club => espacio
-                .nombres_de_club()
-                .into_iter()
-                .filter(|c| normalizar(c).contains(&consulta))
-                .map(|c| {
-                    let elegido = c.clone();
-                    fila(format!("sugerencia-club-{c}"), c, tema)
-                        .on_click(cx.listener(move |e, _, _, cx| e.elegir_club(elegido.clone(), cx)))
-                        .into_any_element()
-                })
-                .collect(),
-        };
+        let filas = self.filas_sugeridas(lista, &consulta, tema, cx);
         if filas.is_empty() {
             return None;
         }
@@ -198,6 +176,33 @@ impl EditorSesion {
             .children(filas);
         let sitio = point(limites.origin.x, limites.origin.y + limites.size.height);
         Some(deferred(anchored().position(sitio).child(caja)).with_priority(PRIORIDAD_EDITOR + 1).into_any_element())
+    }
+
+    /// Libros de Biblioteca o nombres de club que encajan con la consulta.
+    fn filas_sugeridas(&self, lista: Lista, consulta: &str, tema: &Tema, cx: &Context<Self>) -> Vec<AnyElement> {
+        let espacio = &self.datos.read(cx).espacio;
+        match lista {
+            Lista::Libro => libros(&espacio.estado.biblioteca, consulta)
+                .into_iter()
+                .map(|l| {
+                    let elegido = l.clone();
+                    fila(format!("sugerencia-libro-{}", l.id), l.titulo.clone(), tema)
+                        .on_click(cx.listener(move |e, _, _, cx| e.elegir_libro(elegido.clone(), cx)))
+                        .into_any_element()
+                })
+                .collect(),
+            Lista::Club => espacio
+                .nombres_de_club()
+                .into_iter()
+                .filter(|c| normalizar(c).contains(consulta))
+                .map(|c| {
+                    let elegido = c.clone();
+                    fila(format!("sugerencia-club-{c}"), c, tema)
+                        .on_click(cx.listener(move |e, _, _, cx| e.elegir_club(elegido.clone(), cx)))
+                        .into_any_element()
+                })
+                .collect(),
+        }
     }
 }
 

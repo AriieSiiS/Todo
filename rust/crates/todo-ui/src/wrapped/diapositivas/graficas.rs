@@ -30,13 +30,7 @@ pub fn calendario(l: &Lienzo, dias: Vec<(NaiveDate, f64)>, anio: i32, racha: Opt
                     let (x, y) = (f32::from(b.origin.x) + (pos % 7) as f32 * celda * k, f32::from(b.origin.y) + (pos / 7) as f32 * celda * k);
                     let s = dias.get(&dia).copied().unwrap_or(0.0);
                     let en_racha = racha.is_some_and(|(i, f)| dia >= i && dia <= f);
-                    let c = if s == 0.0 {
-                        blanco(0.08 * aparicion)
-                    } else if en_racha {
-                        Rgba { a: aparicion, ..mezcla(color(0xFFFF_E08A), BLANCO, 0.2) }
-                    } else {
-                        blanco((0.35 + 0.65 * (s / maximo).sqrt() as f32) * aparicion)
-                    };
+                    let c = color_dia(s / maximo, en_racha, aparicion);
                     let lado = (celda - 1.6) * k;
                     window
                         .paint_quad(fill(Bounds::new(point(px(x + 0.8 * k), px(y + 0.8 * k)), size(px(lado), px(lado))), c).corner_radii(px(celda * 0.28 * k)));
@@ -53,6 +47,18 @@ pub fn calendario(l: &Lienzo, dias: Vec<(NaiveDate, f64)>, anio: i32, racha: Opt
             .child(div().absolute().top(l.px(16.0)).left_0().right_0().bottom_0().child(cuadros.size_full()))
     });
     div().w(l.px(ancho)).h(l.px(alto)).flex().flex_wrap().children(meses)
+}
+
+/// Color de un día: apagado si no hay nada, dorado en la racha y, si no,
+/// más blanco cuanto más cerca del máximo (`parte`).
+fn color_dia(parte: f64, en_racha: bool, aparicion: f32) -> Rgba {
+    if parte == 0.0 {
+        blanco(0.08 * aparicion)
+    } else if en_racha {
+        Rgba { a: aparicion, ..mezcla(color(0xFFFF_E08A), BLANCO, 0.2) }
+    } else {
+        blanco((0.35 + 0.65 * parte.sqrt() as f32) * aparicion)
+    }
 }
 
 fn mezcla(a: Rgba, b: Rgba, t: f32) -> Rgba {

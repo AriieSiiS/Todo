@@ -285,8 +285,6 @@ impl EditorObjeto {
         campo.read(cx).texto().to_owned()
     }
 
-    /// `_save`: valida, guarda la ficha y después la imagen y los PDF (en
-    /// segundo plano). Si algo de eso falla, la ficha ya está guardada.
     /// Lo escrito en el formulario, listo para guardar.
     fn datos_objeto(&self, categoria: String, precio: Option<f64>, cx: &Context<Self>) -> DatosObjeto {
         DatosObjeto {
@@ -335,6 +333,8 @@ impl EditorObjeto {
         .detach();
     }
 
+    /// `_save`: valida, guarda la ficha y después la imagen y los PDF (en
+    /// segundo plano). Si algo de eso falla, la ficha ya está guardada.
     fn guardar(&mut self, cx: &mut Context<Self>) {
         let texto_precio = Self::texto(&self.campos.precio, cx).trim().to_owned();
         let categoria = if self.editando() { self.categoria_elegida.clone() } else { Self::texto(&self.campos.categoria, cx) };

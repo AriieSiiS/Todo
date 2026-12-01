@@ -95,6 +95,9 @@ fn campo(
     entidad
 }
 
+/// Etiqueta y pista del campo de investigación.
+const INVESTIGACION: (&str, Option<&str>) = ("Investigación y comparativas", Some("Conclusiones y enlaces que quieras conservar"));
+
 impl EditorCompra {
     pub fn new(datos: Entity<Datos>, id: Option<String>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let espacio = &datos.read(cx).espacio;
@@ -114,13 +117,7 @@ impl EditorCompra {
             referencia: campo(&texto(|a| texto_precio(a.precio_referencia)), ("Precio de referencia", None), 1, window, cx),
             objetivo: campo(&texto(|a| texto_precio(a.precio_objetivo)), ("Precio objetivo", None), 1, window, cx),
             notas: campo(&texto(|a| a.notas.clone()), ("Notas", Some("Para qué lo quieres, variante, dudas…")), 3, window, cx),
-            investigacion: campo(
-                &texto(|a| a.investigacion.clone()),
-                ("Investigación y comparativas", Some("Conclusiones y enlaces que quieras conservar")),
-                3,
-                window,
-                cx,
-            ),
+            investigacion: campo(&texto(|a| a.investigacion.clone()), INVESTIGACION, 3, window, cx),
             nombre,
             ofertas: Vec::new(),
             estado: a.as_ref().map_or(EstadoCompra::Guardado, |a| a.estado),

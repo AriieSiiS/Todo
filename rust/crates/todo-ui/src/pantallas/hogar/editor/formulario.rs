@@ -43,10 +43,7 @@ pub(super) fn formulario(e: &EditorObjeto, tema: &Tema, window: &Window, cx: &Co
         .child(hueco(24.0))
         .child(Texto::titulo_medio("Compra y garantía", tema.texto_fuerte))
         .child(hueco(14.0))
-        .child(pareja(
-            campo(&e.campos.tienda),
-            con_texto(precio(&e.campos.precio, tema, window, cx), e.errores.precio.then_some("Escribe un importe válido"), tema),
-        ))
+        .child(pareja(campo(&e.campos.tienda), precio_con_error(e, tema, window, cx)))
         .child(hueco(12.0))
         .child(pareja(fecha(e, Fecha::Compra, tema, cx), fecha(e, Fecha::Garantia, tema, cx)))
         .child(hueco(24.0))
@@ -61,6 +58,11 @@ pub(super) fn formulario(e: &EditorObjeto, tema: &Tema, window: &Window, cx: &Co
         .child(con_ayuda(campo(&e.campos.etiquetas), "Separa varias etiquetas con comas", tema))
         .child(hueco(12.0))
         .child(campo(&e.campos.notas))
+}
+
+/// Precio con su error si no es un importe.
+fn precio_con_error(e: &EditorObjeto, tema: &Tema, window: &Window, cx: &Context<EditorObjeto>) -> Div {
+    con_texto(precio(&e.campos.precio, tema, window, cx), e.errores.precio.then_some("Escribe un importe válido"), tema)
 }
 
 /// Categoría: lista al editar; al crear, campo de texto obligatorio.

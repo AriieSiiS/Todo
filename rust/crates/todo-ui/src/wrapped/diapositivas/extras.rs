@@ -251,33 +251,38 @@ pub fn comparativa(r: &Resumen<'_>, a: &Resumen<'_>, l: &Lienzo, _: &mut Window)
     let (antes, ahora) = (ca.generos.first().map(|g| g.0.clone()), c.generos.first().map(|g| g.0.clone()));
     if let (Some(antes), Some(ahora)) = (antes, ahora) {
         if normalizar(&antes) != normalizar(&ahora) {
-            let fuerte = |s: String| l.texto(s, 13.0).peso(800);
-            let suave = |s: &str| l.texto(s.to_owned(), 13.0).color(blanco(0.7));
-            let frase = div()
-                .flex_1()
-                .min_w_0()
-                .flex()
-                .flex_wrap()
-                .child(suave("Cambiaste\u{a0}"))
-                .child(fuerte(antes))
-                .child(suave("\u{a0}por\u{a0}"))
-                .child(fuerte(ahora))
-                .child(suave("\u{a0}como género favorito."));
-            let caja = div()
-                .p(l.px(14.0))
-                .rounded(l.px(18.0))
-                .bg(blanco(0.1))
-                .border_1()
-                .border_color(blanco(0.24))
-                .flex()
-                .items_center()
-                .child(Icono::new(i::SWAP_HORIZ_ROUNDED, BLANCO).tam(24.0 * l.k))
-                .child(l.ancho(12.0))
-                .child(frase);
+            let caja = cambio_genero(l, antes, ahora);
             hijos.push(l.aparece(0.6, caja).into_any_element());
         }
     }
     marco(l, Marca::de(r), hijos, true).into_any_element()
+}
+
+/// «Cambiaste X por Y como género favorito».
+fn cambio_genero(l: &Lienzo, antes: String, ahora: String) -> Div {
+    let fuerte = |s: String| l.texto(s, 13.0).peso(800);
+    let suave = |s: &str| l.texto(s.to_owned(), 13.0).color(blanco(0.7));
+    let frase = div()
+        .flex_1()
+        .min_w_0()
+        .flex()
+        .flex_wrap()
+        .child(suave("Cambiaste\u{a0}"))
+        .child(fuerte(antes))
+        .child(suave("\u{a0}por\u{a0}"))
+        .child(fuerte(ahora))
+        .child(suave("\u{a0}como género favorito."));
+    div()
+        .p(l.px(14.0))
+        .rounded(l.px(18.0))
+        .bg(blanco(0.1))
+        .border_1()
+        .border_color(blanco(0.24))
+        .flex()
+        .items_center()
+        .child(Icono::new(i::SWAP_HORIZ_ROUNDED, BLANCO).tam(24.0 * l.k))
+        .child(l.ancho(12.0))
+        .child(frase)
 }
 
 fn fila_comparativa(l: &Lienzo, f: &Fila, desde: f32) -> Div {

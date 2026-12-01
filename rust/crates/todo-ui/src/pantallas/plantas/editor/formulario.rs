@@ -37,8 +37,7 @@ fn encabezado(texto: &'static str, tema: &Tema) -> Div {
 }
 
 pub(super) fn formulario(e: &EditorPlanta, tema: &Tema, window: &Window, cx: &Context<EditorPlanta>) -> impl IntoElement {
-    // `_input`: el campo con 12 debajo.
-    let entrada = |c: C| div().pb(px(12.0)).child(marco::con_etiqueta(tema, e.campo(c), None, window, cx));
+    let entrada = |c: C| entrada(e, c, tema, window, cx);
     let nombre = div().pb(px(12.0)).child(con_error(
         marco::con_etiqueta(tema, e.campo(C::Nombre), None, window, cx),
         e.sin_nombre.then_some("Este campo es obligatorio"),
@@ -59,15 +58,7 @@ pub(super) fn formulario(e: &EditorPlanta, tema: &Tema, window: &Window, cx: &Co
         .child(pareja(entrada(C::Cultivar), entrada(C::Ubicacion)))
         .child(div().pb(px(12.0)).child(fecha(e, tema, cx)))
         .child(entrada(C::Descripcion))
-        .child(encabezado("Cuidados", tema))
-        .child(entrada(C::Luz))
-        .child(entrada(C::Riego))
-        .child(pareja(entrada(C::Humedad), entrada(C::Temperatura)))
-        .child(entrada(C::Sustrato))
-        .child(entrada(C::Abonado))
-        .child(pareja(entrada(C::Poda), entrada(C::Propagacion)))
-        .child(entrada(C::Trasplante))
-        .child(entrada(C::Problemas))
+        .child(cuidados(e, tema, window, cx))
         .child(encabezado("Seguridad para gatos", tema))
         .child(seguridad(e, tema, cx))
         .child(hueco(12.0))
@@ -82,6 +73,29 @@ pub(super) fn formulario(e: &EditorPlanta, tema: &Tema, window: &Window, cx: &Co
         .child(encabezado("Organización", tema))
         .child(entrada(C::Etiquetas))
         .child(entrada(C::Notas))
+}
+
+/// `_input`: el campo con 12 debajo.
+fn entrada(e: &EditorPlanta, c: C, tema: &Tema, window: &Window, cx: &Context<EditorPlanta>) -> Div {
+    div().pb(px(12.0)).child(marco::con_etiqueta(tema, e.campo(c), None, window, cx))
+}
+
+/// «Cuidados»: luz, riego, humedad, temperatura, sustrato, abonado, poda,
+/// propagación, trasplante y problemas.
+fn cuidados(e: &EditorPlanta, tema: &Tema, window: &Window, cx: &Context<EditorPlanta>) -> Div {
+    let entrada = |c: C| entrada(e, c, tema, window, cx);
+    div()
+        .flex()
+        .flex_col()
+        .child(encabezado("Cuidados", tema))
+        .child(entrada(C::Luz))
+        .child(entrada(C::Riego))
+        .child(pareja(entrada(C::Humedad), entrada(C::Temperatura)))
+        .child(entrada(C::Sustrato))
+        .child(entrada(C::Abonado))
+        .child(pareja(entrada(C::Poda), entrada(C::Propagacion)))
+        .child(entrada(C::Trasplante))
+        .child(entrada(C::Problemas))
 }
 
 /// Un botón dentro de la lista ocupa todo el ancho.

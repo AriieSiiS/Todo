@@ -134,7 +134,31 @@ fn fila_reparto(l: &Lienzo, (tipo, nombre, obras): (TipoBiblioteca, &str, &[Obra
 fn horas(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
     let Some(g) = de(r) else { return vacio() };
     let minutos = g.minutos_historias();
-    let mut datos: Vec<(char, gpui_kit::Rgba, String, String)> = Vec::new();
+    let datos = datos_horas(g);
+    let mut hijos = vec![
+        etiqueta(l, 0.0, "Horas de historias").into_any_element(),
+        cifra_con(l, ((minutos as f64 / 60.0).round(), 132.0, 200.0), ("horas", 36.0, 16.0), 0.2, window).into_any_element(),
+        l.aparece(
+            0.24,
+            l.texto(format!("leyendo y viendo historias, {} días seguidos sin parar. Y aún queda el mando.", decimal(minutos as f64 / 1440.0, 1)), 14.0)
+                .color(blanco(0.7)),
+        )
+        .into_any_element(),
+        div().flex_1().into_any_element(),
+    ];
+    for (n, (ic, c, valor, texto)) in datos.into_iter().enumerate() {
+        let caja = caja_horas(l, (ic, c, valor, texto), window);
+        hijos.push(l.aparece(0.32 + n as f32 * 0.08, caja).into_any_element());
+    }
+    marco(l, Marca::de(r), hijos, true).into_any_element()
+}
+
+/// Icono, color, cifra y texto de una línea de «Horas de historias».
+type Dato = (char, gpui_kit::Rgba, String, String);
+
+/// Una línea por tipo con datos: icono, color, cifra y texto.
+fn datos_horas(g: &ResumenGeneral<'_>) -> Vec<Dato> {
+    let mut datos: Vec<Dato> = Vec::new();
     if g.libros.hay_kindle() {
         datos.push((
             i::AUTO_STORIES_ROUNDED,
@@ -160,41 +184,31 @@ fn horas(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
             format!("desbloqueados en {} juegos", g.juegos.por_logros.len()),
         ));
     }
-    let mut hijos = vec![
-        etiqueta(l, 0.0, "Horas de historias").into_any_element(),
-        cifra_con(l, ((minutos as f64 / 60.0).round(), 132.0, 200.0), ("horas", 36.0, 16.0), 0.2, window).into_any_element(),
-        l.aparece(
-            0.24,
-            l.texto(format!("leyendo y viendo historias, {} días seguidos sin parar. Y aún queda el mando.", decimal(minutos as f64 / 1440.0, 1)), 14.0)
-                .color(blanco(0.7)),
+    datos
+}
+
+/// Tarjeta de una línea de «Horas de historias».
+fn caja_horas(l: &Lienzo, (ic, c, valor, texto): Dato, window: &mut Window) -> Div {
+    div()
+        .mb(l.px(10.0))
+        .p(l.px(14.0))
+        .rounded(l.px(18.0))
+        .bg(blanco(0.1))
+        .border_1()
+        .border_color(blanco(0.14))
+        .flex()
+        .items_center()
+        .child(Icono::new(ic, c).tam(28.0 * l.k))
+        .child(l.ancho(14.0))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .flex()
+                .flex_col()
+                .child(encoger(l.titular(valor, 26.0), 220.0 * l.k, 26.0 * l.k, window))
+                .child(l.texto(texto, 12.0).color(blanco(0.7))),
         )
-        .into_any_element(),
-        div().flex_1().into_any_element(),
-    ];
-    for (n, (ic, c, valor, texto)) in datos.into_iter().enumerate() {
-        let caja = div()
-            .mb(l.px(10.0))
-            .p(l.px(14.0))
-            .rounded(l.px(18.0))
-            .bg(blanco(0.1))
-            .border_1()
-            .border_color(blanco(0.14))
-            .flex()
-            .items_center()
-            .child(Icono::new(ic, c).tam(28.0 * l.k))
-            .child(l.ancho(14.0))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .flex()
-                    .flex_col()
-                    .child(encoger(l.titular(valor, 26.0), 220.0 * l.k, 26.0 * l.k, window))
-                    .child(l.texto(texto, 12.0).color(blanco(0.7))),
-            );
-        hijos.push(l.aparece(0.32 + n as f32 * 0.08, caja).into_any_element());
-    }
-    marco(l, Marca::de(r), hijos, true).into_any_element()
 }
 
 /// Lo mejor de cada tipo.

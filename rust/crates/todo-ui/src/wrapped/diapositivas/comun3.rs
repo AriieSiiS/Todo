@@ -2,7 +2,7 @@
 //! notas y propósitos.
 
 use gpui_kit::{canvas, div, fill, point, prelude::*, px, size, AnyElement, Bounds, Div, Window};
-use todo_aplicacion::wrapped::obras::Obra;
+use todo_aplicacion::wrapped::obras::{Obra, Proposito};
 use todo_aplicacion::wrapped::textos::decimal;
 use todo_aplicacion::wrapped::Resumen;
 use todo_ui_kit::icono::Icono;
@@ -261,41 +261,15 @@ pub(super) fn propositos(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> An
     let texto = l.serif(texto, 18.0).color(blanco(0.7));
     let caja = ALTO_UTIL - ALTO_ETIQUETA - 120.0 * 0.9 - alto_de(l, &texto, None, window) - 18.0;
     let n = lista.len().max(1);
-    let columnas = if n <= 4 {
-        n
-    } else if n <= 9 {
-        3
-    } else {
-        4
+    let columnas = match n {
+        0..=4 => n,
+        5..=9 => 3,
+        _ => 4,
     };
     let filas = n.div_ceil(columnas) as f32;
     let ancho = (ANCHO_UTIL - (columnas - 1) as f32 * 8.0) / columnas as f32;
     let alto = (ancho * 1.5).min((caja - 8.0 * (filas - 1.0)) / filas);
-    let tapas = lista.iter().enumerate().map(|(n, p)| {
-        let estilo = Estilo { sombra: p.cumplido, gris: !p.cumplido };
-        let mut tapa = div().relative().opacity(if p.cumplido { 1.0 } else { 0.38 }).child(portada_con(
-            l,
-            p.portada.as_deref(),
-            &p.titulo,
-            (alto / 1.5, alto),
-            (4.0, estilo),
-        ));
-        if p.cumplido {
-            let marca = div()
-                .absolute()
-                .right(l.px(4.0))
-                .top(l.px(4.0))
-                .size(l.px(20.0))
-                .rounded_full()
-                .bg(BLANCO)
-                .flex()
-                .items_center()
-                .justify_center()
-                .child(Icono::new(i::CHECK_ROUNDED, color(0xFF00_0000)).tam(14.0 * l.k));
-            tapa = tapa.child(marca);
-        }
-        l.aparece_con(0.26 + n as f32 * 0.03, super::piezas::MOV_CORTO, tapa)
-    });
+    let tapas = lista.iter().enumerate().map(|(n, p)| l.aparece_con(0.26 + n as f32 * 0.03, super::piezas::MOV_CORTO, tapa_proposito(l, p, alto)));
     let hijos = vec![
         etiqueta(l, 0.0, "Tus propósitos lectores").into_any_element(),
         fila.into_any_element(),
@@ -304,4 +278,26 @@ pub(super) fn propositos(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> An
         div().flex_1().min_h_0().flex().flex_wrap().gap(l.px(8.0)).children(tapas).into_any_element(),
     ];
     marco(l, Marca::de(r), hijos, true).into_any_element()
+}
+
+/// Portada de un propósito: en gris si no se cumplió y con una marca si sí.
+fn tapa_proposito(l: &Lienzo, p: &Proposito, alto: f32) -> Div {
+    let estilo = Estilo { sombra: p.cumplido, gris: !p.cumplido };
+    let mut tapa =
+        div().relative().opacity(if p.cumplido { 1.0 } else { 0.38 }).child(portada_con(l, p.portada.as_deref(), &p.titulo, (alto / 1.5, alto), (4.0, estilo)));
+    if p.cumplido {
+        let marca = div()
+            .absolute()
+            .right(l.px(4.0))
+            .top(l.px(4.0))
+            .size(l.px(20.0))
+            .rounded_full()
+            .bg(BLANCO)
+            .flex()
+            .items_center()
+            .justify_center()
+            .child(Icono::new(i::CHECK_ROUNDED, color(0xFF00_0000)).tam(14.0 * l.k));
+        tapa = tapa.child(marca);
+    }
+    tapa
 }

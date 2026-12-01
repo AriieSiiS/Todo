@@ -128,22 +128,7 @@ fn kindle(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
     let Some(lr) = libros(r) else { return vacio() };
     let horas = lr.segundos / 3600;
     let minutos = (lr.segundos % 3600) / 60;
-    let dias_lectura = lr.dias_con_lectura();
-    let media = (lr.segundos as f64 / dias_lectura.max(1) as f64 / 60.0).round() as i64;
-    let mut datos: Vec<(String, String, char)> = vec![
-        (dias_lectura.to_string(), "días con lectura".into(), i::CALENDAR_MONTH_ROUNDED),
-        (format!("{media} min"), "de media esos días".into(), i::TIMELAPSE_ROUNDED),
-    ];
-    if lr.paginas_kindle > 0 {
-        datos.push((miles(lr.paginas_kindle), "páginas en el Kindle".into(), i::MENU_BOOK_ROUNDED));
-    }
-    if let Some(ph) = lr.paginas_por_hora() {
-        datos.push((ph.to_string(), "páginas por hora".into(), i::SPEED_ROUNDED));
-    }
-    if lr.paginas_kindle == 0 {
-        let n = lr.por_tiempo.len();
-        datos.push((n.to_string(), if n == 1 { "libro con historial" } else { "libros con historial" }.into(), i::AUTO_STORIES_ROUNDED));
-    }
+    let datos = datos_kindle(lr);
     let resto = format!(
         "{}Son {} días enteros sin soltar el libro.",
         if minutos > 0 { format!("y {minutos} minutos. ") } else { String::new() },
@@ -169,6 +154,27 @@ fn kindle(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
         .map(|(n, (v, t, ic))| l.aparece_con(0.34 + n as f32 * 0.06, MOV_CORTO, ficha(l, (v, t, *ic), (lado, lado / 1.25), window)));
     hijos.push(div().flex().flex_wrap().gap(l.px(10.0)).children(fichas.collect::<Vec<_>>()).into_any_element());
     marco(l, Marca::de(r), hijos, true).into_any_element()
+}
+
+/// Fichas del Kindle: días con lectura, media, páginas y ritmo.
+fn datos_kindle(lr: &ResumenLibros<'_>) -> Vec<(String, String, char)> {
+    let dias_lectura = lr.dias_con_lectura();
+    let media = (lr.segundos as f64 / dias_lectura.max(1) as f64 / 60.0).round() as i64;
+    let mut datos: Vec<(String, String, char)> = vec![
+        (dias_lectura.to_string(), "días con lectura".into(), i::CALENDAR_MONTH_ROUNDED),
+        (format!("{media} min"), "de media esos días".into(), i::TIMELAPSE_ROUNDED),
+    ];
+    if lr.paginas_kindle > 0 {
+        datos.push((miles(lr.paginas_kindle), "páginas en el Kindle".into(), i::MENU_BOOK_ROUNDED));
+    }
+    if let Some(ph) = lr.paginas_por_hora() {
+        datos.push((ph.to_string(), "páginas por hora".into(), i::SPEED_ROUNDED));
+    }
+    if lr.paginas_kindle == 0 {
+        let n = lr.por_tiempo.len();
+        datos.push((n.to_string(), if n == 1 { "libro con historial" } else { "libros con historial" }.into(), i::AUTO_STORIES_ROUNDED));
+    }
+    datos
 }
 
 /// 5. Calendario y racha.
@@ -340,44 +346,38 @@ pub(super) fn ranking(r: &Resumen<'_>, l: &Lienzo, (rotulo, titulo): (&str, &str
     let lateral = Mov { duracion: 0.16, dy: 0.0, dx: 40.0 };
     let n_filas = filas.len();
     for (n, (obra, parte, detalle)) in filas.into_iter().enumerate() {
-        let lleno = parte * l.tramo(0.25 + n as f32 * 0.07, 0.6 + n as f32 * 0.07);
-        let datos = div()
-            .flex_1()
-            .min_w_0()
-            .flex()
-            .flex_col()
-            .justify_center()
-            .child(titulo_obra(l, &obra.titulo, 14.0, 2))
-            .child(l.alto(6.0))
-            .child(
-                div()
-                    .h(l.px(5.0))
-                    .w_full()
-                    .rounded(l.px(3.0))
-                    .bg(blanco(0.12))
-                    .child(div().h_full().w(gpui_kit::relative(lleno)).rounded(l.px(3.0)).bg(BLANCO)),
-            )
-            .child(l.alto(4.0))
-            .child(l.texto(detalle, 11.0).peso(700).color(blanco(0.7)));
-        let fila = div()
-            .size_full()
-            .py(l.px(5.0))
-            .flex()
-            .items_center()
-            .child(div().w(l.px(30.0)).child(l.titular((n + 1).to_string(), if n == 0 { 34.0 } else { 26.0 }).color(if n == 0 {
-                BLANCO
-            } else {
-                blanco(0.54)
-            })))
-            .child(portada(l, obra.portada.as_deref(), &obra.titulo, (fila_alto / 1.5, fila_alto), 4.0))
-            .child(l.ancho(12.0))
-            .child(datos);
+        let fila = fila_ranking(l, n, (obra, parte, detalle), fila_alto);
         hijos.push(div().flex_1().min_h_0().child(l.aparece_con(0.12 + n as f32 * 0.07, lateral, fila).size_full()).into_any_element());
     }
     for _ in n_filas..5 {
         hijos.push(div().flex_1().into_any_element());
     }
     marco(l, Marca::de(r), hijos, true).into_any_element()
+}
+
+/// Una fila del top: puesto, portada, título, barra y detalle.
+fn fila_ranking(l: &Lienzo, n: usize, (obra, parte, detalle): (Obra<'_>, f32, String), fila_alto: f32) -> Div {
+    let lleno = parte * l.tramo(0.25 + n as f32 * 0.07, 0.6 + n as f32 * 0.07);
+    let datos = div()
+        .flex_1()
+        .min_w_0()
+        .flex()
+        .flex_col()
+        .justify_center()
+        .child(titulo_obra(l, &obra.titulo, 14.0, 2))
+        .child(l.alto(6.0))
+        .child(div().h(l.px(5.0)).w_full().rounded(l.px(3.0)).bg(blanco(0.12)).child(div().h_full().w(gpui_kit::relative(lleno)).rounded(l.px(3.0)).bg(BLANCO)))
+        .child(l.alto(4.0))
+        .child(l.texto(detalle, 11.0).peso(700).color(blanco(0.7)));
+    div()
+        .size_full()
+        .py(l.px(5.0))
+        .flex()
+        .items_center()
+        .child(div().w(l.px(30.0)).child(l.titular((n + 1).to_string(), if n == 0 { 34.0 } else { 26.0 }).color(if n == 0 { BLANCO } else { blanco(0.54) })))
+        .child(portada(l, obra.portada.as_deref(), &obra.titulo, (fila_alto / 1.5, fila_alto), 4.0))
+        .child(l.ancho(12.0))
+        .child(datos)
 }
 
 /// 17. La cita del año.

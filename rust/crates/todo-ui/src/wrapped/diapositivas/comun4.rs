@@ -95,6 +95,7 @@ pub(super) fn perfil_(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyEl
         div().flex_1().flex().justify_center().child(l.aparece(0.14 + k as f32 * 0.04, tapa))
     });
     let mut tarjeta = cristal(l)
+        .flex()
         .flex_col()
         .child(div().flex_1().min_h_0().child(div().h(l.px(alto)).flex().gap(l.px(6.0)).children(tapas)))
         .child(l.etiqueta("Eres", blanco(0.6)))

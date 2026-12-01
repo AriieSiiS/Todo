@@ -233,17 +233,21 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
       abre la app en una ventana oculta, simula ratón y teclas y guarda
       capturas (pasos en `todo-ui/src/comprobar.rs`). Lanzarlo con
       `Start-Process -WindowStyle Hidden` para no abrir consolas.
+- [x] Pasada de limpieza: `cargo clippy --workspace --all-targets` sin
+      ningún aviso (funciones de 40 líneas como mucho y 5 parámetros) y
+      `cargo fmt` aplicado. Comprobado con capturas que no cambia nada:
+      las 17 secciones (`target/capturas_todas.ps1`), las 83 diapositivas
+      de Wrapped (`--exportar-wrapped`) y los editores de Plantas, Hogar
+      y Compras se ven igual que antes, píxel a píxel.
 
 ## Pendiente
 
-- Al acabar todas las pantallas: pasada de limpieza (clippy a cero) y
-  documentación final de cada pantalla, para que Ale las ordene por
+- Documentación final de cada pantalla, para que Ale las ordene por
   importancia (vídeo de presentación y referencia).
 - Cambio final a los datos reales: probar entonces los avisos programados,
   pulsar un aviso y «Crear copia ahora» de verdad.
 - Categorías: comprobar la disposición estrecha (ventana < 1260 px); el
   script de capturas no consigue estrechar la ventana.
-- Notas, editor: Flutter (AppFlowy) deja dos líneas en blanco tras cada
-  salto de línea del cuerpo y corta las líneas un poco antes (unos 12 px);
-  el título no sale con el borde de foco. Falta decidir cómo igualarlo.
+- Notas, editor: el título no sale con el borde de foco. (El espaciado
+  de párrafos se queda como está en Rust, decisión de Ale.)
 - Notas: separación de los títulos de bloque.

@@ -22,6 +22,18 @@ fn texto(contenido: impl Into<SharedString>, tam: f32) -> Texto {
     Texto::new(contenido, BLANCO).familia(fuentes::SANS).tam(tam).peso(500).alto(1.3).espaciado(0.0)
 }
 
+/// Los atajos de teclado, abajo y en gris.
+fn atajos() -> Div {
+    div()
+        .absolute()
+        .left_0()
+        .right_0()
+        .bottom(px(10.0))
+        .flex()
+        .justify_center()
+        .child(texto("Espacio: pausa · ← →: moverse · M: música · Esc: salir", 11.0).color(blanco(0.38)))
+}
+
 impl Render for Reproductor {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if self.avanzar_solo(cx) {
@@ -49,16 +61,7 @@ impl Render for Reproductor {
             .child(div().absolute().size_full().flex().items_center().justify_center().child(self.tarjeta((ancho, alto), (w - ancho) / 2.0, window, cx)))
             .child(div().absolute().top_0().bottom_0().left(px((w + ancho) / 2.0 + 22.0)).flex().items_center().child(self.controles(cx)))
             .children(self.vista_previa.clone().map(|v| aviso_vista_previa(v, ((w - ancho) / 2.0 - 48.0).clamp(0.0, 280.0))))
-            .child(
-                div()
-                    .absolute()
-                    .left_0()
-                    .right_0()
-                    .bottom(px(10.0))
-                    .flex()
-                    .justify_center()
-                    .child(texto("Espacio: pausa · ← →: moverse · M: música · Esc: salir", 11.0).color(blanco(0.38))),
-            )
+            .child(atajos())
             .children(self.aviso.clone().map(|a| self.barra_aviso(a, cx)))
             .children(self.tarea.as_ref().map(|t| super::descargas::panel(t, cx)));
         if self.tarea.as_ref().is_some_and(|t| t.avance <= 0.0) {
@@ -150,26 +153,12 @@ impl Reproductor {
         } else {
             (i::PAUSE_ROUNDED, "Pausar")
         };
-        let nota = if self.hay_musica && self.musica_activa { i::MUSIC_NOTE_ROUNDED } else { i::MUSIC_OFF_ROUNDED };
         let indice = self.indice;
         div()
             .flex()
             .flex_col()
             .child(control("pausa", icono, ayuda, cx.listener(|r, _, _, cx| r.alternar_pausa(cx))))
-            .child(
-                div()
-                    .relative()
-                    .child(control(
-                        "musica",
-                        nota,
-                        "Música",
-                        cx.listener(|r, _, _, cx| {
-                            r.menu_musica = !r.menu_musica;
-                            cx.notify();
-                        }),
-                    ))
-                    .children(self.menu_musica.then(|| self.menu_pistas(cx))),
-            )
+            .child(self.boton_musica(cx))
             .child(div().h(px(10.0)))
             .child(control("imagen", i::DOWNLOAD_ROUNDED, "Descargar esta imagen", cx.listener(|r, _, _, cx| r.descargar(Descarga::Actual, cx))))
             .child(control("imagenes", i::COLLECTIONS_ROUNDED, "Descargar todas las imágenes", cx.listener(|r, _, _, cx| r.descargar(Descarga::Todas, cx))))
@@ -188,6 +177,16 @@ impl Reproductor {
             ))
             .child(div().h(px(10.0)))
             .child(control("cerrar", i::CLOSE_ROUNDED, "Cerrar", cx.listener(|r, _, _, cx| r.cerrar(cx))))
+    }
+
+    /// «Música» con su menú de pistas debajo si está abierto.
+    fn boton_musica(&self, cx: &mut Context<Self>) -> Div {
+        let nota = if self.hay_musica && self.musica_activa { i::MUSIC_NOTE_ROUNDED } else { i::MUSIC_OFF_ROUNDED };
+        let abrir = cx.listener(|r, _, _, cx| {
+            r.menu_musica = !r.menu_musica;
+            cx.notify();
+        });
+        div().relative().child(control("musica", nota, "Música", abrir)).children(self.menu_musica.then(|| self.menu_pistas(cx)))
     }
 
     fn menu_pistas(&self, cx: &mut Context<Self>) -> AnyElement {
