@@ -59,9 +59,16 @@ impl Resumen<'_> {
     pub fn curiosidades(&self) -> Vec<Curiosidad> {
         let c = self.comun();
         let r = self.rotulos();
-        let anadidos = c.dia_mas_anadidos.filter(|_| c.anadidos_dia_record >= 3).map(|d| (format!("{} {}", c.anadidos_dia_record, r.varios), format!("añadiste de golpe el {}.", fecha_larga(d, false)), Icono::Anadir));
+        let anadidos = c
+            .dia_mas_anadidos
+            .filter(|_| c.anadidos_dia_record >= 3)
+            .map(|d| (format!("{} {}", c.anadidos_dia_record, r.varios), format!("añadiste de golpe el {}.", fecha_larga(d, false)), Icono::Anadir));
         let maraton = c.dia_mas_terminados.filter(|_| c.terminados_dia_record.len() >= 2).map(|d| {
-            (format!("{} en un día", c.terminados_dia_record.len()), format!("el {} terminaste {}.", fecha_larga(d, false), titulos(&c.terminados_dia_record, 3)), Icono::Fuego)
+            (
+                format!("{} en un día", c.terminados_dia_record.len()),
+                format!("el {} terminaste {}.", fecha_larga(d, false), titulos(&c.terminados_dia_record, 3)),
+                Icono::Fuego,
+            )
         });
         let mut lista = match self {
             Resumen::Libros(l) => curiosidades_libros(l),
@@ -243,7 +250,11 @@ fn curiosidades_pantalla(p: &ResumenPantalla<'_>) -> Vec<Curiosidad> {
     let mut lista = Vec::new();
     let n = p.estrenos.len();
     if n > 0 {
-        lista.push((format!("{n} {}", plural(n, "estreno", "estrenos")), format!("de {}: viste lo más nuevo casi recién salido.", p.comun.anio), Icono::Estreno));
+        lista.push((
+            format!("{n} {}", plural(n, "estreno", "estrenos")),
+            format!("de {}: viste lo más nuevo casi recién salido.", p.comun.anio),
+            Icono::Estreno,
+        ));
     }
     if let Some(primera) = p.en_cine.first() {
         let texto = if p.en_cine.len() == 1 { format!("«{}», en pantalla grande.", primera.titulo) } else { "con butaca y palomitas.".to_owned() };
@@ -259,11 +270,16 @@ fn curiosidades_pantalla(p: &ResumenPantalla<'_>) -> Vec<Curiosidad> {
 fn curiosidades_juegos(j: &ResumenJuegos<'_>, maraton: Option<Curiosidad>) -> Vec<Curiosidad> {
     let mut lista = Vec::new();
     if let (Some(dia), Some(juego)) = (j.dia_record.filter(|_| j.logros_dia_record >= 3), j.juego_dia_record) {
-        lista.push((format!("{} logros", j.logros_dia_record), format!("en un solo día, el {}, con «{}».", fecha_larga(dia, false), juego.titulo), Icono::Trofeo));
+        lista.push((
+            format!("{} logros", j.logros_dia_record),
+            format!("en un solo día, el {}, con «{}».", fecha_larga(dia, false), juego.titulo),
+            Icono::Trofeo,
+        ));
     }
     lista.extend(maraton);
     if let Some(primero) = j.completados.first() {
-        let texto = if j.completados.len() == 1 { format!("«{}», con todos sus logros.", primero.juego.titulo) } else { "juegos con todos sus logros.".to_owned() };
+        let texto =
+            if j.completados.len() == 1 { format!("«{}», con todos sus logros.", primero.juego.titulo) } else { "juegos con todos sus logros.".to_owned() };
         lista.push((format!("{} al 100 %", j.completados.len()), texto, Icono::Medalla));
     }
     lista
@@ -298,8 +314,22 @@ pub fn momento_de(horas: &[usize; 24]) -> (&'static str, &'static str, Icono) {
 fn perfil_nombre(r: &Resumen<'_>, genero: &str) -> &'static str {
     let hay = |patrones: &[&str]| patrones.iter().any(|p| genero.contains(p));
     let reglas: &[(&[&str], &str)] = match r {
-        Resumen::Pantalla(_) => &[(&["terror", "suspense", "thriller"], "Butaca del miedo"), (&["anim", "anime"], "Alma de anime"), (&["acci", "aventur"], "Adrenalina en vena"), (&["drama"], "Corazón de drama"), (&["comedia", "humor"], "Risa fácil"), (&[""], "Mirada de cine")],
-        Resumen::Juegos(_) => &[(&["rogue"], "Una partida más"), (&["terror"], "Nervios de acero"), (&["rpg", "rol"], "Alma de aventura"), (&["estrateg", "defensa", "tactic"], "Mente estratega"), (&["idle", "incremental", "casual"], "Paciencia infinita"), (&[""], "Mando en mano")],
+        Resumen::Pantalla(_) => &[
+            (&["terror", "suspense", "thriller"], "Butaca del miedo"),
+            (&["anim", "anime"], "Alma de anime"),
+            (&["acci", "aventur"], "Adrenalina en vena"),
+            (&["drama"], "Corazón de drama"),
+            (&["comedia", "humor"], "Risa fácil"),
+            (&[""], "Mirada de cine"),
+        ],
+        Resumen::Juegos(_) => &[
+            (&["rogue"], "Una partida más"),
+            (&["terror"], "Nervios de acero"),
+            (&["rpg", "rol"], "Alma de aventura"),
+            (&["estrateg", "defensa", "tactic"], "Mente estratega"),
+            (&["idle", "incremental", "casual"], "Paciencia infinita"),
+            (&[""], "Mando en mano"),
+        ],
         Resumen::General(_) => &[(&[""], "Devorar historias")],
         Resumen::Libros(_) => &[
             (&["misterio", "polic", "detect", "negra", "crimen"], "Detective de sillón"),

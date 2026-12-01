@@ -83,13 +83,20 @@ pub(super) fn dibujar(p: &PantallaRecetas, tema: &Tema, window: &mut Window, cx:
                 .child(marco::con_etiqueta(tema, nombre, None, window, cx))
                 .child(div().h(px(12.0)))
                 .child(marco::con_etiqueta(tema, productos, None, window, cx));
-            let crear = boton::relleno("crear-lista", tema).child(boton::etiqueta("Crear lista", boton::tinta_relleno(tema))).on_click(cx.listener(|p, _, _, cx| p.crear_lista(cx)));
+            let crear = boton::relleno("crear-lista", tema)
+                .child(boton::etiqueta("Crear lista", boton::tinta_relleno(tema)))
+                .on_click(cx.listener(|p, _, _, cx| p.crear_lista(cx)));
             Dialogo::new("Nueva lista de la compra", contenido, cerrar).accion(cancelar).accion(crear)
         }
         Pequeno::Direccion(campo) => {
             // El diálogo no pasa de 560: quedan 512 dentro.
-            let contenido = div().w(px(512.0)).child(marco::con_etiqueta(tema, campo, None, window, cx)).child(ayuda("La página debe publicar datos de receta compatibles con schema.org.", tema));
-            let importar = boton::relleno("importar-direccion", tema).child(boton::etiqueta("Importar", boton::tinta_relleno(tema))).on_click(cx.listener(|p, _, _, cx| p.importar_escrita(cx)));
+            let contenido = div()
+                .w(px(512.0))
+                .child(marco::con_etiqueta(tema, campo, None, window, cx))
+                .child(ayuda("La página debe publicar datos de receta compatibles con schema.org.", tema));
+            let importar = boton::relleno("importar-direccion", tema)
+                .child(boton::etiqueta("Importar", boton::tinta_relleno(tema)))
+                .on_click(cx.listener(|p, _, _, cx| p.importar_escrita(cx)));
             Dialogo::new("Importar receta de internet", contenido, cerrar).accion(cancelar).accion(importar)
         }
     };

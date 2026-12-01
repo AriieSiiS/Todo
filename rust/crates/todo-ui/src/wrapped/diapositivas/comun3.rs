@@ -13,7 +13,8 @@ use crate::wrapped::lienzo::{blanco, color, Curva, Lienzo, Mov, BLANCO};
 use crate::wrapped::piezas::{estrellas, portada_con, Estilo};
 
 /// Huecos de hasta siete burbujas: centro y radio relativos.
-const HUECOS: [(f32, f32, f32); 7] = [(0.42, 0.40, 0.30), (0.80, 0.20, 0.17), (0.80, 0.62, 0.19), (0.20, 0.78, 0.16), (0.14, 0.14, 0.13), (0.55, 0.86, 0.12), (0.88, 0.93, 0.11)];
+const HUECOS: [(f32, f32, f32); 7] =
+    [(0.42, 0.40, 0.30), (0.80, 0.20, 0.17), (0.80, 0.62, 0.19), (0.20, 0.78, 0.16), (0.14, 0.14, 0.13), (0.55, 0.86, 0.12), (0.88, 0.93, 0.11)];
 
 /// 12. Géneros: burbujas que saltan con el peso de cada género.
 pub(super) fn generos(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
@@ -22,7 +23,8 @@ pub(super) fn generos(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyEl
     let maximo = generos[0].1.max(1) as f32;
     let primero = &generos[0].0;
     let detalle = l.serif(format!("en {} de tus {} {}", generos[0].1, c.terminados.len(), r.rotulos().varios), 18.0).color(blanco(0.7));
-    let caja_alto = ALTO_UTIL - ALTO_ETIQUETA - 6.0 - alto_de(l, &l.titular(primero.clone(), 38.0).alto(1.0), None, window) - alto_de(l, &detalle, None, window) - 10.0;
+    let caja_alto =
+        ALTO_UTIL - ALTO_ETIQUETA - 6.0 - alto_de(l, &l.titular(primero.clone(), 38.0).alto(1.0), None, window) - alto_de(l, &detalle, None, window) - 10.0;
     let base = ANCHO_UTIL.min(caja_alto);
     let mut caja = div().relative().flex_1().min_h_0().w_full();
     for (n, (nombre, cuenta)) in generos.iter().enumerate() {
@@ -31,24 +33,7 @@ pub(super) fn generos(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyEl
         let radio = base * hr * if n == 0 { 1.0 } else { proporcion.max(0.8) };
         let v = l.tramo_con(0.18 + n as f32 * 0.06, 0.5 + n as f32 * 0.06, Curva::Elastica).max(0.0);
         let flota = 4.0 * super::piezas::deriva(l.t, n as f32 * 1.3);
-        let visible = radio * v;
-        let (fondo, tinta, tinta_cifra) = if n == 0 { (BLANCO, color(0xFF00_0000), color(0x8A00_0000)) } else { (blanco(0.1 + 0.06 * (generos.len() - n) as f32), BLANCO, blanco(0.6)) };
-        let burbuja = div()
-            .absolute()
-            .left(l.px(ANCHO_UTIL * hx - visible))
-            .top(l.px(caja_alto * hy - visible + flota))
-            .size(l.px(visible * 2.0))
-            .rounded_full()
-            .bg(fondo)
-            .border_1()
-            .border_color(blanco(0.3))
-            .p(l.px(visible * 0.18))
-            .flex()
-            .flex_col()
-            .items_center()
-            .justify_center()
-            .child(div().w(l.px(visible * 1.5)).child(l.texto(nombre.clone(), visible * 0.26).peso(800).alto(1.05).color(tinta).centrado().max_lineas(3)))
-            .child(l.titular(cuenta.to_string(), visible * 0.34).color(tinta_cifra));
+        let burbuja = burbuja(l, (nombre, *cuenta), (n, generos.len()), (ANCHO_UTIL * hx, caja_alto * hy + flota), radio * v);
         caja = caja.child(burbuja);
     }
     let hijos = vec![
@@ -60,6 +45,28 @@ pub(super) fn generos(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyEl
         caja.into_any_element(),
     ];
     marco(l, Marca::de(r), hijos, true).into_any_element()
+}
+
+/// Burbuja de un género centrada en (x, y); la primera, blanca.
+fn burbuja(l: &Lienzo, (nombre, cuenta): (&String, usize), (n, total): (usize, usize), (x, y): (f32, f32), visible: f32) -> Div {
+    let (fondo, tinta, tinta_cifra) =
+        if n == 0 { (BLANCO, color(0xFF00_0000), color(0x8A00_0000)) } else { (blanco(0.1 + 0.06 * (total - n) as f32), BLANCO, blanco(0.6)) };
+    div()
+        .absolute()
+        .left(l.px(x - visible))
+        .top(l.px(y - visible))
+        .size(l.px(visible * 2.0))
+        .rounded_full()
+        .bg(fondo)
+        .border_1()
+        .border_color(blanco(0.3))
+        .p(l.px(visible * 0.18))
+        .flex()
+        .flex_col()
+        .items_center()
+        .justify_center()
+        .child(div().w(l.px(visible * 1.5)).child(l.texto(nombre.clone(), visible * 0.26).peso(800).alto(1.05).color(tinta).centrado().max_lineas(3)))
+        .child(l.titular(cuenta.to_string(), visible * 0.34).color(tinta_cifra))
 }
 
 /// `_Extremo`: una obra con su etiqueta, título y un detalle.
@@ -184,45 +191,56 @@ pub(super) fn notas(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElem
     let fila = div()
         .flex()
         .items_end()
-        .child(cifra(l, 0.04, media, 120.0, |v| decimal(v, 1), 200.0, window))
+        .child(cifra(l, 0.04, (media, 120.0, 200.0), |v| decimal(v, 1), window))
         .child(l.ancho(10.0))
         .child(div().pb(l.px(18.0)).child(l.aparece(0.18, estrellas(l, media, 22.0))));
     let mut hijos = vec![
         etiqueta(l, 0.0, "Tus notas").into_any_element(),
         fila.into_any_element(),
-        l.aparece(0.2, l.serif(format!("de nota media en {} {} con nota", c.valorados().len(), r.rotulos().varios), 17.0).color(blanco(0.7))).into_any_element(),
+        l.aparece(0.2, l.serif(format!("de nota media en {} {} con nota", c.valorados().len(), r.rotulos().varios), 17.0).color(blanco(0.7)))
+            .into_any_element(),
         l.alto(22.0).into_any_element(),
     ];
     for e in (1..=5).rev() {
         let n = c.notas_por_estrella[e - 1];
-        let avance = l.tramo(0.25 + (5 - e) as f32 * 0.05, 0.55 + (5 - e) as f32 * 0.05);
-        let parte = (n as f32 / maximo * avance).max(0.02);
-        let barra = div().h(l.px(18.0)).w(gpui_kit::relative(parte)).rounded(l.px(9.0)).bg(blanco(if n == 0 { 0.15 } else { 0.9 }));
-        let linea = div()
-            .py(l.px(5.0))
-            .flex()
-            .items_center()
-            .child(div().w(l.px(34.0)).child(l.texto(format!("{e} ★"), 13.0).peso(800)))
-            .child(div().flex_1().child(barra))
-            .child(div().w(l.px(26.0)).child(l.texto(n.to_string(), 13.0).color(blanco(0.7)).a_la_derecha()));
+        let linea = barra_estrellas(l, e, n, maximo);
         hijos.push(linea.into_any_element());
     }
     hijos.push(div().flex_1().into_any_element());
     if let Some(peor) = c.peor_valorado {
-        let datos = div()
-            .flex_1()
-            .min_w_0()
-            .flex()
-            .flex_col()
-            .child(l.etiqueta("El que no te convenció", BLANCO).tam(9.5 * l.k))
-            .child(l.alto(4.0))
-            .child(titulo_obra(l, &peor.titulo, 15.0, 2))
-            .child(l.alto(2.0))
-            .child(estrellas(l, peor.valoracion.unwrap_or(0.0), 14.0));
-        let caja = div().flex().items_center().child(portada_obra(l, peor, 54.0, 4.0)).child(l.ancho(12.0)).child(datos);
+        let caja = peor_valorado(l, peor);
         hijos.push(l.aparece(0.55, caja).into_any_element());
     }
     marco(l, Marca::de(r), hijos, true).into_any_element()
+}
+
+/// Fila «e ★», su barra proporcional y cuántas hay.
+fn barra_estrellas(l: &Lienzo, e: usize, n: usize, maximo: f32) -> Div {
+    let avance = l.tramo(0.25 + (5 - e) as f32 * 0.05, 0.55 + (5 - e) as f32 * 0.05);
+    let parte = (n as f32 / maximo * avance).max(0.02);
+    let barra = div().h(l.px(18.0)).w(gpui_kit::relative(parte)).rounded(l.px(9.0)).bg(blanco(if n == 0 { 0.15 } else { 0.9 }));
+    div()
+        .py(l.px(5.0))
+        .flex()
+        .items_center()
+        .child(div().w(l.px(34.0)).child(l.texto(format!("{e} ★"), 13.0).peso(800)))
+        .child(div().flex_1().child(barra))
+        .child(div().w(l.px(26.0)).child(l.texto(n.to_string(), 13.0).color(blanco(0.7)).a_la_derecha()))
+}
+
+/// «El que no te convenció»: portada, título y estrellas.
+fn peor_valorado(l: &Lienzo, peor: Obra<'_>) -> Div {
+    let datos = div()
+        .flex_1()
+        .min_w_0()
+        .flex()
+        .flex_col()
+        .child(l.etiqueta("El que no te convenció", BLANCO).tam(9.5 * l.k))
+        .child(l.alto(4.0))
+        .child(titulo_obra(l, &peor.titulo, 15.0, 2))
+        .child(l.alto(2.0))
+        .child(estrellas(l, peor.valoracion.unwrap_or(0.0), 14.0));
+    div().flex().items_center().child(portada_obra(l, peor, 54.0, 4.0)).child(l.ancho(12.0)).child(datos)
 }
 
 /// 16. Propósitos: cuántos se cumplieron y sus portadas.
@@ -233,7 +251,7 @@ pub(super) fn propositos(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> An
     let fila = div()
         .flex()
         .items_end()
-        .child(cifra(l, 0.04, c.propositos_cumplidos as f64, 120.0, entero, 200.0, window))
+        .child(cifra(l, 0.04, (c.propositos_cumplidos as f64, 120.0, 200.0), entero, window))
         .child(div().pb(l.px(16.0)).pl(l.px(8.0)).child(l.aparece(0.16, l.titular(format!("de {}", c.propositos), 40.0).color(blanco(0.6)).una_linea())));
     let texto = if todos {
         "¡Todos cumplidos! Lo que te propusiste, lo leíste.".to_owned()
@@ -243,15 +261,37 @@ pub(super) fn propositos(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> An
     let texto = l.serif(texto, 18.0).color(blanco(0.7));
     let caja = ALTO_UTIL - ALTO_ETIQUETA - 120.0 * 0.9 - alto_de(l, &texto, None, window) - 18.0;
     let n = lista.len().max(1);
-    let columnas = if n <= 4 { n } else if n <= 9 { 3 } else { 4 };
+    let columnas = if n <= 4 {
+        n
+    } else if n <= 9 {
+        3
+    } else {
+        4
+    };
     let filas = n.div_ceil(columnas) as f32;
     let ancho = (ANCHO_UTIL - (columnas - 1) as f32 * 8.0) / columnas as f32;
     let alto = (ancho * 1.5).min((caja - 8.0 * (filas - 1.0)) / filas);
     let tapas = lista.iter().enumerate().map(|(n, p)| {
         let estilo = Estilo { sombra: p.cumplido, gris: !p.cumplido };
-        let mut tapa = div().relative().opacity(if p.cumplido { 1.0 } else { 0.38 }).child(portada_con(l, p.portada.as_deref(), &p.titulo, (alto / 1.5, alto), 4.0, estilo));
+        let mut tapa = div().relative().opacity(if p.cumplido { 1.0 } else { 0.38 }).child(portada_con(
+            l,
+            p.portada.as_deref(),
+            &p.titulo,
+            (alto / 1.5, alto),
+            (4.0, estilo),
+        ));
         if p.cumplido {
-            let marca = div().absolute().right(l.px(4.0)).top(l.px(4.0)).size(l.px(20.0)).rounded_full().bg(BLANCO).flex().items_center().justify_center().child(Icono::new(i::CHECK_ROUNDED, color(0xFF00_0000)).tam(14.0 * l.k));
+            let marca = div()
+                .absolute()
+                .right(l.px(4.0))
+                .top(l.px(4.0))
+                .size(l.px(20.0))
+                .rounded_full()
+                .bg(BLANCO)
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(Icono::new(i::CHECK_ROUNDED, color(0xFF00_0000)).tam(14.0 * l.k));
             tapa = tapa.child(marca);
         }
         l.aparece_con(0.26 + n as f32 * 0.03, super::piezas::MOV_CORTO, tapa)

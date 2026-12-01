@@ -101,7 +101,10 @@ impl Render for DetalleMenu {
         let v = Vista { menu, entradas, completa, articulos, de_la_lista };
         let portada = div()
             .relative()
-            .flex_grow(4.0).flex_shrink(1.0).flex_basis(px(0.0)).min_w_0()
+            .flex_grow(4.0)
+            .flex_shrink(1.0)
+            .flex_basis(px(0.0))
+            .min_w_0()
             .h_full()
             .overflow_hidden()
             .child(imagen::cubierta(&v.menu.imagen, &tema))
@@ -111,7 +114,9 @@ impl Render for DetalleMenu {
         let cerrar: Accion = Rc::new(move |_, cx: &mut App| {
             let _ = yo.update(cx, |_, cx| cx.emit(EventoSemana::Cerrar));
         });
-        div().child(dialogo::libre("detalle-menu", Hueco::from((ANCHO, ALTO)), contenido, (cerrar, PRIORIDAD)).dibujar(window, cx)).children(self.planificador.clone())
+        div()
+            .child(dialogo::libre("detalle-menu", Hueco::from((ANCHO, ALTO)), contenido, (cerrar, PRIORIDAD)).dibujar(window, cx))
+            .children(self.planificador.clone())
     }
 }
 
@@ -120,7 +125,10 @@ fn panel(d: &DetalleMenu, v: &Vista, tema: &Tema, cx: &Context<DetalleMenu>) -> 
     let arriba = div().flex().items_center().child(div().flex_1().child(Texto::cuerpo("Planificación semanal", tema.texto_suave))).child(cerrar);
     let cuerpo = div().id("cuerpo-detalle-menu").flex_1().min_h_0().overflow_y_scroll().child(cuerpo(d, v, tema, cx));
     div()
-        .flex_grow(6.0).flex_shrink(1.0).flex_basis(px(0.0)).min_w_0()
+        .flex_grow(6.0)
+        .flex_shrink(1.0)
+        .flex_basis(px(0.0))
+        .min_w_0()
         .h_full()
         .bg(tema.panel)
         .pt(px(20.0))
@@ -156,8 +164,13 @@ fn cuerpo(d: &DetalleMenu, v: &Vista, tema: &Tema, cx: &Context<DetalleMenu>) ->
     if !v.menu.descripcion.is_empty() {
         c = c.child(Texto::cuerpo(v.menu.descripcion.clone(), tema.texto_fuerte).alto(1.45)).child(div().h(px(18.0)));
     }
-    let editar = boton::contorno_icono_tinta("editar-semana", i::EDIT_CALENDAR_ROUNDED, "Editar semana", tema).on_click(cx.listener(|d, _, _, cx| d.abrir_planificador(cx)));
-    let elige = div().flex().items_center().child(div().flex_1().min_w_0().child(titulo_seccion(i::CALENDAR_VIEW_WEEK_ROUNDED, "Elige qué vas a comprar", None, tema))).child(editar);
+    let editar = boton::contorno_icono_tinta("editar-semana", i::EDIT_CALENDAR_ROUNDED, "Editar semana", tema)
+        .on_click(cx.listener(|d, _, _, cx| d.abrir_planificador(cx)));
+    let elige = div()
+        .flex()
+        .items_center()
+        .child(div().flex_1().min_w_0().child(titulo_seccion(i::CALENDAR_VIEW_WEEK_ROUNDED, "Elige qué vas a comprar", None, tema)))
+        .child(editar);
     c.child(elige)
         .child(div().h(px(10.0)))
         .child(filtros_dias(d, v, tema, cx))
@@ -172,14 +185,18 @@ fn cuerpo(d: &DetalleMenu, v: &Vista, tema: &Tema, cx: &Context<DetalleMenu>) ->
 /// «Toda la semana» y un chip por cada día con comidas.
 fn filtros_dias(d: &DetalleMenu, v: &Vista, tema: &Tema, cx: &Context<DetalleMenu>) -> Div {
     let todas: Vec<String> = v.entradas.iter().map(|e| e.id.clone()).collect();
-    let semana = chip::filtro("filtro-semana", "Toda la semana", None, v.completa, tema).on_click(cx.listener(move |d, _, _, cx| d.alternar(todas.clone(), cx)));
+    let semana =
+        chip::filtro("filtro-semana", "Toda la semana", None, v.completa, tema).on_click(cx.listener(move |d, _, _, cx| d.alternar(todas.clone(), cx)));
     let dias = DiaMenu::TODOS.iter().filter_map(|&dia| {
         let ids: Vec<String> = v.entradas.iter().filter(|e| e.dia == dia).map(|e| e.id.clone()).collect();
         if ids.is_empty() {
             return None;
         }
         let marcado = ids.iter().all(|id| d.elegidas.contains(id));
-        Some(chip::filtro(SharedString::from(format!("filtro-{}", dia.texto())), nombre_dia(dia), None, marcado, tema).on_click(cx.listener(move |d, _, _, cx| d.alternar(ids.clone(), cx))))
+        Some(
+            chip::filtro(SharedString::from(format!("filtro-{}", dia.texto())), nombre_dia(dia), None, marcado, tema)
+                .on_click(cx.listener(move |d, _, _, cx| d.alternar(ids.clone(), cx))),
+        )
     });
     div().flex().flex_wrap().gap(px(7.0)).child(semana).children(dias)
 }
@@ -193,7 +210,10 @@ fn filtros_comidas(d: &DetalleMenu, v: &Vista, tema: &Tema, cx: &Context<Detalle
         }
         let marcado = ids.iter().all(|id| d.elegidas.contains(id));
         let id = SharedString::from(format!("filtro-{}", comida.texto()));
-        Some(chip::filtro(id, nombre_comida(comida), Some(icono_comida(comida)), marcado, tema).on_click(cx.listener(move |d, _, _, cx| d.alternar(ids.clone(), cx))))
+        Some(
+            chip::filtro(id, nombre_comida(comida), Some(icono_comida(comida)), marcado, tema)
+                .on_click(cx.listener(move |d, _, _, cx| d.alternar(ids.clone(), cx))),
+        )
     });
     div().flex().flex_wrap().gap(px(7.0)).children(comidas)
 }
@@ -208,7 +228,8 @@ fn dia_con_comidas(d: &DetalleMenu, v: &Vista, dia: DiaMenu, tema: &Tema, cx: &C
     let tarjetas = del_dia.into_iter().map(|e| {
         let titulo = espacio.receta(&e.receta).map_or_else(|| "Receta no disponible".to_owned(), |r| r.titulo.clone());
         let id = e.id.clone();
-        let marca = casilla(SharedString::from(format!("comida-{}", e.id)), d.elegidas.contains(&e.id), None, tema).on_click(cx.listener(move |d, _, _, cx| d.alternar(vec![id.clone()], cx)));
+        let marca = casilla(SharedString::from(format!("comida-{}", e.id)), d.elegidas.contains(&e.id), None, tema)
+            .on_click(cx.listener(move |d, _, _, cx| d.alternar(vec![id.clone()], cx)));
         let receta = e.receta.clone();
         let abrir = boton::de_icono(SharedString::from(format!("abrir-comida-{}", e.id)), i::OPEN_IN_NEW_ROUNDED, tema.m3_variante)
             .on_click(cx.listener(move |_, _, _, cx| cx.emit(EventoSemana::AbrirReceta(receta.clone()))));
@@ -242,7 +263,10 @@ fn lista_compra(v: &Vista, tema: &Tema) -> Div {
     }
     if !v.menu.fuente.is_empty() {
         let url = v.menu.fuente.clone();
-        c = c.child(div().flex().child(boton::texto_con_icono("menu-original", i::OPEN_IN_NEW_ROUNDED, "Abrir menú original", tema).on_click(move |_, _, cx| cx.open_url(&url))));
+        c =
+            c.child(div().flex().child(
+                boton::texto_con_icono("menu-original", i::OPEN_IN_NEW_ROUNDED, "Abrir menú original", tema).on_click(move |_, _, cx| cx.open_url(&url)),
+            ));
     }
     c
 }

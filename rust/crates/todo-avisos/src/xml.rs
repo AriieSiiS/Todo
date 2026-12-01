@@ -14,11 +14,8 @@ const ALARMA: &str = concat!(
 );
 
 pub fn toast(plan: &PlanAviso) -> String {
-    let textos = format!(
-        r#"<visual><binding template="ToastGeneric"><text>{}</text><text>{}</text></binding></visual>"#,
-        escapar(&plan.titulo),
-        escapar(&plan.cuerpo)
-    );
+    let textos =
+        format!(r#"<visual><binding template="ToastGeneric"><text>{}</text><text>{}</text></binding></visual>"#, escapar(&plan.titulo), escapar(&plan.cuerpo));
     let enlace = match &plan.tarea {
         Some(id) => format!("todo-rust:tarea/{}", escapar(id)),
         None => "todo-rust:hoy".into(),

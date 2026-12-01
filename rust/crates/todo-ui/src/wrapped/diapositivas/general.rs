@@ -43,7 +43,8 @@ pub(super) fn lista(d: &mut Lista<'_>, r: &Resumen<'_>) {
         let p = d.paleta(g.universos[0].obras.first().copied());
         d.anadir("universo", p, d.con(universo), 1.0);
     }
-    for id in ["generos", "creador", "sagas", "epocas", "curiosidades", "notas", "propositos", "destacado", "comparativa", "perfil", "lo-que-viene", "resumen"] {
+    for id in ["generos", "creador", "sagas", "epocas", "curiosidades", "notas", "propositos", "destacado", "comparativa", "perfil", "lo-que-viene", "resumen"]
+    {
         d.comunes(id);
     }
 }
@@ -76,7 +77,13 @@ fn reparto(r: &Resumen<'_>, l: &Lienzo, _: &mut Window) -> AnyElement {
     .filter(|f| !f.2.is_empty())
     .collect();
     let total = g.comun.terminados.len().max(1) as f32;
-    let barra = div().h(l.px(14.0)).w_full().rounded(l.px(8.0)).overflow_hidden().flex().children(filas.iter().map(|f| div().h_full().w(gpui_kit::relative(f.2.len() as f32 / total)).bg(de_tipo(f.0).0)));
+    let barra = div()
+        .h(l.px(14.0))
+        .w_full()
+        .rounded(l.px(8.0))
+        .overflow_hidden()
+        .flex()
+        .children(filas.iter().map(|f| div().h_full().w(gpui_kit::relative(f.2.len() as f32 / total)).bg(de_tipo(f.0).0)));
     let mut hijos = vec![
         etiqueta(l, 0.0, "Libros, pantalla y mando").into_any_element(),
         l.alto(6.0).into_any_element(),
@@ -88,28 +95,39 @@ fn reparto(r: &Resumen<'_>, l: &Lienzo, _: &mut Window) -> AnyElement {
     let alto_fila = (ALTO_UTIL - ALTO_ETIQUETA - 6.0 - 64.0 - 14.0 - 14.0 - 14.0) / filas.len().max(1) as f32 - 12.0;
     let lateral = Mov { duracion: 0.16, dy: 0.0, dx: 40.0 };
     for (n, (tipo, nombre, obras)) in filas.iter().enumerate() {
-        let (c, ic) = de_tipo(*tipo);
-        let alto = alto_fila.min(150.0);
-        let ancho = alto / 1.5;
-        let hueco = ANCHO_UTIL - 26.0 - 10.0 - 92.0;
-        let caben = (((hueco - ancho) / (ancho * 0.45)).floor() as usize + 1).max(1);
-        let mostradas: Vec<Obra<'_>> = obras.iter().rev().take(caben).copied().collect();
-        let mut pila = div().relative().flex_1().h(l.px(alto));
-        for (j, o) in mostradas.iter().enumerate().rev() {
-            let opacidad = l.tramo(0.24 + n as f32 * 0.1 + j as f32 * 0.02, 0.36 + n as f32 * 0.1 + j as f32 * 0.02);
-            pila = pila.child(div().absolute().top_0().left(l.px(j as f32 * ancho * 0.45)).opacity(opacidad).child(portada(l, o.portada.as_deref(), &o.titulo, (ancho, alto), 4.0)));
-        }
-        let cuenta = div()
-            .w(l.px(92.0))
-            .flex()
-            .flex_col()
-            .justify_center()
-            .child(l.contador(0.2 + n as f32 * 0.1, obras.len() as f64, entero, |s| l.titular(s, 46.0)))
-            .child(l.texto(*nombre, 12.0).peso(700).color(blanco(0.7)));
-        let fila = div().size_full().py(l.px(6.0)).flex().items_center().child(Icono::new(ic, c).tam(26.0 * l.k)).child(l.ancho(10.0)).child(cuenta).child(pila);
+        let fila = fila_reparto(l, (*tipo, nombre, obras), n, alto_fila);
         hijos.push(div().flex_1().min_h_0().child(l.aparece_con(0.16 + n as f32 * 0.1, lateral, fila).size_full()).into_any_element());
     }
     marco(l, Marca::de(r), hijos, true).into_any_element()
+}
+
+/// Un tipo de obra: su icono, cuántas y sus portadas en abanico.
+fn fila_reparto(l: &Lienzo, (tipo, nombre, obras): (TipoBiblioteca, &str, &[Obra<'_>]), n: usize, alto_fila: f32) -> Div {
+    let (c, ic) = de_tipo(tipo);
+    let alto = alto_fila.min(150.0);
+    let ancho = alto / 1.5;
+    let hueco = ANCHO_UTIL - 26.0 - 10.0 - 92.0;
+    let caben = (((hueco - ancho) / (ancho * 0.45)).floor() as usize + 1).max(1);
+    let mostradas: Vec<Obra<'_>> = obras.iter().rev().take(caben).copied().collect();
+    let mut pila = div().relative().flex_1().h(l.px(alto));
+    for (j, o) in mostradas.iter().enumerate().rev() {
+        let opacidad = l.tramo(0.24 + n as f32 * 0.1 + j as f32 * 0.02, 0.36 + n as f32 * 0.1 + j as f32 * 0.02);
+        pila = pila.child(div().absolute().top_0().left(l.px(j as f32 * ancho * 0.45)).opacity(opacidad).child(portada(
+            l,
+            o.portada.as_deref(),
+            &o.titulo,
+            (ancho, alto),
+            4.0,
+        )));
+    }
+    let cuenta = div()
+        .w(l.px(92.0))
+        .flex()
+        .flex_col()
+        .justify_center()
+        .child(l.contador(0.2 + n as f32 * 0.1, obras.len() as f64, entero, |s| l.titular(s, 46.0)))
+        .child(l.texto(nombre, 12.0).peso(700).color(blanco(0.7)));
+    div().size_full().py(l.px(6.0)).flex().items_center().child(Icono::new(ic, c).tam(26.0 * l.k)).child(l.ancho(10.0)).child(cuenta).child(pila)
 }
 
 /// Horas de historias: Kindle, pantalla y logros.
@@ -118,19 +136,39 @@ fn horas(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
     let minutos = g.minutos_historias();
     let mut datos: Vec<(char, gpui_kit::Rgba, String, String)> = Vec::new();
     if g.libros.hay_kindle() {
-        datos.push((i::AUTO_STORIES_ROUNDED, de_tipo(TipoBiblioteca::Libro).0, duracion_larga(g.libros.segundos), format!("leyendo en el Kindle · racha de {} días", g.libros.racha.dias)));
+        datos.push((
+            i::AUTO_STORIES_ROUNDED,
+            de_tipo(TipoBiblioteca::Libro).0,
+            duracion_larga(g.libros.segundos),
+            format!("leyendo en el Kindle · racha de {} días", g.libros.racha.dias),
+        ));
     }
     if g.pantalla.minutos_totales() > 0 {
         let aprox = if g.pantalla.hay_estimaciones { "≈ " } else { "" };
-        datos.push((i::MOVIE_ROUNDED, de_tipo(TipoBiblioteca::PeliSerie).0, format!("{aprox}{}", duracion_larga(g.pantalla.minutos_totales() * 60)), format!("frente a la pantalla con {} títulos", g.pantalla.comun.terminados.len())));
+        datos.push((
+            i::MOVIE_ROUNDED,
+            de_tipo(TipoBiblioteca::PeliSerie).0,
+            format!("{aprox}{}", duracion_larga(g.pantalla.minutos_totales() * 60)),
+            format!("frente a la pantalla con {} títulos", g.pantalla.comun.terminados.len()),
+        ));
     }
     if g.juegos.hay_logros() {
-        datos.push((i::EMOJI_EVENTS_ROUNDED, de_tipo(TipoBiblioteca::Juego).0, format!("{} logros", miles(g.juegos.logros.len() as i64)), format!("desbloqueados en {} juegos", g.juegos.por_logros.len())));
+        datos.push((
+            i::EMOJI_EVENTS_ROUNDED,
+            de_tipo(TipoBiblioteca::Juego).0,
+            format!("{} logros", miles(g.juegos.logros.len() as i64)),
+            format!("desbloqueados en {} juegos", g.juegos.por_logros.len()),
+        ));
     }
     let mut hijos = vec![
         etiqueta(l, 0.0, "Horas de historias").into_any_element(),
         cifra_con(l, ((minutos as f64 / 60.0).round(), 132.0, 200.0), ("horas", 36.0, 16.0), 0.2, window).into_any_element(),
-        l.aparece(0.24, l.texto(format!("leyendo y viendo historias, {} días seguidos sin parar. Y aún queda el mando.", decimal(minutos as f64 / 1440.0, 1)), 14.0).color(blanco(0.7))).into_any_element(),
+        l.aparece(
+            0.24,
+            l.texto(format!("leyendo y viendo historias, {} días seguidos sin parar. Y aún queda el mando.", decimal(minutos as f64 / 1440.0, 1)), 14.0)
+                .color(blanco(0.7)),
+        )
+        .into_any_element(),
         div().flex_1().into_any_element(),
     ];
     for (n, (ic, c, valor, texto)) in datos.into_iter().enumerate() {
@@ -145,7 +183,15 @@ fn horas(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
             .items_center()
             .child(Icono::new(ic, c).tam(28.0 * l.k))
             .child(l.ancho(14.0))
-            .child(div().flex_1().min_w_0().flex().flex_col().child(encoger(l.titular(valor, 26.0), 220.0 * l.k, 26.0 * l.k, window)).child(l.texto(texto, 12.0).color(blanco(0.7))));
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .flex_col()
+                    .child(encoger(l.titular(valor, 26.0), 220.0 * l.k, 26.0 * l.k, window))
+                    .child(l.texto(texto, 12.0).color(blanco(0.7))),
+            );
         hijos.push(l.aparece(0.32 + n as f32 * 0.08, caja).into_any_element());
     }
     marco(l, Marca::de(r), hijos, true).into_any_element()
@@ -228,7 +274,12 @@ fn dias(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
     let anadidos = c.dia_mas_anadidos.filter(|_| c.anadidos_dia_record >= 3);
     let terminados = c.dia_mas_terminados.filter(|_| c.terminados_dia_record.len() >= 2);
     let titulo = if anadidos.is_some() && terminados.is_some() { "Dos días que dicen mucho de ti" } else { "Un día que dice mucho de ti" };
-    let mut hijos = vec![etiqueta(l, 0.0, "Tus días clave").into_any_element(), l.alto(6.0).into_any_element(), titular(l, 0.03, titulo, 30.0).into_any_element(), div().flex_1().into_any_element()];
+    let mut hijos = vec![
+        etiqueta(l, 0.0, "Tus días clave").into_any_element(),
+        l.alto(6.0).into_any_element(),
+        titular(l, 0.03, titulo, 30.0).into_any_element(),
+        div().flex_1().into_any_element(),
+    ];
     if let Some(dia) = anadidos {
         let n = c.anadidos_dia_record;
         let texto = if n == 1 { "obra nueva en tu Biblioteca" } else { "obras nuevas en tu Biblioteca de golpe" };
@@ -258,7 +309,15 @@ fn universo(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
         insignia(l, nombre, de_tipo(t).0, false)
     }));
     let frase = l.serif("Lo leíste, lo viste o lo jugaste: no te bastó con un formato.", 17.0).color(blanco(0.7));
-    let caja = ALTO_UTIL - ALTO_ETIQUETA - 6.0 - alto_de(l, &l.titular(u.nombre.clone(), 38.0).alto(1.0), None, window) - 6.0 - 26.0 - 10.0 - alto_de(l, &frase, None, window) - 16.0;
+    let caja = ALTO_UTIL
+        - ALTO_ETIQUETA
+        - 6.0
+        - alto_de(l, &l.titular(u.nombre.clone(), 38.0).alto(1.0), None, window)
+        - 6.0
+        - 26.0
+        - 10.0
+        - alto_de(l, &frase, None, window)
+        - 16.0;
     let hijos = vec![
         etiqueta(l, 0.0, "Tu universo del año").into_any_element(),
         l.alto(6.0).into_any_element(),

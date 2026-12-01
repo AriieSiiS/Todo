@@ -63,14 +63,23 @@ fn contenido(v: &Vista, s: &SesionClub, ver_club: bool, cx: &Context<PantallaBib
     let titulo = libro.as_ref().map_or_else(|| "Libro no encontrado".to_owned(), |l| l.titulo.clone());
     let autor = libro.as_ref().and_then(|l| l.ficha.author.clone()).unwrap_or_default();
     let club = ver_club.then(|| {
-        div().flex().flex_col().child(Texto::new(s.club.to_uppercase(), tema.acento).tam(11.0).peso(800).espaciado(0.6).una_linea().centrado()).child(div().h(px(4.0)))
+        div()
+            .flex()
+            .flex_col()
+            .child(Texto::new(s.club.to_uppercase(), tema.acento).tam(11.0).peso(800).espaciado(0.6).una_linea().centrado())
+            .child(div().h(px(4.0)))
     });
     let contenido = div()
         .flex()
         .flex_col()
         .child(hoja(s, tema, cx))
         .child(div().h(px(10.0)))
-        .child(div().flex().justify_center().child(div().w(px(128.0)).h(px(192.0)).child(comun::portada_de(libro.as_ref().and_then(|l| l.portada.as_deref()), TipoBiblioteca::Libro, 30.0, 6.0))))
+        .child(div().flex().justify_center().child(div().w(px(128.0)).h(px(192.0)).child(comun::portada_de(
+            libro.as_ref().and_then(|l| l.portada.as_deref()),
+            TipoBiblioteca::Libro,
+            30.0,
+            6.0,
+        ))))
         .child(div().h(px(10.0)))
         .children(club)
         .child(div().h(px(36.0)).child(Texto::new(titulo, tema.texto_fuerte).tam(14.0).peso(700).alto(1.25).max_lineas(2).centrado()))
@@ -176,7 +185,12 @@ fn cerrar(yo: &Yo, cambio: impl Fn(&mut EstadoClub) + 'static) -> impl Fn(&mut W
     }
 }
 
-fn opcion(yo: &Yo, texto: &'static str, icono: char, accion: impl Fn(&mut PantallaBiblioteca, &mut Window, &mut Context<PantallaBiblioteca>) + 'static) -> Opcion {
+fn opcion(
+    yo: &Yo,
+    texto: &'static str,
+    icono: char,
+    accion: impl Fn(&mut PantallaBiblioteca, &mut Window, &mut Context<PantallaBiblioteca>) + 'static,
+) -> Opcion {
     let yo = yo.clone();
     Opcion::new(texto, move |window, cx| {
         let _ = yo.update(cx, |p, cx| {
@@ -245,5 +259,9 @@ fn confirmar_quitar(p: &PantallaBiblioteca, s: &SesionClub, yo: &Yo, cx: &Contex
             });
         })
     };
-    Dialogo::new("Quitar del club", dialogo::texto(texto, &tema), cerrar(yo, |c| c.quitar = None)).accion(cancelar).accion(quitar).prioridad(PRIORIDAD + 2).into_any_element()
+    Dialogo::new("Quitar del club", dialogo::texto(texto, &tema), cerrar(yo, |c| c.quitar = None))
+        .accion(cancelar)
+        .accion(quitar)
+        .prioridad(PRIORIDAD + 2)
+        .into_any_element()
 }

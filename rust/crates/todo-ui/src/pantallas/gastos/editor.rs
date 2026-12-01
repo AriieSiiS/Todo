@@ -138,11 +138,21 @@ impl EditorGasto {
     fn opciones(&self, lista: Lista, cx: &App) -> Vec<(Option<String>, String)> {
         let e = &self.datos.read(cx).espacio;
         match lista {
-            Lista::Categoria => e.estado.categorias_gasto.iter().filter(|c| c.activa || c.id == self.originales.0).map(|c| (Some(c.id.clone()), c.nombre.clone())).collect(),
+            Lista::Categoria => {
+                e.estado.categorias_gasto.iter().filter(|c| c.activa || c.id == self.originales.0).map(|c| (Some(c.id.clone()), c.nombre.clone())).collect()
+            }
             Lista::Metodo => std::iter::once((None, "Sin método".to_owned()))
-                .chain(e.estado.metodos_pago.iter().filter(|m| m.activo || self.originales.1.as_ref() == Some(&m.id)).map(|m| (Some(m.id.clone()), m.nombre.clone())))
+                .chain(
+                    e.estado
+                        .metodos_pago
+                        .iter()
+                        .filter(|m| m.activo || self.originales.1.as_ref() == Some(&m.id))
+                        .map(|m| (Some(m.id.clone()), m.nombre.clone())),
+                )
                 .collect(),
-            Lista::Proyecto => std::iter::once((None, "Sin proyecto".to_owned())).chain(e.estado.proyectos.iter().map(|p| (Some(p.id.clone()), p.nombre.clone()))).collect(),
+            Lista::Proyecto => {
+                std::iter::once((None, "Sin proyecto".to_owned())).chain(e.estado.proyectos.iter().map(|p| (Some(p.id.clone()), p.nombre.clone()))).collect()
+            }
         }
     }
 
@@ -170,7 +180,9 @@ impl Render for EditorGasto {
         let contenido = formulario(self, &tema, window, cx).max_h(px(alto));
         let cancelar = boton::texto("gasto-cancelar", "Cancelar", &tema).on_click(cx.listener(|_, _, _, cx| cx.emit(Cerrar)));
         let texto = if self.id.is_some() { "Guardar cambios" } else { "Guardar gasto" };
-        let guardar = boton::relleno("gasto-guardar", &tema).child(boton::etiqueta(texto, boton::tinta_relleno(&tema))).on_click(cx.listener(|e, _, _, cx| e.guardar(cx)));
+        let guardar = boton::relleno("gasto-guardar", &tema)
+            .child(boton::etiqueta(texto, boton::tinta_relleno(&tema)))
+            .on_click(cx.listener(|e, _, _, cx| e.guardar(cx)));
         let yo = cx.weak_entity();
         let cerrar = move |_: &mut Window, cx: &mut App| {
             let _ = yo.update(cx, |_, cx| cx.emit(Cerrar));
@@ -182,7 +194,9 @@ impl Render for EditorGasto {
 }
 
 fn formulario(e: &EditorGasto, tema: &Tema, window: &Window, cx: &Context<EditorGasto>) -> gpui_kit::Stateful<Div> {
-    let fecha = boton::contorno_con_icono("gasto-fecha", i::CALENDAR_MONTH_ROUNDED, fecha_corta(e.fecha), tema).w_full().on_click(cx.listener(|e, _, window, cx| e.abrir_fecha(window, cx)));
+    let fecha = boton::contorno_con_icono("gasto-fecha", i::CALENDAR_MONTH_ROUNDED, fecha_corta(e.fecha), tema)
+        .w_full()
+        .on_click(cx.listener(|e, _, window, cx| e.abrir_fecha(window, cx)));
     let fila = div()
         .flex()
         .items_center()
@@ -247,5 +261,11 @@ fn menu(e: &EditorGasto, cx: &Context<EditorGasto>) -> Option<AnyElement> {
     let elegida = opciones.iter().position(|(id, _)| *id == actual).unwrap_or(0);
     let nombres = opciones.iter().map(|(_, n)| n.clone()).collect();
     let ids: Vec<Option<String>> = opciones.into_iter().map(|(id, _)| id).collect();
-    Some(menu_lista((nombres, elegida), &e.medidas[indice(lista)], cx, move |e: &mut EditorGasto, n| e.poner(lista, ids.get(n).cloned().flatten()), |e| e.lista = None))
+    Some(menu_lista(
+        (nombres, elegida),
+        &e.medidas[indice(lista)],
+        cx,
+        move |e: &mut EditorGasto, n| e.poner(lista, ids.get(n).cloned().flatten()),
+        |e| e.lista = None,
+    ))
 }

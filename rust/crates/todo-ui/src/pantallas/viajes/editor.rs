@@ -156,7 +156,8 @@ impl Render for EditorViaje {
         });
         let no = cerrar.clone();
         let cancelar = boton::texto("viaje-cancelar", "Cancelar", &tema).on_click(move |_, w, cx| no(w, cx));
-        let guardar = boton::relleno_de_color("viaje-guardar", "Guardar", tema.acento, boton::tinta_relleno(&tema)).on_click(cx.listener(|e, _, _, cx| e.guardar(cx)));
+        let guardar =
+            boton::relleno_de_color("viaje-guardar", "Guardar", tema.acento, boton::tinta_relleno(&tema)).on_click(cx.listener(|e, _, _, cx| e.guardar(cx)));
         let titulo = if nuevo { "Nuevo viaje" } else { "Editar viaje" };
         let dialogo = Dialogo::new(titulo, contenido, move |w, cx| cerrar(w, cx)).accion(cancelar).accion(guardar).prioridad(self.prioridad);
         div().child(dialogo).children(self.selector.as_ref().map(|(s, _)| s.clone()))

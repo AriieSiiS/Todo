@@ -335,13 +335,8 @@ impl Render for EditorTarea {
 fn panel(e: &mut EditorTarea, (ancho, alto): (f32, f32), window: &mut Window, cx: &mut Context<EditorTarea>) -> gpui_kit::Stateful<Div> {
     let tema = Tema::actual(cx);
     let nueva = e.tarea.is_none();
-    let formulario = div()
-        .id("formulario-tarea")
-        .flex_1()
-        .min_h_0()
-        .overflow_y_scroll()
-        .track_scroll(&e.desplazamiento)
-        .child(formulario::formulario(e, window, cx));
+    let formulario =
+        div().id("formulario-tarea").flex_1().min_h_0().overflow_y_scroll().track_scroll(&e.desplazamiento).child(formulario::formulario(e, window, cx));
     let pie = pie(nueva, &tema, cx);
     div()
         .id("editor-tarea")

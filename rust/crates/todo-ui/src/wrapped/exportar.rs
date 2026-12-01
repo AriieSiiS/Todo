@@ -106,7 +106,11 @@ pub fn buscar_ffmpeg() -> Option<PathBuf> {
         }
     }
     let paquetes = PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join(r"Microsoft\WinGet\Packages");
-    std::fs::read_dir(paquetes).ok()?.flatten().filter(|e| e.file_name().to_string_lossy().to_lowercase().contains("ffmpeg")).find_map(|e| buscar_en(&e.path(), 3))
+    std::fs::read_dir(paquetes)
+        .ok()?
+        .flatten()
+        .filter(|e| e.file_name().to_string_lossy().to_lowercase().contains("ffmpeg"))
+        .find_map(|e| buscar_en(&e.path(), 3))
 }
 
 fn buscar_en(carpeta: &Path, profundidad: u32) -> Option<PathBuf> {
@@ -192,7 +196,6 @@ impl Codificador {
             })
             .await
     }
-
 }
 
 /// Si se deja a medias (cancelado o con error), ffmpeg se para.

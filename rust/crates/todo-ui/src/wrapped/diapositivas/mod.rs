@@ -31,107 +31,119 @@ use super::piezas::{color_de, Paleta};
 /// Dibuja una diapositiva a partir del resumen.
 type Pinta = fn(&Resumen<'_>, &Lienzo, &mut Window) -> AnyElement;
 
+/// Diapositivas del Wrapped de libros.
+const LIBROS: &[(&str, &str)] = &[
+    ("inicio", "Portada"),
+    ("terminados", "Libros terminados"),
+    ("adivina", "¿A que no lo adivinas?"),
+    ("paginas", "Páginas"),
+    ("kindle", "Tiempo en el Kindle"),
+    ("calendario", "Calendario y racha"),
+    ("dia-record", "Tu día más lector"),
+    ("reloj", "Cuándo lees"),
+    ("meses", "Mes a mes"),
+    ("top", "Los que más tiempo te llevaron"),
+    ("autor", "Autor del año"),
+    ("sagas", "Sagas"),
+    ("generos", "Géneros"),
+    ("epocas", "Viaje en el tiempo"),
+    ("curiosidades", "Datos curiosos"),
+    ("notas", "Tus notas"),
+    ("propositos", "Propósitos"),
+    ("cita", "Cita del año"),
+    ("libro-del-ano", "Libro del año"),
+    ("comparativa", "Frente al año anterior"),
+    ("perfil", "Perfil lector"),
+    ("lo-que-viene", "Lo que viene"),
+    ("resumen", "Resumen final"),
+];
+
+/// Diapositivas del Wrapped de pelis y series.
+const PANTALLA: &[(&str, &str)] = &[
+    ("inicio", "Portada"),
+    ("terminados", "Títulos vistos"),
+    ("pantalla", "Horas frente a la pantalla"),
+    ("adivina", "¿A que no lo adivinas?"),
+    ("extremos", "La más larga y la más corta"),
+    ("maraton", "Tu maratón"),
+    ("semana", "Tu día de sofá"),
+    ("meses", "Mes a mes"),
+    ("creador", "Detrás de la cámara"),
+    ("paises", "Vuelta al mundo"),
+    ("sagas", "Sagas"),
+    ("generos", "Géneros"),
+    ("estrenos", "Estrenos del año"),
+    ("epocas", "Viaje en el tiempo"),
+    ("curiosidades", "Datos curiosos"),
+    ("notas", "Tus notas"),
+    ("propositos", "Propósitos"),
+    ("destacado", "Lo mejor del año"),
+    ("comparativa", "Frente al año anterior"),
+    ("perfil", "Perfil"),
+    ("lo-que-viene", "Lo que viene"),
+    ("resumen", "Resumen final"),
+];
+
+/// Diapositivas del Wrapped de juegos.
+const JUEGOS: &[(&str, &str)] = &[
+    ("inicio", "Portada"),
+    ("terminados", "Juegos completados"),
+    ("logros", "Logros del año"),
+    ("calendario", "Calendario de logros"),
+    ("dia-record", "Tu día de vicio"),
+    ("reloj", "Cuándo juegas"),
+    ("raro", "Tu logro más raro"),
+    ("adivina", "¿A que no lo adivinas?"),
+    ("top-logros", "Los que más logros te dieron"),
+    ("cien", "Al 100 %"),
+    ("horas", "Horas en Steam"),
+    ("meses", "Mes a mes"),
+    ("creador", "El estudio de tu año"),
+    ("sagas", "Sagas"),
+    ("generos", "Géneros"),
+    ("epocas", "Viaje en el tiempo"),
+    ("curiosidades", "Datos curiosos"),
+    ("notas", "Tus notas"),
+    ("propositos", "Propósitos"),
+    ("destacado", "Juego del año"),
+    ("comparativa", "Frente al año anterior"),
+    ("perfil", "Perfil"),
+    ("lo-que-viene", "Lo que viene"),
+    ("resumen", "Resumen final"),
+];
+
+/// Diapositivas del Wrapped general.
+const GENERAL: &[(&str, &str)] = &[
+    ("inicio", "Portada"),
+    ("terminados", "Obras terminadas"),
+    ("adivina", "¿A que no lo adivinas?"),
+    ("reparto", "Libros, pantalla y mando"),
+    ("horas", "Horas de historias"),
+    ("mejores", "Lo mejor de cada tipo"),
+    ("meses", "Mes a mes"),
+    ("dias", "Tus días clave"),
+    ("universo", "Tu universo del año"),
+    ("generos", "Géneros"),
+    ("creador", "El nombre de tu año"),
+    ("sagas", "Sagas"),
+    ("epocas", "Viaje en el tiempo"),
+    ("curiosidades", "Datos curiosos"),
+    ("notas", "Tus notas"),
+    ("propositos", "Propósitos"),
+    ("destacado", "Lo mejor del año"),
+    ("comparativa", "Frente al año anterior"),
+    ("perfil", "Perfil"),
+    ("lo-que-viene", "Lo que viene"),
+    ("resumen", "Resumen final"),
+];
+
 /// Identificadores y nombres de las diapositivas de cada tipo, en orden.
 pub fn nombres(tipo: Tipo) -> &'static [(&'static str, &'static str)] {
     match tipo {
-        Tipo::Libros => &[
-            ("inicio", "Portada"),
-            ("terminados", "Libros terminados"),
-            ("adivina", "¿A que no lo adivinas?"),
-            ("paginas", "Páginas"),
-            ("kindle", "Tiempo en el Kindle"),
-            ("calendario", "Calendario y racha"),
-            ("dia-record", "Tu día más lector"),
-            ("reloj", "Cuándo lees"),
-            ("meses", "Mes a mes"),
-            ("top", "Los que más tiempo te llevaron"),
-            ("autor", "Autor del año"),
-            ("sagas", "Sagas"),
-            ("generos", "Géneros"),
-            ("epocas", "Viaje en el tiempo"),
-            ("curiosidades", "Datos curiosos"),
-            ("notas", "Tus notas"),
-            ("propositos", "Propósitos"),
-            ("cita", "Cita del año"),
-            ("libro-del-ano", "Libro del año"),
-            ("comparativa", "Frente al año anterior"),
-            ("perfil", "Perfil lector"),
-            ("lo-que-viene", "Lo que viene"),
-            ("resumen", "Resumen final"),
-        ],
-        Tipo::Pantalla => &[
-            ("inicio", "Portada"),
-            ("terminados", "Títulos vistos"),
-            ("pantalla", "Horas frente a la pantalla"),
-            ("adivina", "¿A que no lo adivinas?"),
-            ("extremos", "La más larga y la más corta"),
-            ("maraton", "Tu maratón"),
-            ("semana", "Tu día de sofá"),
-            ("meses", "Mes a mes"),
-            ("creador", "Detrás de la cámara"),
-            ("paises", "Vuelta al mundo"),
-            ("sagas", "Sagas"),
-            ("generos", "Géneros"),
-            ("estrenos", "Estrenos del año"),
-            ("epocas", "Viaje en el tiempo"),
-            ("curiosidades", "Datos curiosos"),
-            ("notas", "Tus notas"),
-            ("propositos", "Propósitos"),
-            ("destacado", "Lo mejor del año"),
-            ("comparativa", "Frente al año anterior"),
-            ("perfil", "Perfil"),
-            ("lo-que-viene", "Lo que viene"),
-            ("resumen", "Resumen final"),
-        ],
-        Tipo::Juegos => &[
-            ("inicio", "Portada"),
-            ("terminados", "Juegos completados"),
-            ("logros", "Logros del año"),
-            ("calendario", "Calendario de logros"),
-            ("dia-record", "Tu día de vicio"),
-            ("reloj", "Cuándo juegas"),
-            ("raro", "Tu logro más raro"),
-            ("adivina", "¿A que no lo adivinas?"),
-            ("top-logros", "Los que más logros te dieron"),
-            ("cien", "Al 100 %"),
-            ("horas", "Horas en Steam"),
-            ("meses", "Mes a mes"),
-            ("creador", "El estudio de tu año"),
-            ("sagas", "Sagas"),
-            ("generos", "Géneros"),
-            ("epocas", "Viaje en el tiempo"),
-            ("curiosidades", "Datos curiosos"),
-            ("notas", "Tus notas"),
-            ("propositos", "Propósitos"),
-            ("destacado", "Juego del año"),
-            ("comparativa", "Frente al año anterior"),
-            ("perfil", "Perfil"),
-            ("lo-que-viene", "Lo que viene"),
-            ("resumen", "Resumen final"),
-        ],
-        Tipo::General => &[
-            ("inicio", "Portada"),
-            ("terminados", "Obras terminadas"),
-            ("adivina", "¿A que no lo adivinas?"),
-            ("reparto", "Libros, pantalla y mando"),
-            ("horas", "Horas de historias"),
-            ("mejores", "Lo mejor de cada tipo"),
-            ("meses", "Mes a mes"),
-            ("dias", "Tus días clave"),
-            ("universo", "Tu universo del año"),
-            ("generos", "Géneros"),
-            ("creador", "El nombre de tu año"),
-            ("sagas", "Sagas"),
-            ("epocas", "Viaje en el tiempo"),
-            ("curiosidades", "Datos curiosos"),
-            ("notas", "Tus notas"),
-            ("propositos", "Propósitos"),
-            ("destacado", "Lo mejor del año"),
-            ("comparativa", "Frente al año anterior"),
-            ("perfil", "Perfil"),
-            ("lo-que-viene", "Lo que viene"),
-            ("resumen", "Resumen final"),
-        ],
+        Tipo::Libros => LIBROS,
+        Tipo::Pantalla => PANTALLA,
+        Tipo::Juegos => JUEGOS,
+        Tipo::General => GENERAL,
     }
 }
 
@@ -181,7 +193,6 @@ pub fn portadas_de(r: &Resumen<'_>) -> Vec<String> {
 /// Ayuda para montar la lista con sus paletas (`_Lista`).
 pub(super) struct Lista<'c> {
     calc: &'c Rc<Calculado>,
-    nombres: &'static [(&'static str, &'static str)],
     pub lista: Vec<Diapositiva>,
     ciclo: usize,
     por_portadas: bool,
@@ -193,7 +204,7 @@ impl<'c> Lista<'c> {
         let nombre = r.comun().ajustes.paleta.as_deref().map(|p| p.trim().to_lowercase()).unwrap_or_default();
         let fija = Paleta::por_nombre(&nombre);
         let ciclo = fija.and_then(|f| Paleta::CICLO.iter().position(|p| *p == f)).unwrap_or(0);
-        Lista { calc, nombres: nombres(r.tipo()), lista: Vec::new(), ciclo, por_portadas: fija.is_none() && nombre != "ciclo" }
+        Lista { calc, lista: Vec::new(), ciclo, por_portadas: fija.is_none() && nombre != "ciclo" }
     }
 
     /// Paleta de la siguiente diapositiva: la de su portada o la del ciclo.
@@ -222,8 +233,7 @@ impl<'c> Lista<'c> {
         if self.calc.resumen().comun().ajustes.ocultar.iter().any(|o| o == id) {
             return;
         }
-        let nombre = self.nombres.iter().find(|(i, _)| *i == id).map_or(id, |(_, n)| n);
-        self.lista.push(Diapositiva { id, nombre, paleta, duracion, construir });
+        self.lista.push(Diapositiva { id, paleta, duracion, construir });
     }
 
     /// Una diapositiva común con datos suficientes, con el identificador

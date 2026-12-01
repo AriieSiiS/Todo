@@ -38,7 +38,8 @@ pub fn calendario(l: &Lienzo, dias: Vec<(NaiveDate, f64)>, anio: i32, racha: Opt
                         blanco((0.35 + 0.65 * (s / maximo).sqrt() as f32) * aparicion)
                     };
                     let lado = (celda - 1.6) * k;
-                    window.paint_quad(fill(Bounds::new(point(px(x + 0.8 * k), px(y + 0.8 * k)), size(px(lado), px(lado))), c).corner_radii(px(celda * 0.28 * k)));
+                    window
+                        .paint_quad(fill(Bounds::new(point(px(x + 0.8 * k), px(y + 0.8 * k)), size(px(lado), px(lado))), c).corner_radii(px(celda * 0.28 * k)));
                     let Some(siguiente) = dia.succ_opt() else { break };
                     dia = siguiente;
                 }
@@ -70,7 +71,10 @@ pub fn reloj(l: &Lienzo, horas: [f64; 24], lado: f32) -> Div {
         move |b: Bounds<Pixels>, _, window, _| {
             let centro = (f32::from(b.center().x), f32::from(b.center().y));
             let r_int = (interior - 6.0) * k;
-            window.paint_quad(fill(Bounds::new(point(px(centro.0 - r_int), px(centro.1 - r_int)), size(px(2.0 * r_int), px(2.0 * r_int))), blanco(0.07 * giro)).corner_radii(px(r_int)));
+            window.paint_quad(
+                fill(Bounds::new(point(px(centro.0 - r_int), px(centro.1 - r_int)), size(px(2.0 * r_int), px(2.0 * r_int))), blanco(0.07 * giro))
+                    .corner_radii(px(r_int)),
+            );
             for (h, valor) in horas.iter().enumerate() {
                 let angulo = -std::f32::consts::FRAC_PI_2 + h as f32 / 24.0 * std::f32::consts::TAU;
                 let valor = (valor / maximo) as f32;
@@ -86,7 +90,14 @@ pub fn reloj(l: &Lienzo, horas: [f64; 24], lado: f32) -> Div {
     let etiquetas = [0, 6, 12, 18].into_iter().map(|h| {
         let angulo = -std::f32::consts::FRAC_PI_2 + h as f32 / 24.0 * std::f32::consts::TAU;
         let (x, y) = (radio + angulo.cos() * (radio - 6.0), radio + angulo.sin() * (radio - 6.0));
-        div().absolute().left(l.px(x - 10.0)).top(l.px(y - 7.0)).w(l.px(20.0)).flex().justify_center().child(l.texto(h.to_string(), 10.0).peso(800).color(blanco(0.6 * giro)))
+        div()
+            .absolute()
+            .left(l.px(x - 10.0))
+            .top(l.px(y - 7.0))
+            .w(l.px(20.0))
+            .flex()
+            .justify_center()
+            .child(l.texto(h.to_string(), 10.0).peso(800).color(blanco(0.6 * giro)))
     });
     div().relative().size(l.px(lado)).child(dibujo.size_full()).children(etiquetas)
 }

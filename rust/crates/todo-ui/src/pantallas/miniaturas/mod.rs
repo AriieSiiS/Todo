@@ -150,7 +150,7 @@ impl PantallaMiniaturas {
         let si: Accion = Rc::new(move |_, cx: &mut App| {
             let _ = yo2.update(cx, |p, cx| p.borrar_confirmado(cx));
         });
-        Some(dialogos::confirmacion("Eliminar caja", format!("Se borrará «{nombre}» con su guía y sus fotos."), "Eliminar", tema, no, si))
+        Some(dialogos::confirmacion("Eliminar caja", format!("Se borrará «{nombre}» con su guía y sus fotos."), "Eliminar", tema, (no, si)))
     }
 }
 

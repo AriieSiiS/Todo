@@ -64,8 +64,7 @@ impl PantallaPlantas {
     pub fn new(datos: Entity<Datos>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         cx.observe(&datos, |_, _, cx| cx.notify()).detach();
         let tema = Tema::actual(cx);
-        let busqueda =
-            cx.new(|cx| Campo::new("", Estilo::campo(&tema), window, cx).etiqueta("Buscar plantas").pista("Nombre, especie, ubicación o etiqueta…"));
+        let busqueda = cx.new(|cx| Campo::new("", Estilo::campo(&tema), window, cx).etiqueta("Buscar plantas").pista("Nombre, especie, ubicación o etiqueta…"));
         cx.subscribe(&busqueda, |_, _, _: &EventoCampo, cx| cx.notify()).detach();
         Self {
             datos,
@@ -159,7 +158,8 @@ impl PantallaPlantas {
 impl Render for PantallaPlantas {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let tema = Tema::actual(cx);
-        let anadir = boton::accion_cabecera("plantas-anadir", i::ADD_ROUNDED, "Añadir planta").on_click(cx.listener(|p, _, window, cx| p.abrir_editor(None, window, cx)));
+        let anadir = boton::accion_cabecera("plantas-anadir", i::ADD_ROUNDED, "Añadir planta")
+            .on_click(cx.listener(|p, _, window, cx| p.abrir_editor(None, window, cx)));
         let confirmacion = self.confirmacion(&tema, cx);
         div()
             .size_full()

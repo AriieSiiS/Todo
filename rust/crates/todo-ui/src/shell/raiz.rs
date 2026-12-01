@@ -36,15 +36,7 @@ impl Raiz {
 
 impl Render for Raiz {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        if window.focused(cx).is_none() {
-            let foco = self.foco.clone();
-            window.defer(cx, move |window, cx| window.focus(&foco, cx));
-        }
-        todo_ui_kit::dialogo::olvidar_escapes(cx);
-        let tema = Tema::segun(self.datos.read(cx).espacio.estado.modo_oscuro);
-        if cx.try_global::<Tema>() != Some(&tema) {
-            cx.set_global(tema);
-        }
+        let tema = self.preparar(window, cx);
         let seccion = self.datos.read(cx).espacio.seccion();
         let pagina = self.pantallas.vista(seccion, &self.datos, window, cx);
         div()
@@ -82,6 +74,20 @@ impl Render for Raiz {
 }
 
 impl Raiz {
+    /// Devuelve el foco si se perdió y pone el tema (claro u oscuro) que toca.
+    fn preparar(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Tema {
+        if window.focused(cx).is_none() {
+            let foco = self.foco.clone();
+            window.defer(cx, move |window, cx| window.focus(&foco, cx));
+        }
+        todo_ui_kit::dialogo::olvidar_escapes(cx);
+        let tema = Tema::segun(self.datos.read(cx).espacio.estado.modo_oscuro);
+        if cx.try_global::<Tema>() != Some(&tema) {
+            cx.set_global(tema);
+        }
+        tema
+    }
+
     /// Una sola a la vez, como `_quickCaptureOpen`.
     fn nota_rapida(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.nota_rapida.is_some() {

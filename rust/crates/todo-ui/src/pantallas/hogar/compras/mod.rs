@@ -241,15 +241,18 @@ fn estados(p: &PantallaCompras, tema: &Tema, cx: &Context<PantallaCompras>) -> S
             Vista::Todos => total,
             Vista::Comprados => total - pendientes,
         };
-        pastilla::filtro(format!("compras-{}", v.texto()), format!("{} ({cuantos})", v.texto()), None, p.vista == v, tema).on_click(cx.listener(move |p, _, _, cx| {
-            p.vista = v;
-            cx.notify();
-        }))
+        pastilla::filtro(format!("compras-{}", v.texto()), format!("{} ({cuantos})", v.texto()), None, p.vista == v, tema).on_click(cx.listener(
+            move |p, _, _, cx| {
+                p.vista = v;
+                cx.notify();
+            },
+        ))
     });
-    let prioritarias = pastilla::filtro("compras-prioritarias", "Prioritarias", Some(i::STAR_OUTLINE_ROUNDED), p.prioritarias, tema).on_click(cx.listener(|p, _, _, cx| {
-        p.prioritarias = !p.prioritarias;
-        cx.notify();
-    }));
+    let prioritarias =
+        pastilla::filtro("compras-prioritarias", "Prioritarias", Some(i::STAR_OUTLINE_ROUNDED), p.prioritarias, tema).on_click(cx.listener(|p, _, _, cx| {
+            p.prioritarias = !p.prioritarias;
+            cx.notify();
+        }));
     fila_de_pildoras("compras-estados").children(pildoras).child(prioritarias)
 }
 

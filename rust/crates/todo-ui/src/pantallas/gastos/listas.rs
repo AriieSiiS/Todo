@@ -18,7 +18,13 @@ use super::piezas::{chip_suave, circulo, fila, panel};
 use super::{MenuGastos, PantallaGastos};
 
 /// Botón «Nuevo …» de la cabecera del panel (`FilledButton.icon`).
-fn nuevo(id: &'static str, texto: &'static str, tema: &Tema, cx: &Context<PantallaGastos>, abrir: fn(&mut PantallaGastos, &mut gpui_kit::Window, &mut Context<PantallaGastos>)) -> AnyElement {
+fn nuevo(
+    id: &'static str,
+    texto: &'static str,
+    tema: &Tema,
+    cx: &Context<PantallaGastos>,
+    abrir: fn(&mut PantallaGastos, &mut gpui_kit::Window, &mut Context<PantallaGastos>),
+) -> AnyElement {
     boton::relleno_con_icono(id, i::ADD_ROUNDED, texto, tema).on_click(cx.listener(move |p, _, window, cx| abrir(p, window, cx))).into_any_element()
 }
 
@@ -75,12 +81,9 @@ fn fila_fijo(p: &mut PantallaGastos, pago: &PagoFijo, hoy: NaiveDate, tema: &Tem
     let equivalente = if pago.frecuencia == FrecuenciaPago::Mensual { String::new() } else { format!(" - ≈ {}/mes", dinero(coste_mensual(pago))) };
     let subtitulo = format!("{} - {metodo} - {}{equivalente}", categoria.map_or("Sin categoría", |c| c.nombre.as_str()), pago.frecuencia.nombre());
     let color = icono_categoria(categoria, 24.0).1;
-    let fechas = div()
-        .flex()
-        .flex_col()
-        .items_end()
-        .child(Texto::cuerpo(dinero(pago.importe), tema.texto_fuerte).peso(800).una_linea())
-        .child(Texto::cuerpo(format!("{} · {}", fecha_corta(pago.proximo.dia()), cuando_cobro((pago.proximo.dia() - hoy).num_days())), tema.texto_fuerte).una_linea());
+    let fechas = div().flex().flex_col().items_end().child(Texto::cuerpo(dinero(pago.importe), tema.texto_fuerte).peso(800).una_linea()).child(
+        Texto::cuerpo(format!("{} · {}", fecha_corta(pago.proximo.dia()), cuando_cobro((pago.proximo.dia() - hoy).num_days())), tema.texto_fuerte).una_linea(),
+    );
     let mut derecha = vec![fechas.into_any_element(), div().w(px(8.0)).flex_none().into_any_element()];
     if pago.activo {
         derecha.push(registrar(&pago.id, tema, cx));
@@ -183,7 +186,8 @@ pub(super) fn metodos(p: &PantallaGastos, tema: &Tema, cx: &Context<PantallaGast
         let color = argb(m.color);
         let icono = Icono::guardado(m.icono, i::CREDIT_CARD_ROUNDED, color);
         let estado = if m.activo { "Activo" } else { "Inactivo" };
-        let derecha = vec![div().w(px(8.0)).flex_none().into_any_element(), conmutador(format!("metodo-{}", m.id), m.activo, tema, cx, Conmutar::Metodo(m.id.clone()))];
+        let derecha =
+            vec![div().w(px(8.0)).flex_none().into_any_element(), conmutador(format!("metodo-{}", m.id), m.activo, tema, cx, Conmutar::Metodo(m.id.clone()))];
         fila(circulo(icono, color, 20.0), &m.nombre, estado.into(), derecha, tema)
     });
     let accion = nuevo("nuevo-metodo-pago", "Nuevo método", tema, cx, |p, w, cx| p.abrir_nombre(Nombre::Metodo, w, cx));

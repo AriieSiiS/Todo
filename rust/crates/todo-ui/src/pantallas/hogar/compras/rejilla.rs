@@ -74,7 +74,9 @@ pub(super) fn imagen(a: &ArticuloCompra, miniatura: bool, tema: &Tema) -> Div {
     let ruta = if miniatura { a.ruta_miniatura() } else { &a.imagen };
     let reserva = *tema;
     let dibujo = match archivo_de(SECCION, ruta) {
-        Some(ruta) => en_hueco(nitida(ruta).object_fit(ObjectFit::Contain).with_fallback(move || bolsa(&reserva).into_any_element()).into_element()).into_any_element(),
+        Some(ruta) => {
+            en_hueco(nitida(ruta).object_fit(ObjectFit::Contain).with_fallback(move || bolsa(&reserva).into_any_element()).into_element()).into_any_element()
+        }
         None => bolsa(tema).into_any_element(),
     };
     div().size_full().bg(tema.panel_alt).child(dibujo)
@@ -174,6 +176,31 @@ fn tarjeta(a: &ArticuloCompra, tema: &Tema, cx: &Context<PantallaCompras>) -> St
         .on_mouse_down(MouseButton::Right, cx.listener(move |p, ev: &MouseDownEvent, _, cx| p.abrir_menu(MenuCompra::Articulo(menu.clone()), ev.position, cx)))
 }
 
+/// Pie de una carpeta: nombre, cuántos productos y «Ver opciones».
+fn textos_carpeta(nombre: &str, cuantos: usize, tema: &Tema) -> Div {
+    let titulo = div()
+        .flex()
+        .items_center()
+        .child(Icono::new(i::FOLDER_OUTLINED, tema.acento).tam(20.0))
+        .child(div().w(px(8.0)))
+        .child(div().flex_1().min_w_0().child(Texto::new(nombre.to_owned(), tema.texto_fuerte).peso(800).max_lineas(2)));
+    let opciones = div()
+        .flex()
+        .items_center()
+        .child(div().flex_1().child(Texto::new("Ver opciones", tema.acento).tam(13.0)))
+        .child(Icono::new(i::CHEVRON_RIGHT_ROUNDED, tema.acento).tam(20.0));
+    div()
+        .flex_none()
+        .p(px(13.0))
+        .flex()
+        .flex_col()
+        .child(titulo)
+        .child(div().h(px(6.0)))
+        .child(Texto::new(format!("{cuantos} {}", if cuantos == 1 { "producto" } else { "productos" }), tema.texto_suave).tam(12.0))
+        .child(div().h(px(10.0)))
+        .child(opciones)
+}
+
 fn carpeta((categoria, sub): (&String, &String), articulos: &[ArticuloCompra], tema: &Tema, cx: &Context<PantallaCompras>) -> Option<Stateful<Div>> {
     let portada = articulos.iter().find(|a| !a.imagen.is_empty()).or(articulos.first())?;
     let clave = (categoria.clone(), sub.clone());
@@ -186,35 +213,16 @@ fn carpeta((categoria, sub): (&String, &String), articulos: &[ArticuloCompra], t
         }),
     );
     let mas = div().rounded_full().bg(tema.panel).child(mas);
-    let nombre = if sub.is_empty() { categoria.clone() } else { sub.clone() };
-    let cuantos = articulos.len();
-    let titulo = div()
-        .flex()
-        .items_center()
-        .child(Icono::new(i::FOLDER_OUTLINED, tema.acento).tam(20.0))
-        .child(div().w(px(8.0)))
-        .child(div().flex_1().min_w_0().child(Texto::new(nombre, tema.texto_fuerte).peso(800).max_lineas(2)));
-    let opciones = div()
-        .flex()
-        .items_center()
-        .child(div().flex_1().child(Texto::new("Ver opciones", tema.acento).tam(13.0)))
-        .child(Icono::new(i::CHEVRON_RIGHT_ROUNDED, tema.acento).tam(20.0));
-    let textos = div()
-        .flex_none()
-        .p(px(13.0))
-        .flex()
-        .flex_col()
-        .child(titulo)
-        .child(div().h(px(6.0)))
-        .child(Texto::new(format!("{cuantos} {}", if cuantos == 1 { "producto" } else { "productos" }), tema.texto_suave).tam(12.0))
-        .child(div().h(px(10.0)))
-        .child(opciones);
+    let textos = textos_carpeta(if sub.is_empty() { categoria } else { sub }, articulos.len(), tema);
     let tarjeta = marco(format!("carpeta-{categoria}-{sub}"), [foto(portada, categoria, mas, tema), textos], tema)
         .on_click(cx.listener(move |p, _, _, cx| {
             p.carpeta = Some(abrir.clone());
             cx.notify();
         }))
-        .on_mouse_down(MouseButton::Right, cx.listener(move |p, ev: &MouseDownEvent, _, cx| p.abrir_menu(MenuCompra::Carpeta(menu.0.clone(), menu.1.clone()), ev.position, cx)));
+        .on_mouse_down(
+            MouseButton::Right,
+            cx.listener(move |p, ev: &MouseDownEvent, _, cx| p.abrir_menu(MenuCompra::Carpeta(menu.0.clone(), menu.1.clone()), ev.position, cx)),
+        );
     Some(tarjeta)
 }
 

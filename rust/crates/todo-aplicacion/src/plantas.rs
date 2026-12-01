@@ -47,7 +47,8 @@ impl Espacio {
 
     /// Ubicaciones de las plantas activas, sin repetir y en orden.
     pub fn ubicaciones_plantas(&self) -> Vec<String> {
-        let mut lista: Vec<String> = self.estado.plantas.iter().filter(|p| !p.archivada).map(|p| p.ubicacion.trim().to_owned()).filter(|u| !u.is_empty()).collect();
+        let mut lista: Vec<String> =
+            self.estado.plantas.iter().filter(|p| !p.archivada).map(|p| p.ubicacion.trim().to_owned()).filter(|u| !u.is_empty()).collect();
         lista.sort();
         lista.dedup();
         lista
@@ -75,7 +76,8 @@ impl Espacio {
 
     /// `_nextPlantTask`: primer día (en dos años) con un cuidado pendiente.
     pub fn proximo_cuidado(&self, planta: &str) -> Option<NaiveDate> {
-        let tareas: Vec<_> = self.estado.tareas.iter().filter(|t| t.planta_origen.as_deref() == Some(planta) && t.estado == EstadoTarea::Activa).cloned().collect();
+        let tareas: Vec<_> =
+            self.estado.tareas.iter().filter(|t| t.planta_origen.as_deref() == Some(planta) && t.estado == EstadoTarea::Activa).cloned().collect();
         if tareas.is_empty() {
             return None;
         }
@@ -193,14 +195,7 @@ pub fn id_foto() -> String {
 
 /// Foto nueva del historial.
 pub fn foto_nueva(id: String, tomada: NaiveDate, notas: &str, (imagen, miniatura, sha): (String, String, String)) -> FotoPlanta {
-    FotoPlanta {
-        id,
-        tomada: FechaHora::local(tomada.and_time(chrono::NaiveTime::MIN)),
-        imagen,
-        miniatura,
-        sha_imagen: sha,
-        notas: notas.trim().into(),
-    }
+    FotoPlanta { id, tomada: FechaHora::local(tomada.and_time(chrono::NaiveTime::MIN)), imagen, miniatura, sha_imagen: sha, notas: notas.trim().into() }
 }
 
 fn texto_buscable(p: &Planta) -> String {

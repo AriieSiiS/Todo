@@ -45,7 +45,7 @@ fn grupo(p: &PantallaRopa, estado: EstadoLavado, prendas: &[&Prenda], tema: &Tem
             p.lavado_abiertos.insert(estado.texto().to_owned(), !abierto);
             cx.notify();
         }));
-    let filas = abierto.then(|| prendas.iter().map(|x| fila(p, x, tema, cx)).collect::<Vec<_>>()).unwrap_or_default();
+    let filas = if abierto { prendas.iter().map(|x| fila(p, x, tema, cx)).collect() } else { Vec::new() };
     div().flex().flex_col().child(cabecera).children(filas)
 }
 

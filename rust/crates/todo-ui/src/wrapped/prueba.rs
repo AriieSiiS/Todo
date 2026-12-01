@@ -21,7 +21,7 @@ use super::piezas::precargar_colores;
 use crate::datos::Datos;
 
 /// Guarda todas las imágenes (y el vídeo si se pide) y devuelve qué hizo.
-pub fn exportar_sin_ventana(tipo: Tipo, anio: i32, datos: Entity<Datos>, destino: PathBuf, video: bool, cx: &mut App) {
+pub fn exportar_sin_ventana((tipo, anio): (Tipo, i32), datos: Entity<Datos>, destino: PathBuf, video: bool, cx: &mut App) {
     let estado = &datos.read(cx).espacio.estado;
     let (biblioteca, propositos) = (estado.biblioteca.clone(), estado.propositos.clone());
     let ajustes = leer_ajustes();

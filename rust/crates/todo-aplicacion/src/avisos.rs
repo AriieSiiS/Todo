@@ -111,9 +111,7 @@ fn cada_dia(ahora: NaiveDateTime, hora: u32) -> impl Iterator<Item = NaiveDateTi
 fn comienzos_del_dia(estado: &Estado, ahora: NaiveDateTime) -> Vec<PlanAviso> {
     let activas = estado.tareas.iter().filter(|t| t.estado == EstadoTarea::Activa && !en_rutina_pausada(estado, t)).count();
     let cuerpo = format!("Tienes {activas} tareas activas para revisar.");
-    cada_dia(ahora, estado.ajustes_dia.siguiente_dia_visible)
-        .map(|cuando| diario(100_000_000, "Comienza tu día real", &cuerpo, cuando))
-        .collect()
+    cada_dia(ahora, estado.ajustes_dia.siguiente_dia_visible).map(|cuando| diario(100_000_000, "Comienza tu día real", &cuerpo, cuando)).collect()
 }
 
 fn cierres_del_dia(estado: &Estado, ahora: NaiveDateTime) -> Vec<PlanAviso> {

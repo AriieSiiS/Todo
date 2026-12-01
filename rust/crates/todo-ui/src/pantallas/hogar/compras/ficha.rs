@@ -51,7 +51,12 @@ fn filas(a: &ArticuloCompra) -> Vec<(&'static str, String)> {
 
 /// Etiqueta de 12 en gris y el valor en 600 (`_ShoppingPrice` y los datos).
 fn dato(etiqueta: &'static str, valor: String, tema: &Tema) -> Div {
-    div().flex().flex_col().child(Texto::new(etiqueta, tema.texto_suave).tam(12.0)).child(div().h(px(2.0))).child(Texto::new(valor, tema.texto_fuerte).peso(600))
+    div()
+        .flex()
+        .flex_col()
+        .child(Texto::new(etiqueta, tema.texto_suave).tam(12.0))
+        .child(div().h(px(2.0)))
+        .child(Texto::new(valor, tema.texto_fuerte).peso(600))
 }
 
 /// «Notas» o «Investigación y comparativas» con su texto.
@@ -157,7 +162,12 @@ fn ancho(b: Stateful<Div>) -> Stateful<Div> {
 }
 
 /// Opción de menú que cierra los menús y hace algo con la pantalla.
-fn opcion(texto: &str, icono: Option<char>, cx: &Context<PantallaCompras>, hacer: impl Fn(&mut PantallaCompras, &mut Window, &mut Context<PantallaCompras>) + 'static) -> Opcion {
+fn opcion(
+    texto: &str,
+    icono: Option<char>,
+    cx: &Context<PantallaCompras>,
+    hacer: impl Fn(&mut PantallaCompras, &mut Window, &mut Context<PantallaCompras>) + 'static,
+) -> Opcion {
     let yo = cx.weak_entity();
     let o = Opcion::new(texto.to_owned(), move |window, cx: &mut App| {
         let _ = yo.update(cx, |p, cx| {

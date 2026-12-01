@@ -130,7 +130,7 @@ impl PantallaRopa {
     }
 
     /// Guarda el render (en segundo plano) y cierra el diálogo del conjunto.
-    fn guardar_render(&mut self, id: &str, nueva: Nueva, hecho: &'static str, fallo: &'static str, cx: &mut Context<Self>) {
+    fn guardar_render(&mut self, id: &str, nueva: Nueva, (hecho, fallo): (&'static str, &'static str), cx: &mut Context<Self>) {
         let id = id.to_owned();
         cx.spawn(async move |pantalla, cx| {
             let clave = id.clone();
@@ -154,7 +154,7 @@ impl PantallaRopa {
         cx.spawn(async move |pantalla, cx| {
             let Some(resultado) = imagen::elegir(cx).await else { return };
             let _ = pantalla.update(cx, |p, cx| match resultado {
-                Ok(nueva) => p.guardar_render(&id, nueva, "Render del conjunto actualizado.", "No se pudo importar la imagen", cx),
+                Ok(nueva) => p.guardar_render(&id, nueva, ("Render del conjunto actualizado.", "No se pudo importar la imagen"), cx),
                 Err(texto) => p.avisar(format!("No se pudo importar la imagen: {texto}"), cx),
             });
         })
@@ -163,7 +163,7 @@ impl PantallaRopa {
 
     pub(super) fn pegar_render(&mut self, id: &str, cx: &mut Context<Self>) {
         match imagen::del_portapapeles(cx) {
-            Ok(nueva) => self.guardar_render(id, nueva, "Imagen pegada en el conjunto.", "No se pudo pegar la imagen", cx),
+            Ok(nueva) => self.guardar_render(id, nueva, ("Imagen pegada en el conjunto.", "No se pudo pegar la imagen"), cx),
             Err(texto) => self.avisar(texto, cx),
         }
     }

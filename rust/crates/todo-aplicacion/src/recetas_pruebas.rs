@@ -47,7 +47,8 @@ fn menu_antiguo_sin_comidas() {
 #[test]
 fn catalogo_favoritas_primero_y_busqueda() {
     let e = espacio(DATOS);
-    let todas = |consulta, categoria| e.catalogo_recetas(&FiltroRecetas { consulta, categoria, favoritas: false }).iter().map(|r| r.id.clone()).collect::<Vec<_>>();
+    let todas =
+        |consulta, categoria| e.catalogo_recetas(&FiltroRecetas { consulta, categoria, favoritas: false }).iter().map(|r| r.id.clone()).collect::<Vec<_>>();
     assert_eq!(todas("", None), vec!["r2", "r1"]);
     assert_eq!(todas("HUEVOS", None), vec!["r1"]);
     assert_eq!(todas("", Some("Cena")), vec!["r1"]);
@@ -118,7 +119,8 @@ fn compra_del_menu_entero_y_de_una_seleccion() {
     let t = e.estado.tarea(&id).expect("tarea").clone();
     assert_eq!(t.titulo, "Comprar selección de Menú 01");
     assert_eq!(t.descripcion.as_deref(), Some("Lista de compra del menú para 2 personas · 1 comida · 1 día"));
-    let hijas: Vec<String> = t.subtareas.iter().filter_map(|s| e.estado.tarea(s)).map(|s| format!("{}|{}", s.titulo, s.descripcion.clone().unwrap_or_default())).collect();
+    let hijas: Vec<String> =
+        t.subtareas.iter().filter_map(|s| e.estado.tarea(s)).map(|s| format!("{}|{}", s.titulo, s.descripcion.clone().unwrap_or_default())).collect();
     assert_eq!(hijas, vec!["Avena|avena", "Leche|avena"]);
     assert!(e.lista_a_mano("  ", "pan").is_err());
     let id = e.lista_a_mano("Súper", "pan\n\n leche ").expect("lista");

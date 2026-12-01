@@ -116,7 +116,9 @@ impl AjustesTipo {
     pub fn desde_json(json: &Map<String, Value>) -> Self {
         let texto = |c: &str| json.get(c).and_then(Value::as_str).map(str::trim).filter(|t| !t.is_empty()).map(str::to_owned);
         let lista = |c: &str| {
-            json.get(c).and_then(Value::as_array).map_or(Vec::new(), |l| l.iter().filter_map(Value::as_str).map(str::trim).filter(|t| !t.is_empty()).map(str::to_owned).collect())
+            json.get(c)
+                .and_then(Value::as_array)
+                .map_or(Vec::new(), |l| l.iter().filter_map(Value::as_str).map(str::trim).filter(|t| !t.is_empty()).map(str::to_owned).collect())
         };
         AjustesTipo {
             portada: texto("portada"),
@@ -277,14 +279,8 @@ impl EstadoWrapped {
     }
 
     pub fn desde_json(json: &Value) -> Self {
-        let fechas = |c: &str| {
-            json.get(c)
-                .and_then(Value::as_object)
-                .into_iter()
-                .flatten()
-                .filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned())))
-                .collect()
-        };
+        let fechas =
+            |c: &str| json.get(c).and_then(Value::as_object).into_iter().flatten().filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned()))).collect();
         EstadoWrapped { avisados: fechas("avisados"), vistos: fechas("vistos") }
     }
 

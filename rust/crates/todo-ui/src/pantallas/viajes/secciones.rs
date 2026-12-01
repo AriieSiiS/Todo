@@ -29,14 +29,18 @@ pub fn cuerpo(d: &DetalleViaje, v: &Viaje, tema: &Tema, cx: &mut Context<Detalle
         hijos.push(div().pt(px(12.0)).child(Texto::cuerpo(v.notas.clone(), tema.texto_fuerte)).into_any_element());
     }
     hijos.push(espacio());
-    hijos.push(titulo("Itinerario y reservas", vec![anadir("viaje-anadir-reserva", "Añadir", i::ADD_ROUNDED, tema, cx, |d, w, cx| d.abrir_reserva(None, w, cx))], tema));
+    hijos.push(titulo(
+        "Itinerario y reservas",
+        vec![anadir(("viaje-anadir-reserva", "Añadir", i::ADD_ROUNDED), tema, cx, |d, w, cx| d.abrir_reserva(None, w, cx))],
+        tema,
+    ));
     if v.reservas.is_empty() {
         hijos.push(Texto::cuerpo("Sin reservas todavía.", tema.texto_suave).into_any_element());
     }
     hijos.extend(reservas_ordenadas(v).into_iter().map(|r| fila_reserva(r, tema, cx).into_any_element()));
     hijos.push(espacio());
-    let enlace = anadir("viaje-anadir-enlace", "Enlace", i::LINK_ROUNDED, tema, cx, |d, w, cx| d.abrir_enlace(w, cx));
-    let pdf = anadir("viaje-anadir-pdf", "PDF", i::ADD_ROUNDED, tema, cx, |d, _, cx| d.anadir_pdf(cx));
+    let enlace = anadir(("viaje-anadir-enlace", "Enlace", i::LINK_ROUNDED), tema, cx, |d, w, cx| d.abrir_enlace(w, cx));
+    let pdf = anadir(("viaje-anadir-pdf", "PDF", i::ADD_ROUNDED), tema, cx, |d, _, cx| d.anadir_pdf(cx));
     hijos.push(titulo("Documentos", vec![enlace, pdf], tema));
     if v.documentos.is_empty() {
         hijos.push(Texto::cuerpo("Sin documentos.", tema.texto_suave).into_any_element());
@@ -64,9 +68,7 @@ fn titulo(texto: &'static str, botones: Vec<Stateful<Div>>, tema: &Tema) -> AnyE
 }
 
 fn anadir(
-    id: &'static str,
-    texto: &'static str,
-    icono: char,
+    (id, texto, icono): (&'static str, &'static str, char),
     tema: &Tema,
     cx: &mut Context<DetalleViaje>,
     accion: impl Fn(&mut DetalleViaje, &mut Window, &mut Context<DetalleViaje>) + 'static,
@@ -126,7 +128,9 @@ fn fila_documento(doc: &DocumentoViaje, tema: &Tema, cx: &mut Context<DetalleVia
         cx.stop_propagation();
         d.quitar_documento(borrar.clone(), cx);
     }));
-    fila(format!("documento-{}", doc.id), icono, &doc.titulo, None, tema).on_click(cx.listener(move |d, _, _, cx| d.abrir_documento(&archivo, &url, cx))).child(x)
+    fila(format!("documento-{}", doc.id), icono, &doc.titulo, None, tema)
+        .on_click(cx.listener(move |d, _, _, cx| d.abrir_documento(&archivo, &url, cx)))
+        .child(x)
 }
 
 /// `_TripPackingPicker`: la maleta asociada y «Crear» o «Ir a Ropa».
@@ -144,9 +148,15 @@ fn maleta(d: &DetalleViaje, v: &Viaje, tema: &Tema, cx: &mut Context<DetalleViaj
             d.cambiar(cx, |e| e.crear_maleta_de_viaje(&id));
         }))
     } else {
-        boton::contorno_icono_tinta("viaje-ir-a-ropa", i::CHECKROOM_ROUNDED, "Ir a Ropa", tema).on_click(cx.listener(|_, _, _, cx| cx.emit(EventoDetalle::IrARopa)))
+        boton::contorno_icono_tinta("viaje-ir-a-ropa", i::CHECKROOM_ROUNDED, "Ir a Ropa", tema)
+            .on_click(cx.listener(|_, _, _, cx| cx.emit(EventoDetalle::IrARopa)))
     };
-    div().flex().items_center().child(div().flex_1().min_w_0().child(con_etiqueta(campo, "Maleta de Ropa asociada", tema))).child(div().w(px(10.0)).flex_none()).child(boton)
+    div()
+        .flex()
+        .items_center()
+        .child(div().flex_1().min_w_0().child(con_etiqueta(campo, "Maleta de Ropa asociada", tema)))
+        .child(div().w(px(10.0)).flex_none())
+        .child(boton)
 }
 
 /// Menú de la maleta: «Sin maleta» y las de Ropa.
@@ -157,7 +167,8 @@ pub fn menu_maleta(d: &DetalleViaje, cx: &mut Context<DetalleViaje>) -> Option<i
     let espacio = &d.datos.read(cx).espacio;
     let viaje = espacio.viaje(&d.id)?;
     let ids: Vec<Option<String>> = std::iter::once(None).chain(espacio.estado.maletas.iter().map(|m| Some(m.id.clone()))).collect();
-    let opciones = std::iter::once("Sin maleta".to_owned()).chain(espacio.estado.maletas.iter().map(|m| m.nombre.clone())).map(|t| Opcion::texto(t).fuerte()).collect();
+    let opciones =
+        std::iter::once("Sin maleta".to_owned()).chain(espacio.estado.maletas.iter().map(|m| m.nombre.clone())).map(|t| Opcion::texto(t).fuerte()).collect();
     let elegida = ids.iter().position(|id| id.is_some() && *id == viaje.maleta).unwrap_or(0);
     let (yo, yo2) = (cx.weak_entity(), cx.weak_entity());
     let cerrar = Rc::new(move |_: &mut Window, cx: &mut App| {

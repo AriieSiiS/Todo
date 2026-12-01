@@ -85,7 +85,13 @@ fn dialogo(p: &PantallaBiblioteca, window: &Window, cx: &Context<PantallaBibliot
     let proxima = espacio.proxima_sesion();
     let vista = Vista { p, proxima: proxima.as_ref().map(|s| s.id.clone()), hoy: espacio.ahora().date(), tema: &tema };
     let cuerpo = if clubs.is_empty() {
-        div().size_full().flex().items_center().justify_center().child(Texto::new("Todavía no hay libros en el club de lectura.", tema.texto_suave).tam(16.0)).into_any_element()
+        div()
+            .size_full()
+            .flex()
+            .items_center()
+            .justify_center()
+            .child(Texto::new("Todavía no hay libros en el club de lectura.", tema.texto_suave).tam(16.0))
+            .into_any_element()
     } else if espacio.club_por_fecha() {
         por_fecha(&vista, clubs, ancho - 2.0 * RELLENO, cx)
     } else {
@@ -127,9 +133,10 @@ fn cabecera(p: &PantallaBiblioteca, proxima: Option<&SesionClub>, tema: &Tema, w
         let _ = yo.update(cx, |p, cx| p.cambiar(cx, |e| e.poner_club_por_fecha(n == 1)));
     });
     let opciones = [(i::GRID_VIEW_ROUNDED, "Por clubes"), (i::EVENT_NOTE_OUTLINED, "Por fecha")];
-    let orden = segmentado::con_iconos("club-orden", &opciones, segmentado::Eleccion { elegida: usize::from(espacio.club_por_fecha()), al_elegir }, tema, window);
-    let anadir =
-        boton::relleno_con_icono("club-anadir", i::ADD_ROUNDED, "Añadir libro", tema).on_click(cx.listener(|p, _, window, cx| p.editar_sesion(None, window, cx)));
+    let orden =
+        segmentado::con_iconos("club-orden", &opciones, segmentado::Eleccion { elegida: usize::from(espacio.club_por_fecha()), al_elegir }, tema, window);
+    let anadir = boton::relleno_con_icono("club-anadir", i::ADD_ROUNDED, "Añadir libro", tema)
+        .on_click(cx.listener(|p, _, window, cx| p.editar_sesion(None, window, cx)));
     let cerrar = boton::de_icono("cerrar-club", i::CLOSE_ROUNDED, tema.m3_variante).on_click(cx.listener(|p, _, _, cx| p.cerrar_club(cx)));
     div()
         .flex()

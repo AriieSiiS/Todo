@@ -21,7 +21,8 @@ pub fn vista(p: &PantallaDiario, hoy: NaiveDate, tema: &Tema, cx: &mut Context<P
         return div().flex_1().min_h_0().child(vacio(tema));
     }
     let recuerdos: Vec<EntradaDiario> = espacio.recuerdos_diario(hoy).into_iter().cloned().collect();
-    let animos: Vec<(NaiveDate, usize)> = (0..14).map(|n| hoy - Duration::days(13 - n)).map(|d| (d, espacio.entrada_del_dia(d).map_or(0, EntradaDiario::animo))).collect();
+    let animos: Vec<(NaiveDate, usize)> =
+        (0..14).map(|n| hoy - Duration::days(13 - n)).map(|d| (d, espacio.entrada_del_dia(d).map_or(0, EntradaDiario::animo))).collect();
     let mut hijos: Vec<AnyElement> = Vec::new();
     if !recuerdos.is_empty() {
         hijos.push(tarjeta_recuerdos(&recuerdos, tema, cx).into_any_element());
@@ -40,7 +41,18 @@ pub fn vista(p: &PantallaDiario, hoy: NaiveDate, tema: &Tema, cx: &mut Context<P
         hijos.push(tarjeta(e, tema, cx).into_any_element());
         hijos.push(div().h(px(10.0)).into_any_element());
     }
-    div().flex_1().min_h_0().relative().child(div().id("diario-lista").absolute().top_0().left_0().size_full().overflow_y_scroll().flex().flex_col().children(hijos.into_iter().map(|h| div().flex_none().child(h))))
+    div().flex_1().min_h_0().relative().child(
+        div()
+            .id("diario-lista")
+            .absolute()
+            .top_0()
+            .left_0()
+            .size_full()
+            .overflow_y_scroll()
+            .flex()
+            .flex_col()
+            .children(hijos.into_iter().map(|h| div().flex_none().child(h))),
+    )
 }
 
 fn capitalizar(texto: &str) -> String {

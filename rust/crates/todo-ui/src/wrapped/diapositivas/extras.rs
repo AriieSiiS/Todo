@@ -48,7 +48,11 @@ pub fn pregunta<'a>(r: &Resumen<'a>) -> Option<Pregunta<'a>> {
             let minutos = p.minutos_de(orden.first()?).minutos;
             (orden.into_iter().take(3).collect(), "¿Cuál fue la película más larga que viste?".into(), duracion_larga(minutos * 60))
         }
-        Resumen::Juegos(j) => (j.por_logros.iter().take(3).map(|e| e.juego).collect(), "¿Con qué juego conseguiste más logros?".into(), format!("{} logros este año", j.por_logros.first()?.del_anio)),
+        Resumen::Juegos(j) => (
+            j.por_logros.iter().take(3).map(|e| e.juego).collect(),
+            "¿Con qué juego conseguiste más logros?".into(),
+            format!("{} logros este año", j.por_logros.first()?.del_anio),
+        ),
         Resumen::General(g) => {
             let primero = *g.comun.terminados.first()?;
             let detalle = dia_terminado(primero).map(|d| format!("el {}", fecha_larga(d, false))).unwrap_or_default();
@@ -70,7 +74,6 @@ pub fn adivina(r: &Resumen<'_>, l: &Lienzo, window: &mut Window, elegida: &Rc<Ce
     let Some(p) = pregunta(r) else { return div().into_any_element() };
     let eleccion = elegida.get();
     let revelar = if eleccion.is_some() { 1.0 } else { l.tramo(0.62, 0.74) };
-    let correcta = p.opciones[p.correcta];
     let titulo = l.titular(p.pregunta.clone(), 30.0).alto(1.0).centrado();
     let caja = ALTO_UTIL - ALTO_ETIQUETA - 8.0 - super::piezas::alto_de(l, &titulo, None, window) - 6.0 - 17.0 - 95.0;
     let ancho = ((ANCHO_UTIL - 24.0) / 3.0 - 6.0).min((caja - 46.0) / 1.5);
@@ -87,22 +90,7 @@ pub fn adivina(r: &Resumen<'_>, l: &Lienzo, window: &mut Window, elegida: &Rc<Ce
         });
         l.aparece_con(0.16 + n as f32 * 0.06, mov, pulsable.child(opcion))
     });
-    let respuesta = match eleccion {
-        None => "Era este",
-        Some(e) if e == p.correcta => "¡Exacto!",
-        Some(_) => "Casi, era este",
-    };
-    let pie = div()
-        .relative()
-        .top(l.px(20.0 * (1.0 - revelar)))
-        .opacity(revelar)
-        .flex()
-        .flex_col()
-        .items_center()
-        .child(l.titular(respuesta, 30.0))
-        .child(l.alto(4.0))
-        .child(l.serif(format!("«{}»", correcta.titulo), 17.0).centrado().max_lineas(2))
-        .child(l.texto(p.detalle.clone(), 13.0).color(blanco(0.7)));
+    let pie = respuesta(l, &p, eleccion, revelar);
     let hijos = vec![
         etiqueta(l, 0.0, "¿A que no lo adivinas?").into_any_element(),
         l.alto(8.0).into_any_element(),
@@ -115,11 +103,38 @@ pub fn adivina(r: &Resumen<'_>, l: &Lienzo, window: &mut Window, elegida: &Rc<Ce
     marco(l, Marca::de(r), hijos, true).items_center().into_any_element()
 }
 
+/// La respuesta, que aparece al elegir (o sola a mitad): acierto, título y detalle.
+fn respuesta(l: &Lienzo, p: &Pregunta<'_>, eleccion: Option<usize>, revelar: f32) -> Div {
+    let correcta = p.opciones[p.correcta];
+    let respuesta = match eleccion {
+        None => "Era este",
+        Some(e) if e == p.correcta => "¡Exacto!",
+        Some(_) => "Casi, era este",
+    };
+    div()
+        .relative()
+        .top(l.px(20.0 * (1.0 - revelar)))
+        .opacity(revelar)
+        .flex()
+        .flex_col()
+        .items_center()
+        .child(l.titular(respuesta, 30.0))
+        .child(l.alto(4.0))
+        .child(l.serif(format!("«{}»", correcta.titulo), 17.0).centrado().max_lineas(2))
+        .child(l.texto(p.detalle.clone(), 13.0).color(blanco(0.7)))
+}
+
 /// `_OpcionAdivina`: la portada con su letra, que crece si es la buena.
 fn opcion(l: &Lienzo, o: Obra<'_>, ancho: f32, (n, correcta, elegida): (usize, bool, bool), revelar: f32) -> Div {
     let escala = if correcta { 1.0 + 0.08 * revelar } else { 1.0 - 0.06 * revelar };
     let letra = (b'A' + n as u8) as char;
-    let brillo = (correcta && revelar > 0.0).then(|| BoxShadow { color: blanco(0.5 * revelar).into(), offset: point(px(0.0), px(0.0)), blur_radius: l.px(30.0), spread_radius: l.px(2.0), inset: false });
+    let brillo = (correcta && revelar > 0.0).then(|| BoxShadow {
+        color: blanco(0.5 * revelar).into(),
+        offset: point(px(0.0), px(0.0)),
+        blur_radius: l.px(30.0),
+        spread_radius: l.px(2.0),
+        inset: false,
+    });
     let acierto = correcta && revelar > 0.5;
     let chapa = div()
         .absolute()
@@ -238,8 +253,27 @@ pub fn comparativa(r: &Resumen<'_>, a: &Resumen<'_>, l: &Lienzo, _: &mut Window)
         if normalizar(&antes) != normalizar(&ahora) {
             let fuerte = |s: String| l.texto(s, 13.0).peso(800);
             let suave = |s: &str| l.texto(s.to_owned(), 13.0).color(blanco(0.7));
-            let frase = div().flex_1().min_w_0().flex().flex_wrap().child(suave("Cambiaste\u{a0}")).child(fuerte(antes)).child(suave("\u{a0}por\u{a0}")).child(fuerte(ahora)).child(suave("\u{a0}como género favorito."));
-            let caja = div().p(l.px(14.0)).rounded(l.px(18.0)).bg(blanco(0.1)).border_1().border_color(blanco(0.24)).flex().items_center().child(Icono::new(i::SWAP_HORIZ_ROUNDED, BLANCO).tam(24.0 * l.k)).child(l.ancho(12.0)).child(frase);
+            let frase = div()
+                .flex_1()
+                .min_w_0()
+                .flex()
+                .flex_wrap()
+                .child(suave("Cambiaste\u{a0}"))
+                .child(fuerte(antes))
+                .child(suave("\u{a0}por\u{a0}"))
+                .child(fuerte(ahora))
+                .child(suave("\u{a0}como género favorito."));
+            let caja = div()
+                .p(l.px(14.0))
+                .rounded(l.px(18.0))
+                .bg(blanco(0.1))
+                .border_1()
+                .border_color(blanco(0.24))
+                .flex()
+                .items_center()
+                .child(Icono::new(i::SWAP_HORIZ_ROUNDED, BLANCO).tam(24.0 * l.k))
+                .child(l.ancho(12.0))
+                .child(frase);
             hijos.push(l.aparece(0.6, caja).into_any_element());
         }
     }
@@ -250,12 +284,24 @@ fn fila_comparativa(l: &Lienzo, f: &Fila, desde: f32) -> Div {
     let sube = f.ahora > f.antes;
     let igual = (f.ahora - f.antes).abs() < 1e-9;
     let pct = (f.antes != 0.0).then(|| ((f.ahora - f.antes) / f.antes * 100.0).round() as i64);
-    let tinta = if igual { blanco(0.54) } else if sube { color(0xFF06_D6A0) } else { color(0xFFFF_6B6B) };
+    let tinta = if igual {
+        blanco(0.54)
+    } else if sube {
+        color(0xFF06_D6A0)
+    } else {
+        color(0xFFFF_6B6B)
+    };
     let mut nombre = div().flex_1().min_w_0().flex().flex_col().child(l.texto(f.etiqueta.clone(), 13.0).peso(800).una_linea());
     if let (false, Some(p)) = (igual, pct) {
         nombre = nombre.child(l.texto(format!("{}{p} %", if sube { "+" } else { "" }), 11.0).peso(800).color(tinta));
     }
-    let flecha = if igual { i::REMOVE_ROUNDED } else if sube { i::NORTH_EAST_ROUNDED } else { i::SOUTH_EAST_ROUNDED };
+    let flecha = if igual {
+        i::REMOVE_ROUNDED
+    } else if sube {
+        i::NORTH_EAST_ROUNDED
+    } else {
+        i::SOUTH_EAST_ROUNDED
+    };
     let formato = f.formato;
     div()
         .my(l.px(5.0))
@@ -270,4 +316,3 @@ fn fila_comparativa(l: &Lienzo, f: &Fila, desde: f32) -> Div {
         .child(div().w(l.px(28.0)).flex().justify_center().child(Icono::new(flecha, tinta).tam(16.0 * l.k)))
         .child(div().w(l.px(64.0)).flex().justify_end().child(l.contador(desde, f.ahora, formato, |s| l.titular(s, 22.0).una_linea())))
 }
-

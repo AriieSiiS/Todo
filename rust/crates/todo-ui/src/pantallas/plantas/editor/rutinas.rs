@@ -23,11 +23,14 @@ pub(super) const FRECUENCIAS: [(TipoRecurrencia, &str); 5] = [
     (TipoRecurrencia::Anual, "Anual"),
 ];
 
-pub(super) fn tarjeta(n: usize, r: &Borrador, tema: &Tema, window: &Window, cx: &Context<EditorPlanta>) -> Div {
-    let tipo = desplegable::campo(format!("tipo-rutina-{n}"), &Opcion::texto(etiqueta_cuidado(r.tipo)), None, &r.medida_tipo, tema).on_click(cx.listener(move |e, _, _, cx| {
-        e.menu = Some(Menu::Tipo(n));
-        cx.notify();
-    }));
+/// Tipo de cuidado y el botón para quitar la rutina.
+fn arriba(n: usize, r: &Borrador, tema: &Tema, cx: &Context<EditorPlanta>) -> Div {
+    let tipo = desplegable::campo(format!("tipo-rutina-{n}"), &Opcion::texto(etiqueta_cuidado(r.tipo)), None, &r.medida_tipo, tema).on_click(cx.listener(
+        move |e, _, _, cx| {
+            e.menu = Some(Menu::Tipo(n));
+            cx.notify();
+        },
+    ));
     let quitar = boton::de_icono(format!("quitar-rutina-{n}"), i::DELETE_OUTLINE_ROUNDED, tema.m3_variante).on_click(cx.listener(move |e, _, _, cx| {
         if n < e.rutinas.len() {
             e.rutinas.remove(n);
@@ -35,20 +38,11 @@ pub(super) fn tarjeta(n: usize, r: &Borrador, tema: &Tema, window: &Window, cx: 
         e.menu = None;
         cx.notify();
     }));
-    let arriba = div().flex().items_center().child(div().flex_1().min_w_0().child(con_etiqueta(tipo, "Tipo", tema))).child(div().w(px(8.0)).flex_none()).child(quitar);
-    let frecuencia_actual = FRECUENCIAS.iter().find(|(f, _)| *f == r.frecuencia).map_or(FRECUENCIAS[0].1, |(_, t)| t);
-    let frecuencia = desplegable::campo(format!("frecuencia-rutina-{n}"), &Opcion::texto(frecuencia_actual), None, &r.medida_frecuencia, tema).on_click(cx.listener(
-        move |e, _, _, cx| {
-            e.menu = Some(Menu::Frecuencia(n));
-            cx.notify();
-        },
-    ));
-    let repeticion = div()
-        .flex()
-        .items_start()
-        .child(div().flex_1().min_w_0().child(con_etiqueta(frecuencia, "Frecuencia", tema)))
-        .child(div().w(px(10.0)).flex_none())
-        .child(div().w(px(110.0)).flex_none().child(con_marco(&r.intervalo, tema, window, cx)));
+    div().flex().items_center().child(div().flex_1().min_w_0().child(con_etiqueta(tipo, "Tipo", tema))).child(div().w(px(8.0)).flex_none()).child(quitar)
+}
+
+/// Primera fecha y el interruptor «Activa».
+fn abajo(n: usize, r: &Borrador, tema: &Tema, cx: &Context<EditorPlanta>) -> Div {
     let primera = boton::texto_con_icono(format!("primera-rutina-{n}"), i::EVENT_OUTLINED, format!("Primera fecha: {}", r.primera.format("%d/%m/%Y")), tema)
         .on_click(cx.listener(move |e, _, _, cx| e.abrir_fecha(Fecha::Rutina(n), cx)));
     let activa = interruptor(format!("activa-rutina-{n}"), r.activa, tema).on_click(cx.listener(move |e, _, _, cx| {
@@ -57,7 +51,25 @@ pub(super) fn tarjeta(n: usize, r: &Borrador, tema: &Tema, window: &Window, cx: 
         }
         cx.notify();
     }));
-    let abajo = div().flex().items_center().child(primera).child(div().flex_1()).child(activa).child(Texto::cuerpo("Activa", tema.texto_fuerte));
+    div().flex().items_center().child(primera).child(div().flex_1()).child(activa).child(Texto::cuerpo("Activa", tema.texto_fuerte))
+}
+
+pub(super) fn tarjeta(n: usize, r: &Borrador, tema: &Tema, window: &Window, cx: &Context<EditorPlanta>) -> Div {
+    let arriba = arriba(n, r, tema, cx);
+    let frecuencia_actual = FRECUENCIAS.iter().find(|(f, _)| *f == r.frecuencia).map_or(FRECUENCIAS[0].1, |(_, t)| t);
+    let frecuencia = desplegable::campo(format!("frecuencia-rutina-{n}"), &Opcion::texto(frecuencia_actual), None, &r.medida_frecuencia, tema).on_click(
+        cx.listener(move |e, _, _, cx| {
+            e.menu = Some(Menu::Frecuencia(n));
+            cx.notify();
+        }),
+    );
+    let repeticion = div()
+        .flex()
+        .items_start()
+        .child(div().flex_1().min_w_0().child(con_etiqueta(frecuencia, "Frecuencia", tema)))
+        .child(div().w(px(10.0)).flex_none())
+        .child(div().w(px(110.0)).flex_none().child(con_marco(&r.intervalo, tema, window, cx)));
+    let abajo = abajo(n, r, tema, cx);
     let error = r.sin_titulo.then_some("Escribe un título");
     let columna = div()
         .p(px(14.0))

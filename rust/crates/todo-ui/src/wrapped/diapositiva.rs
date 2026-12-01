@@ -15,8 +15,6 @@ pub type Construir = Rc<dyn Fn(&Lienzo, &mut Window, &mut App) -> AnyElement>;
 pub struct Diapositiva {
     /// Identificador estable, usado en `ocultar` y en el nombre de la imagen.
     pub id: &'static str,
-    /// Nombre legible en el panel de personalización.
-    pub nombre: &'static str,
     pub paleta: Paleta,
     /// Multiplicador de la duración base.
     pub duracion: f32,

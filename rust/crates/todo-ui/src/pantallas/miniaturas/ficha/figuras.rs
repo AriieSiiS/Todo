@@ -4,7 +4,6 @@
 use gpui_kit::{canvas, div, point, prelude::*, px, AnyElement, Bounds, Context, Div, PathBuilder, Pixels, SharedString};
 use todo_dominio::miniaturas::{CajaMiniaturas, EstadoMiniatura, Figura};
 use todo_ui_kit::icono::Icono;
-use todo_ui_kit::menu::Medida;
 use todo_ui_kit::superficie::borde;
 use todo_ui_kit::tema::con_alfa;
 use todo_ui_kit::texto::Texto;
@@ -19,29 +18,7 @@ const ALTO: f32 = 168.0;
 const HUECO: f32 = 14.0;
 
 pub(super) fn vista(f: &Ficha, caja: &CajaMiniaturas, tema: &Tema, cx: &mut Context<Ficha>) -> AnyElement {
-    let todas = div()
-        .id("marcar-todas")
-        .relative()
-        .px(px(12.0))
-        .py(px(8.0))
-        .rounded(px(4.0))
-        .flex()
-        .items_center()
-        .cursor_pointer()
-        .child(f.boton_todas.capa())
-        .child(Icono::new(i::DONE_ALL_ROUNDED, tema.acento).tam(18.0))
-        .child(div().w(px(6.0)))
-        .child(Texto::new("Marcar todas", tema.texto_fuerte).una_linea())
-        .on_click(cx.listener(|f, _, _, cx| f.abrir_menu(MenuAbierto::Todas, cx)));
-    let anadir = boton::texto_con_icono("anadir-figura", i::ADD_ROUNDED, "Añadir figura", tema).on_click(cx.listener(|f, _, _, cx| f.anadir_figura(cx)));
-    let arriba = div()
-        .flex()
-        .items_center()
-        .flex_none()
-        .child(div().flex_1().min_w_0().child(Texto::new("Pulsa una etapa para mover cada figura por el proceso.", tema.texto_suave)))
-        .child(todas)
-        .child(div().w(px(6.0)))
-        .child(anadir);
+    let arriba = arriba(f, tema, cx);
     let ancho = f32::from(f.heroe.limites().size.width);
     let columnas = (((ancho + HUECO) / (ANCHO_MAXIMO + HUECO)).ceil() as usize).max(1);
     let filas = caja.figuras.chunks(columnas).enumerate().map(|(nf, fila)| {
@@ -60,6 +37,33 @@ pub(super) fn vista(f: &Ficha, caja: &CajaMiniaturas, tema: &Tema, cx: &mut Cont
         .child(div().h(px(12.0)).flex_none())
         .child(div().id("figuras").flex_1().min_h_0().overflow_y_scroll().flex().flex_col().gap(px(HUECO)).children(filas))
         .into_any_element()
+}
+
+/// Texto de ayuda, «Marcar todas» y «Añadir figura».
+fn arriba(f: &Ficha, tema: &Tema, cx: &mut Context<Ficha>) -> Div {
+    let todas = div()
+        .id("marcar-todas")
+        .relative()
+        .px(px(12.0))
+        .py(px(8.0))
+        .rounded(px(4.0))
+        .flex()
+        .items_center()
+        .cursor_pointer()
+        .child(f.boton_todas.capa())
+        .child(Icono::new(i::DONE_ALL_ROUNDED, tema.acento).tam(18.0))
+        .child(div().w(px(6.0)))
+        .child(Texto::new("Marcar todas", tema.texto_fuerte).una_linea())
+        .on_click(cx.listener(|f, _, _, cx| f.abrir_menu(MenuAbierto::Todas, cx)));
+    let anadir = boton::texto_con_icono("anadir-figura", i::ADD_ROUNDED, "Añadir figura", tema).on_click(cx.listener(|f, _, _, cx| f.anadir_figura(cx)));
+    div()
+        .flex()
+        .items_center()
+        .flex_none()
+        .child(div().flex_1().min_w_0().child(Texto::new("Pulsa una etapa para mover cada figura por el proceso.", tema.texto_suave)))
+        .child(todas)
+        .child(div().w(px(6.0)))
+        .child(anadir)
 }
 
 /// Escudo de 40 × 46 con las esquinas cortadas (4 arriba y 18 abajo).
@@ -94,7 +98,7 @@ fn escudo(color: gpui_kit::Rgba, numero: usize) -> Div {
 
 fn tarjeta(f: &Ficha, figura: &Figura, numero: usize, tema: &Tema, cx: &mut Context<Ficha>) -> Div {
     let color = color_estado(figura.estado, tema);
-    let medida = f.botones_figura.borrow_mut().entry(figura.id.clone()).or_insert_with(Medida::default).clone();
+    let medida = f.botones_figura.borrow_mut().entry(figura.id.clone()).or_default().clone();
     let id = figura.id.clone();
     let mas = div().relative().child(medida.capa()).child(
         boton::de_icono(SharedString::from(format!("mas-figura-{}", figura.id)), i::MORE_VERT_ROUNDED, tema.m3_variante)

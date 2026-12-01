@@ -81,7 +81,8 @@ impl Reproductor {
         let diapositivas = Rc::new(self.diapositivas.clone());
         let carpeta = todo_almacen::wrapped::carpeta_descargas(self.anio, self.tipo.nombre());
         let indice = self.indice;
-        let video = (self.duraciones.clone(), ruta_de(&musica(self.valor_musica.as_deref(), self.tipo)), format!("wrapped-{}-{}.mp4", self.tipo.clave(), self.anio));
+        let video =
+            (self.duraciones.clone(), ruta_de(&musica(self.valor_musica.as_deref(), self.tipo)), format!("wrapped-{}-{}.mp4", self.tipo.clave(), self.anio));
         self._trabajo = Some(cx.spawn(async move |yo, cx| {
             let progreso = |v: f32, cx: &mut AsyncApp| avance(&yo, v, cx);
             let fin = match (cual, ffmpeg) {

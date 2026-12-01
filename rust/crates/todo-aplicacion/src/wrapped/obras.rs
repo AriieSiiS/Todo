@@ -192,7 +192,8 @@ impl<'a> Comun<'a> {
             }
         }
         self.ordenar_por_nota(&mut con_nota, criterio);
-        self.destacado = buscar(obras, self.ajustes.destacado.as_deref()).or_else(|| con_nota.first().copied()).or_else(|| criterio.destacado_sin_nota(&self.terminados));
+        self.destacado =
+            buscar(obras, self.ajustes.destacado.as_deref()).or_else(|| con_nota.first().copied()).or_else(|| criterio.destacado_sin_nota(&self.terminados));
         self.portada = buscar(obras, self.ajustes.portada.as_deref()).or(self.destacado).or_else(|| self.terminados.last().copied());
         if con_nota.len() >= 3 {
             let peor = con_nota[con_nota.len() - 1];
@@ -359,5 +360,12 @@ fn siguiente<'a>(saga: &str, numero: i64, de_la_saga: &[Obra<'a>], catalogo: &'a
         }
     }
     let libro = en_biblioteca?;
-    Some(Siguiente { titulo: libro.titulo.clone(), numero, portada: libro.portada.clone(), libro: Some(libro), fecha_prevista: None, anio_salida: libro.ficha.anio_salida })
+    Some(Siguiente {
+        titulo: libro.titulo.clone(),
+        numero,
+        portada: libro.portada.clone(),
+        libro: Some(libro),
+        fecha_prevista: None,
+        anio_salida: libro.ficha.anio_salida,
+    })
 }

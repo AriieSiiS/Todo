@@ -64,7 +64,7 @@ fn rejilla(p: &PantallaRopa, espacio: &Espacio, tema: &Tema, window: &mut Window
         .iter()
         .map(|c| {
             let id = c.id.clone();
-            tarjeta(espacio, c, tam, "Ver conjunto", i::VISIBILITY_OUTLINED, tema).on_click(cx.listener(move |p, _, _, cx| p.ver_conjunto(&id, cx)))
+            tarjeta(espacio, c, tam, ("Ver conjunto", i::VISIBILITY_OUTLINED), tema).on_click(cx.listener(move |p, _, _, cx| p.ver_conjunto(&id, cx)))
         })
         .collect();
     div().id("rejilla-conjuntos").size_full().overflow_y_scroll().child(filas(tarjetas, columnas, tam))
@@ -84,22 +84,8 @@ pub(super) fn filas(tarjetas: Vec<Stateful<Div>>, columnas: usize, (ancho, alto)
 
 /// `_WardrobeOutfitCard`: el dibujo, el degradado con el nombre y, con el
 /// ratón encima, un velo con el chip de la acción.
-pub(super) fn tarjeta(espacio: &Espacio, c: &Conjunto, (ancho, alto): (f32, f32), accion: &'static str, icono: char, tema: &Tema) -> Stateful<Div> {
-    let detalle = if c.ocasion.is_empty() { format!("{} prendas", c.prendas.len()) } else { format!("{} prendas · {}", c.prendas.len(), c.ocasion) };
-    let pie = div()
-        .absolute()
-        .left_0()
-        .right_0()
-        .bottom_0()
-        .pt(px(44.0))
-        .px(px(14.0))
-        .pb(px(14.0))
-        .bg(linear_gradient(180.0, linear_color_stop(con_alfa(argb(0xFF14_1714), 0.0), 0.0), linear_color_stop(argb(0xD914_1714), 1.0)))
-        .flex()
-        .flex_col()
-        .child(Texto::new(c.nombre.clone(), argb(0xFFFF_FFFF)).tam(17.0).peso(700).una_linea())
-        .child(div().h(px(3.0)))
-        .child(Texto::cuerpo(detalle, argb(0xFFD9_DDD8)));
+pub(super) fn tarjeta(espacio: &Espacio, c: &Conjunto, (ancho, alto): (f32, f32), (accion, icono): (&'static str, char), tema: &Tema) -> Stateful<Div> {
+    let pie = pie(c);
     let grupo: SharedString = format!("conjunto-{}", c.id).into();
     let velo = div()
         .absolute()
@@ -128,6 +114,25 @@ pub(super) fn tarjeta(espacio: &Espacio, c: &Conjunto, (ancho, alto): (f32, f32)
         .child(pie)
         .child(velo)
         .child(borde_de_color(tema.borde_panel, 18.0))
+}
+
+/// Degradado de abajo con el nombre, cuántas prendas y la ocasión.
+fn pie(c: &Conjunto) -> Div {
+    let detalle = if c.ocasion.is_empty() { format!("{} prendas", c.prendas.len()) } else { format!("{} prendas · {}", c.prendas.len(), c.ocasion) };
+    div()
+        .absolute()
+        .left_0()
+        .right_0()
+        .bottom_0()
+        .pt(px(44.0))
+        .px(px(14.0))
+        .pb(px(14.0))
+        .bg(linear_gradient(180.0, linear_color_stop(con_alfa(argb(0xFF14_1714), 0.0), 0.0), linear_color_stop(argb(0xD914_1714), 1.0)))
+        .flex()
+        .flex_col()
+        .child(Texto::new(c.nombre.clone(), argb(0xFFFF_FFFF)).tam(17.0).peso(700).una_linea())
+        .child(div().h(px(3.0)))
+        .child(Texto::cuerpo(detalle, argb(0xFFD9_DDD8)))
 }
 
 /// `_WardrobeOutfitArtwork`: el render si lo hay; si no, la composición.

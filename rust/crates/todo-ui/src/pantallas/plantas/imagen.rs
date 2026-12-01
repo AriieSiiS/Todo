@@ -4,9 +4,9 @@
 use gpui_kit::{div, prelude::*, AnyElement, Div, ObjectFit};
 use todo_almacen::rutas::archivo_de;
 use todo_ui_kit::icono::Icono;
+use todo_ui_kit::iconos as i;
 use todo_ui_kit::imagen::nitida;
 use todo_ui_kit::tema::argb;
-use todo_ui_kit::iconos as i;
 
 use super::SECCION;
 use crate::pantallas::ropa::imagen::en_hueco;
@@ -30,11 +30,5 @@ fn dibujo(relativa: &str, ajuste: ObjectFit) -> AnyElement {
 
 /// Fondo verde claro con la flor de 64 en el centro.
 pub fn pendiente() -> Div {
-    div()
-        .size_full()
-        .bg(argb(0xFFE8_EFE3))
-        .flex()
-        .items_center()
-        .justify_center()
-        .child(Icono::new(i::LOCAL_FLORIST_OUTLINED, argb(0xFF75_9071)).tam(64.0))
+    div().size_full().bg(argb(0xFFE8_EFE3)).flex().items_center().justify_center().child(Icono::new(i::LOCAL_FLORIST_OUTLINED, argb(0xFF75_9071)).tam(64.0))
 }

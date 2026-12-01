@@ -86,6 +86,23 @@ fn fila(p: &Prenda, tema: &Tema) -> Div {
         .child(textos)
 }
 
+/// Botón redondo para quitar el render.
+fn quitar_render(c: &Conjunto, tema: &Tema, cx: &Context<PantallaRopa>) -> impl IntoElement {
+    let id = c.id.clone();
+    div()
+        .id("quitar-render")
+        .relative()
+        .size(px(40.0))
+        .rounded_full()
+        .flex()
+        .items_center()
+        .justify_center()
+        .cursor_pointer()
+        .child(Icono::new(i::HIDE_IMAGE_OUTLINED, tema.m3_variante))
+        .child(borde_de_color(tema.m3_contorno, 20.0))
+        .on_click(cx.listener(move |p, _, _, cx| p.quitar_render(&id, cx)))
+}
+
 /// «Registrar uso hoy», los botones del render y «Eliminar conjunto».
 fn acciones(c: &Conjunto, tema: &Tema, cx: &Context<PantallaRopa>) -> Div {
     let id = c.id.clone();
@@ -102,21 +119,7 @@ fn acciones(c: &Conjunto, tema: &Tema, cx: &Context<PantallaRopa>) -> Div {
     let id = c.id.clone();
     let pegar =
         contorno_con_icono("pegar-render", i::CONTENT_PASTE_ROUNDED, "Pegar imagen", tema).on_click(cx.listener(move |p, _, _, cx| p.pegar_render(&id, cx)));
-    let quitar = (!c.render.is_empty()).then(|| {
-        let id = c.id.clone();
-        div()
-            .id("quitar-render")
-            .relative()
-            .size(px(40.0))
-            .rounded_full()
-            .flex()
-            .items_center()
-            .justify_center()
-            .cursor_pointer()
-            .child(Icono::new(i::HIDE_IMAGE_OUTLINED, tema.m3_variante))
-            .child(borde_de_color(tema.m3_contorno, 20.0))
-            .on_click(cx.listener(move |p, _, _, cx| p.quitar_render(&id, cx)))
-    });
+    let quitar = (!c.render.is_empty()).then(|| quitar_render(c, tema, cx));
     let id = c.id.clone();
     let borrar = boton::texto_con_icono("eliminar-conjunto", i::DELETE_OUTLINE_ROUNDED, "Eliminar conjunto", tema).on_click(cx.listener(move |p, _, _, cx| {
         p.confirmar = Some(Confirmar::Conjunto(id.clone()));

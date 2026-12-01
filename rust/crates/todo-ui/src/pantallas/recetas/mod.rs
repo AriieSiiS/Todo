@@ -149,7 +149,8 @@ impl PantallaRecetas {
         match hecho {
             Ok(id) => {
                 let titulo = self.datos.read(cx).espacio.estado.tarea(&id).map(|t| t.titulo.clone()).unwrap_or_default();
-                let texto = if compra { format!("Lista creada: {titulo}. Aparecerá en Compra al sincronizar el móvil.") } else { format!("Tarea creada: {titulo}") };
+                let texto =
+                    if compra { format!("Lista creada: {titulo}. Aparecerá en Compra al sincronizar el móvil.") } else { format!("Tarea creada: {titulo}") };
                 self.avisar(texto, true, cx);
             }
             Err(error) => self.avisar(error, false, cx),
@@ -197,6 +198,23 @@ impl PantallaRecetas {
     }
 }
 
+impl PantallaRecetas {
+    /// El aviso de abajo, con «Ver en Hoy» si viene de añadir a la lista.
+    fn aviso(&self, cx: &Context<Self>) -> Option<Aviso> {
+        self.aviso.as_ref().map(|a| {
+            let aviso = Aviso::new(a.texto.clone());
+            if a.ver_en_hoy {
+                let yo = cx.weak_entity();
+                aviso.accion("Ver en Hoy", move |_, cx| {
+                    let _ = yo.update(cx, |p, cx| p.ir_a_hoy(cx));
+                })
+            } else {
+                aviso
+            }
+        })
+    }
+}
+
 impl Render for PantallaRecetas {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let tema = Tema::actual(cx);
@@ -210,17 +228,7 @@ impl Render for PantallaRecetas {
             Pestana::Menus => menus::vista(self, &tema, window, cx),
         };
         let ficha = self.ficha.clone().and_then(|id| ficha::dialogo(self, &id, &tema, window, cx));
-        let aviso = self.aviso.as_ref().map(|a| {
-            let aviso = Aviso::new(a.texto.clone());
-            if a.ver_en_hoy {
-                let yo = cx.weak_entity();
-                aviso.accion("Ver en Hoy", move |_, cx| {
-                    let _ = yo.update(cx, |p, cx| p.ir_a_hoy(cx));
-                })
-            } else {
-                aviso
-            }
-        });
+        let aviso = self.aviso(cx);
         div()
             .size_full()
             .pt(px(18.0))
@@ -255,7 +263,8 @@ fn cabecera(p: &PantallaRecetas, tema: &Tema, cx: &Context<PantallaRecetas>) -> 
         }
     }));
     let importar = div().relative().child(importar).child(p.medida_importar.capa());
-    let anadir = boton::accion_cabecera("recetas-anadir", i::ADD_ROUNDED, "Añadir receta").on_click(cx.listener(|p, _, window, cx| p.abrir_editor(None, window, cx)));
+    let anadir =
+        boton::accion_cabecera("recetas-anadir", i::ADD_ROUNDED, "Añadir receta").on_click(cx.listener(|p, _, window, cx| p.abrir_editor(None, window, cx)));
     let botones = div().flex().items_center().child(lista).child(div().w(px(10.0))).child(importar).child(div().w(px(10.0))).child(anadir);
     pagina::cabecera("Recetas", botones, tema)
 }

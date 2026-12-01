@@ -1,7 +1,7 @@
 //! Pestaña Resumen (`_MiniResumenTab`): el giro de 360° y, a la derecha, el
 //! diagrama del proceso, la paleta y las notas de la caja.
 
-use gpui_kit::{div, prelude::*, px, AnyElement, Context, Div, MouseButton, SharedString};
+use gpui_kit::{div, prelude::*, px, AnyElement, Context, Div, MouseButton, Rgba, SharedString};
 use todo_dominio::miniaturas::CajaMiniaturas;
 use todo_ui_kit::icono::Icono;
 use todo_ui_kit::superficie::{borde_de_color, superficie};
@@ -74,7 +74,7 @@ fn flujo(caja: &CajaMiniaturas, tema: &Tema, cx: &mut Context<Ficha>) -> Div {
                 d = d.child(match fila.get(j) {
                     Some((nombre, pasos)) => {
                         numero += 1;
-                        hueco.child(nodo(caja, numero, nombre, pasos, j + 1 < fila.len(), tema, cx))
+                        hueco.child(nodo(caja, (numero, nombre), (pasos, j + 1 < fila.len()), tema, cx))
                     }
                     None => hueco,
                 });
@@ -85,12 +85,8 @@ fn flujo(caja: &CajaMiniaturas, tema: &Tema, cx: &mut Context<Ficha>) -> Div {
     tarjeta.children(filas)
 }
 
-/// `_MiniFaseNodo`: círculo con el número (o una marca), su conector, el
-/// nombre, cuántos pasos lleva y sus colores.
-fn nodo(caja: &CajaMiniaturas, numero: usize, nombre: &str, pasos: &[usize], conector: bool, tema: &Tema, cx: &mut Context<Ficha>) -> impl IntoElement {
-    let hechos = pasos.iter().filter(|n| caja.guia[**n].hecho).count();
-    let completa = hechos == pasos.len();
-    let tono = if completa { VERDE } else { tema.acento };
+/// Hasta cuatro colores distintos de las zonas de los pasos de una fase.
+fn colores_fase(caja: &CajaMiniaturas, pasos: &[usize]) -> Vec<String> {
     let mut colores: Vec<String> = Vec::new();
     for n in pasos {
         for v in caja.guia[*n].zonas.values().filter_map(|v| v.as_str()) {
@@ -100,7 +96,12 @@ fn nodo(caja: &CajaMiniaturas, numero: usize, nombre: &str, pasos: &[usize], con
             }
         }
     }
-    let circulo = div()
+    colores
+}
+
+/// Círculo de 46 con el número de la fase (o una marca si está completa).
+fn circulo(numero: usize, (hechos, completa): (usize, bool), tono: Rgba, tema: &Tema) -> Div {
+    div()
         .relative()
         .size(px(46.0))
         .flex_none()
@@ -114,7 +115,17 @@ fn nodo(caja: &CajaMiniaturas, numero: usize, nombre: &str, pasos: &[usize], con
             Icono::new(i::CHECK_ROUNDED, BLANCO).into_any_element()
         } else {
             Texto::new(numero.to_string(), if hechos > 0 { tono } else { tema.texto_fuerte }).tam(16.0).peso(800).una_linea().into_any_element()
-        });
+        })
+}
+
+/// `_MiniFaseNodo`: círculo con el número (o una marca), su conector, el
+/// nombre, cuántos pasos lleva y sus colores.
+fn nodo(caja: &CajaMiniaturas, (numero, nombre): (usize, &str), (pasos, conector): (&[usize], bool), tema: &Tema, cx: &mut Context<Ficha>) -> impl IntoElement {
+    let hechos = pasos.iter().filter(|n| caja.guia[**n].hecho).count();
+    let completa = hechos == pasos.len();
+    let tono = if completa { VERDE } else { tema.acento };
+    let colores = colores_fase(caja, pasos);
+    let circulo = circulo(numero, (hechos, completa), tono, tema);
     let linea = div()
         .flex_1()
         .h(px(46.0))

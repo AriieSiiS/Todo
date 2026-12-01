@@ -2,36 +2,83 @@
 //! terminados, resumen final y «sin datos». El resto está en `comun2`.
 
 use gpui_kit::{div, prelude::*, AnyElement, Div, Window};
-use todo_aplicacion::wrapped::obras::Obra;
+use todo_aplicacion::wrapped::obras::{Comun, Obra};
 use todo_aplicacion::wrapped::Resumen;
 
-use super::piezas::{alto_de, ALTO_UTIL, ANCHO_UTIL, cifra, encoger, entero, etiqueta, marco, marca_agua, portada_obra, titular, Marca, MOV_CORTO};
+use super::piezas::{alto_de, cifra, encoger, entero, etiqueta, marca_agua, marco, portada_obra, titular, Marca, ALTO_UTIL, ANCHO_UTIL, MOV_CORTO};
 use super::{comun2, comun3, comun4, Lista, Pinta};
-use todo_aplicacion::wrapped::cifras::perfil;
 use crate::wrapped::lienzo::{blanco, Curva, Lienzo, Mov, BLANCO};
 use crate::wrapped::piezas::{insignia, Paleta};
+use todo_aplicacion::wrapped::cifras::perfil;
 
 /// Paleta, dibujo y duración de una diapositiva común, si hay datos.
 pub(super) fn elegir(d: &mut Lista<'_>, r: &Resumen<'_>, id: &str) -> Option<(Paleta, Pinta, f32)> {
+    if !hay_datos(r, id) {
+        return None;
+    }
     let c = r.comun();
-    let salida: (Paleta, Pinta, f32) = match id {
+    Some(match id {
         "inicio" => (d.paleta(c.portada), inicio, 0.9),
-        "terminados" if !c.terminados.is_empty() => (d.paleta(c.terminados.last().copied()), terminados, 1.0),
-        "meses" if c.terminados.len() >= 4 && c.terminados_por_mes.iter().filter(|n| **n > 0).count() >= 2 => (d.paleta(None), comun2::meses, 1.1),
-        "creador" if c.creadores.first().is_some_and(|a| a.obras.len() >= 2) => (d.paleta(c.creadores[0].obras.last().copied()), comun2::autor, 1.0),
-        "sagas" if c.sagas.first().is_some_and(|s| s.leidos.len() >= 2) => (d.paleta(c.sagas[0].leidos.last().copied()), comun2::sagas, 1.15),
-        "generos" if c.generos.len() >= 3 && c.generos[0].1 >= 2 => (d.paleta(None), comun3::generos, 1.0),
-        "epocas" if hay_epocas(r) => (d.paleta(c.obra_mas_antigua), comun3::epocas, 1.0),
-        "curiosidades" if r.curiosidades().len() >= 2 => (d.paleta(None), comun3::curiosidades, 1.1),
-        "notas" if c.valorados().len() >= 3 => (Paleta::ORO, comun3::notas, 1.0),
-        "propositos" if c.propositos >= 2 => (d.paleta(None), comun3::propositos, 1.0),
-        "destacado" if c.destacado.is_some_and(|o| c.terminados.len() >= 2 || o.valoracion.is_some()) => (d.paleta(c.destacado), comun4::destacado, 1.15),
-        "perfil" if perfil(r).1.len() >= 2 => (d.paleta(None), comun4::perfil_, 1.0),
-        "lo-que-viene" if comun4::hay_futuro(r) => (Paleta::AURORA, comun4::lo_que_viene, 1.1),
-        "resumen" => (d.paleta(c.portada), resumen, 1.4),
-        _ => return None,
-    };
-    Some(salida)
+        "terminados" => (d.paleta(c.terminados.last().copied()), terminados, 1.0),
+        "meses" => (d.paleta(None), comun2::meses, 1.1),
+        "creador" => (d.paleta(c.creadores[0].obras.last().copied()), comun2::autor, 1.0),
+        "sagas" => (d.paleta(c.sagas[0].leidos.last().copied()), comun2::sagas, 1.15),
+        "generos" => (d.paleta(None), comun3::generos, 1.0),
+        "epocas" => (d.paleta(c.obra_mas_antigua), comun3::epocas, 1.0),
+        "curiosidades" => (d.paleta(None), comun3::curiosidades, 1.1),
+        "notas" => (Paleta::ORO, comun3::notas, 1.0),
+        "propositos" => (d.paleta(None), comun3::propositos, 1.0),
+        "destacado" => (d.paleta(c.destacado), comun4::destacado, 1.15),
+        "perfil" => (d.paleta(None), comun4::perfil_, 1.0),
+        "lo-que-viene" => (Paleta::AURORA, comun4::lo_que_viene, 1.1),
+        _ => (d.paleta(c.portada), resumen, 1.4),
+    })
+}
+
+/// Si una diapositiva común tiene datos suficientes para salir.
+fn hay_datos(r: &Resumen<'_>, id: &str) -> bool {
+    let c = r.comun();
+    match id {
+        "inicio" | "resumen" => true,
+        "terminados" => !c.terminados.is_empty(),
+        "meses" => hay_meses(c),
+        "creador" => hay_creador(c),
+        "sagas" => hay_sagas(c),
+        "generos" => hay_generos(c),
+        "epocas" => hay_epocas(r),
+        "curiosidades" => r.curiosidades().len() >= 2,
+        "notas" => c.valorados().len() >= 3,
+        "propositos" => c.propositos >= 2,
+        "destacado" => hay_destacado(c),
+        "perfil" => perfil(r).1.len() >= 2,
+        "lo-que-viene" => comun4::hay_futuro(r),
+        _ => false,
+    }
+}
+
+/// Al menos cuatro terminados repartidos en dos meses o más.
+fn hay_meses(c: &Comun<'_>) -> bool {
+    c.terminados.len() >= 4 && c.terminados_por_mes.iter().filter(|n| **n > 0).count() >= 2
+}
+
+/// El creador más repetido tiene al menos dos obras.
+fn hay_creador(c: &Comun<'_>) -> bool {
+    c.creadores.first().is_some_and(|a| a.obras.len() >= 2)
+}
+
+/// La saga principal tiene al menos dos obras terminadas.
+fn hay_sagas(c: &Comun<'_>) -> bool {
+    c.sagas.first().is_some_and(|s| s.leidos.len() >= 2)
+}
+
+/// Al menos tres géneros y el primero con dos obras.
+fn hay_generos(c: &Comun<'_>) -> bool {
+    c.generos.len() >= 3 && c.generos[0].1 >= 2
+}
+
+/// Hay destacado y, o más de un terminado, o tiene nota.
+fn hay_destacado(c: &Comun<'_>) -> bool {
+    c.destacado.is_some_and(|o| c.terminados.len() >= 2 || o.valoracion.is_some())
 }
 
 fn hay_epocas(r: &Resumen<'_>) -> bool {
@@ -57,7 +104,8 @@ fn inicio(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
         pila = pila.child(centrado(div().relative().left(l.px(dx)).top(l.px(dy)).opacity(opacidad).child(portada_obra(l, o, 120.0 - 12.0 * fila, 6.0))));
     }
     pila = pila.child(centrado(div().opacity(l.tramo(0.03, 0.18)).child(portada_obra(l, principal, 176.0 * zoom, 8.0))));
-    let mut hijos = vec![etiqueta(l, 0.0, "Todo · Wrapped").into_any_element(), l.alto(6.0).into_any_element(), pila.into_any_element(), l.alto(18.0).into_any_element()];
+    let mut hijos =
+        vec![etiqueta(l, 0.0, "Todo · Wrapped").into_any_element(), l.alto(6.0).into_any_element(), pila.into_any_element(), l.alto(18.0).into_any_element()];
     if let Some(nombre) = &c.ajustes.nombre {
         hijos.push(l.aparece(0.32, l.serif(format!("{nombre},"), 22.0).color(blanco(0.7))).into_any_element());
         hijos.push(l.alto(2.0).into_any_element());
@@ -92,7 +140,7 @@ fn terminados(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
     let fila = div()
         .flex()
         .items_end()
-        .child(cifra(l, 0.04, n as f64, 132.0, entero, 200.0, window))
+        .child(cifra(l, 0.04, (n as f64, 132.0, 200.0), entero, window))
         .child(l.ancho(10.0))
         .child(div().pb(l.px(14.0)).child(l.aparece(0.2, l.titular(if n == 1 { k.uno } else { k.varios }, 34.0).una_linea())));
     let obras: Vec<Obra<'_>> = c.terminados.iter().rev().copied().collect();
@@ -128,9 +176,12 @@ pub fn muro(l: &Lienzo, obras: &[Obra<'_>], desde: f32, (ancho_caja, alto_caja):
     let mov = Mov { duracion: 0.14, dy: 40.0, dx: 0.0 };
     let n = mostrados.len() as f32;
     // El medio píxel evita que el redondeo mande la última portada de cada fila a la siguiente.
-    div().flex().flex_wrap().gap(l.px(HUECO)).w(l.px(ancho_caja + 0.5)).children(
-        mostrados.iter().enumerate().map(|(i, o)| l.aparece_con((desde + i as f32 * (0.3 / n)).min(0.7), mov, portada_obra(l, o, ancho, 4.0))),
-    )
+    div()
+        .flex()
+        .flex_wrap()
+        .gap(l.px(HUECO))
+        .w(l.px(ancho_caja + 0.5))
+        .children(mostrados.iter().enumerate().map(|(i, o)| l.aparece_con((desde + i as f32 * (0.3 / n)).min(0.7), mov, portada_obra(l, o, ancho, 4.0))))
 }
 
 /// Resumen final: el año, un muro de portadas, seis cifras y el mensaje.
@@ -188,4 +239,3 @@ pub(super) fn sin_datos(r: &Resumen<'_>, l: &Lienzo, _: &mut Window) -> AnyEleme
     ];
     marco(l, Marca::de(r), hijos, true).into_any_element()
 }
-

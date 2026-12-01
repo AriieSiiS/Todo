@@ -68,7 +68,8 @@ pub fn minutos_de_obra(obra: &ElementoBiblioteca) -> Minutos {
     let pista = normalizar(&pista);
     let anime = pista.contains("anime") || pista.contains("japon");
     let por_episodio = minutos.filter(|m| *m <= 80).unwrap_or(if anime { 24 } else { 45 });
-    let episodios = numero_antes(&texto, &["episodios", "episodio"]).or(obra.progreso_total).unwrap_or_else(|| obra.temporadas.unwrap_or(1) * if anime { 12 } else { 10 });
+    let episodios =
+        numero_antes(&texto, &["episodios", "episodio"]).or(obra.progreso_total).unwrap_or_else(|| obra.temporadas.unwrap_or(1) * if anime { 12 } else { 10 });
     Minutos { minutos: por_episodio * episodios, estimado: minutos.is_none() || !texto.contains("episodio"), episodios }
 }
 
@@ -171,7 +172,9 @@ impl<'a> ResumenPantalla<'a> {
                 self.terminados_por_dia_semana[dia.weekday().num_days_from_monday() as usize] += 1;
             }
         }
-        let paises = terminados.iter().flat_map(|o| o.ficha.country.as_deref().unwrap_or_default().replace(" y ", ",").split(',').map(|p| pais(p.trim())).collect::<Vec<_>>());
+        let paises = terminados
+            .iter()
+            .flat_map(|o| o.ficha.country.as_deref().unwrap_or_default().replace(" y ", ",").split(',').map(|p| pais(p.trim())).collect::<Vec<_>>());
         self.paises = contar(paises.filter(|p| !p.is_empty()));
         let plataformas = terminados.iter().filter_map(|o| o.ficha.platform.as_deref().map(str::trim).filter(|p| !p.is_empty()).map(str::to_owned));
         self.plataformas = contar(plataformas);

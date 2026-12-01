@@ -94,47 +94,8 @@ fn rejilla(p: &PantallaHogar, window: &mut Window, cx: &mut Context<PantallaHoga
 /// Imagen con la categoría encima; debajo el nombre, «marca · modelo», los
 /// iconos de manual y factura y la ubicación.
 fn tarjeta(o: &ObjetoHogar, (ancho, alto): (f32, f32), tema: &Tema, cx: &Context<PantallaHogar>) -> Stateful<Div> {
-    let categoria = div()
-        .absolute()
-        .top(px(10.0))
-        .left(px(10.0))
-        .px(px(9.0))
-        .py(px(5.0))
-        .rounded_full()
-        .bg(con_alfa(argb(0xFF00_0000), 0.64))
-        .child(Texto::new(o.categoria.clone(), argb(0xFFFF_FFFF)).tam(11.0).peso(700).alto_natural().una_linea());
-    let foto = div()
-        .relative()
-        .flex_1()
-        .min_h_0()
-        .bg(tema.panel_alt)
-        .rounded_t(px(RADIO))
-        .overflow_hidden()
-        .child(imagen::contenida(o.ruta_miniatura(), tema))
-        .child(categoria);
-    let identidad = o.identidad();
-    let identidad = if identidad.is_empty() { "Marca y modelo pendientes".to_owned() } else { identidad };
-    let icono = |icono: char, activo: bool| Icono::new(icono, if activo { tema.acento } else { tema.texto_suave }).tam(18.0);
-    let ubicacion =
-        (!o.ubicacion.is_empty()).then(|| div().min_w_0().flex_shrink(1.0).child(Texto::new(o.ubicacion.clone(), tema.texto_fuerte).tam(11.0).una_linea()));
-    let estado = div()
-        .flex()
-        .items_center()
-        .child(icono(i::MENU_BOOK_ROUNDED, o.tiene_manual()))
-        .child(div().w(px(7.0)))
-        .child(icono(i::RECEIPT_LONG_ROUNDED, o.tiene_factura()))
-        .child(div().flex_1())
-        .children(ubicacion);
-    let textos = div()
-        .flex_none()
-        .p(px(13.0))
-        .flex()
-        .flex_col()
-        .child(Texto::new(o.nombre.clone(), tema.texto_fuerte).peso(800).una_linea())
-        .child(div().h(px(4.0)))
-        .child(Texto::new(identidad, tema.texto_suave).tam(12.0).una_linea())
-        .child(div().h(px(9.0)))
-        .child(estado);
+    let foto = foto(o, tema);
+    let textos = textos(o, tema);
     let velo_raton = tema.velo_raton();
     let grupo: SharedString = format!("tarjeta-hogar-{}", o.id).into();
     let id = o.id.clone();
@@ -155,6 +116,55 @@ fn tarjeta(o: &ObjetoHogar, (ancho, alto): (f32, f32), tema: &Tema, cx: &Context
         .child(div().absolute().top_0().left_0().size_full().rounded(px(RADIO)).group_hover(grupo, move |s| s.bg(velo_raton)))
         .child(borde_de_color(tema.borde_panel, RADIO))
         .on_click(cx.listener(move |p, _, _, cx| p.abrir_ficha(&id, cx)))
+}
+
+/// Imagen de la tarjeta con la categoría encima.
+fn foto(o: &ObjetoHogar, tema: &Tema) -> Div {
+    let categoria = div()
+        .absolute()
+        .top(px(10.0))
+        .left(px(10.0))
+        .px(px(9.0))
+        .py(px(5.0))
+        .rounded_full()
+        .bg(con_alfa(argb(0xFF00_0000), 0.64))
+        .child(Texto::new(o.categoria.clone(), argb(0xFFFF_FFFF)).tam(11.0).peso(700).alto_natural().una_linea());
+    div()
+        .relative()
+        .flex_1()
+        .min_h_0()
+        .bg(tema.panel_alt)
+        .rounded_t(px(RADIO))
+        .overflow_hidden()
+        .child(imagen::contenida(o.ruta_miniatura(), tema))
+        .child(categoria)
+}
+
+/// Nombre, «marca · modelo», iconos de manual y factura y ubicación.
+fn textos(o: &ObjetoHogar, tema: &Tema) -> Div {
+    let identidad = o.identidad();
+    let identidad = if identidad.is_empty() { "Marca y modelo pendientes".to_owned() } else { identidad };
+    let icono = |icono: char, activo: bool| Icono::new(icono, if activo { tema.acento } else { tema.texto_suave }).tam(18.0);
+    let ubicacion =
+        (!o.ubicacion.is_empty()).then(|| div().min_w_0().flex_shrink(1.0).child(Texto::new(o.ubicacion.clone(), tema.texto_fuerte).tam(11.0).una_linea()));
+    let estado = div()
+        .flex()
+        .items_center()
+        .child(icono(i::MENU_BOOK_ROUNDED, o.tiene_manual()))
+        .child(div().w(px(7.0)))
+        .child(icono(i::RECEIPT_LONG_ROUNDED, o.tiene_factura()))
+        .child(div().flex_1())
+        .children(ubicacion);
+    div()
+        .flex_none()
+        .p(px(13.0))
+        .flex()
+        .flex_col()
+        .child(Texto::new(o.nombre.clone(), tema.texto_fuerte).peso(800).una_linea())
+        .child(div().h(px(4.0)))
+        .child(Texto::new(identidad, tema.texto_suave).tam(12.0).una_linea())
+        .child(div().h(px(9.0)))
+        .child(estado)
 }
 
 /// `_HouseholdEmpty`.

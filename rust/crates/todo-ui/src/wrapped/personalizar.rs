@@ -32,7 +32,7 @@ const PALETAS: [(&str, &str); 8] = [
 
 pub enum EventoPanel {
     Cerrar,
-    Guardar(AjustesTipo),
+    Guardar(Box<AjustesTipo>),
 }
 
 /// Una obra que se puede elegir.
@@ -234,10 +234,12 @@ impl PanelPersonalizar {
         for (id, nombre) in PALETAS {
             let color = Paleta::por_nombre(id).map_or(argb(0xFF00_0000), |p| p.a);
             let elegido = actual == id || Paleta::por_nombre(actual) == Paleta::por_nombre(id);
-            let c = chip::eleccion(SharedString::from(format!("paleta-{id}")), nombre, Some(circulo(color)), elegido, tema).on_click(cx.listener(move |p, _, _, cx| {
-                p.paleta = Some(id.to_owned());
-                cx.notify();
-            }));
+            let c = chip::eleccion(SharedString::from(format!("paleta-{id}")), nombre, Some(circulo(color)), elegido, tema).on_click(cx.listener(
+                move |p, _, _, cx| {
+                    p.paleta = Some(id.to_owned());
+                    cx.notify();
+                },
+            ));
             chips.push(c.into_any_element());
         }
         div().flex().flex_wrap().gap(px(6.0)).children(chips)
@@ -260,7 +262,8 @@ impl PanelPersonalizar {
             })
             .collect();
         let texto = propia.map_or_else(|| "Elegir un mp3…".to_owned(), |m| format!("Propia: {}", m.rsplit(['\\', '/']).next().unwrap_or(m)));
-        chips.push(chip::eleccion("pista-propia", texto, None, propia.is_some(), tema).on_click(cx.listener(|p, _, _, cx| p.elegir_mp3(cx))).into_any_element());
+        chips
+            .push(chip::eleccion("pista-propia", texto, None, propia.is_some(), tema).on_click(cx.listener(|p, _, _, cx| p.elegir_mp3(cx))).into_any_element());
         let ninguna = chip::eleccion("pista-ninguna", "Sin música", None, sin, tema).on_click(cx.listener(|p, _, _, cx| {
             p.musica = Some("ninguna".to_owned());
             cx.notify();
@@ -349,14 +352,12 @@ impl Render for PanelPersonalizar {
         let cancelar = boton::texto("personalizar-cancelar", "Cancelar", &tema).on_click(cx.listener(|_, _, _, cx| cx.emit(EventoPanel::Cerrar)));
         let guardar = boton::relleno("personalizar-guardar", &tema)
             .child(boton::etiqueta("Guardar", tema.m3_sobre_primario))
-            .on_click(cx.listener(|p, _, _, cx| cx.emit(EventoPanel::Guardar(p.resultado()))));
+            .on_click(cx.listener(|p, _, _, cx| cx.emit(EventoPanel::Guardar(Box::new(p.resultado())))));
         let yo = cx.weak_entity();
         let cerrar = move |_: &mut Window, cx: &mut App| {
             let _ = yo.update(cx, |_, cx| cx.emit(EventoPanel::Cerrar));
         };
         let titulo = format!("Personalizar el Wrapped de {}", self.anio);
-        div()
-            .child(Dialogo::new(titulo, contenido, cerrar).accion(cancelar).accion(guardar).prioridad(PRIORIDAD))
-            .children(self.menu(cx))
+        div().child(Dialogo::new(titulo, contenido, cerrar).accion(cancelar).accion(guardar).prioridad(PRIORIDAD)).children(self.menu(cx))
     }
 }

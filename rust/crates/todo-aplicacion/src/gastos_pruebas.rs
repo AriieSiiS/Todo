@@ -45,7 +45,10 @@ fn formatos_como_dart() {
     assert_eq!(fecha_corta(dia("2026-03-05")), "05/03/2026");
     assert_eq!((texto_importe(40.0), texto_importe(12.5)), ("40,0".into(), "12,5".into()));
     assert_eq!((texto_aviso(0), texto_aviso(1), texto_aviso(7)), ("No avisar".into(), "1 día antes".into(), "7 días antes".into()));
-    assert_eq!((cuando_cobro(-2), cuando_cobro(0), cuando_cobro(1), cuando_cobro(4)), ("vencido hace 2 d".into(), "hoy".into(), "mañana".into(), "en 4 días".into()));
+    assert_eq!(
+        (cuando_cobro(-2), cuando_cobro(0), cuando_cobro(1), cuando_cobro(4)),
+        ("vencido hace 2 d".into(), "hoy".into(), "mañana".into(), "en 4 días".into())
+    );
     assert_eq!((nombre_mes(9), mes_corto(12)), ("Septiembre", "Dic"));
     assert_eq!(leer_importe(" 12,5 "), Some(12.5));
 }

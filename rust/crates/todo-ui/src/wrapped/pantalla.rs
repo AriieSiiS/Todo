@@ -8,8 +8,8 @@ use chrono::{Datelike, NaiveDateTime};
 use gpui_kit::{deferred, div, prelude::*, px, AppContext, Context, Entity, EventEmitter, Render, Subscription, Task, Window};
 use todo_aplicacion::biblioteca::colecciones::Catalogo;
 use todo_aplicacion::wrapped::juegos::DatosSteam;
-use todo_aplicacion::wrapped::textos::fecha_larga;
 use todo_aplicacion::wrapped::obras::terminado_en;
+use todo_aplicacion::wrapped::textos::fecha_larga;
 use todo_aplicacion::wrapped::{es_del_tipo, Ajustes, EstadoWrapped, Tipo};
 use todo_ui_kit::dialogo;
 use todo_ui_kit::progreso;
@@ -57,8 +57,20 @@ fn guardar_ajustes(ajustes: &Ajustes) {
 }
 
 impl PantallaWrapped {
-    pub fn new(tipo: Tipo, anio: i32, datos: Entity<Datos>, catalogo: &'static Catalogo, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let mut p = PantallaWrapped { tipo, anio, datos, catalogo, ajustes: leer_ajustes(), reproductor: None, calc: None, panel: None, indice: 0, _calculo: None, _eventos: None };
+    pub fn new((tipo, anio): (Tipo, i32), datos: Entity<Datos>, catalogo: &'static Catalogo, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let mut p = PantallaWrapped {
+            tipo,
+            anio,
+            datos,
+            catalogo,
+            ajustes: leer_ajustes(),
+            reproductor: None,
+            calc: None,
+            panel: None,
+            indice: 0,
+            _calculo: None,
+            _eventos: None,
+        };
         p.marcar_visto(cx);
         p.calcular(window, cx);
         p
@@ -164,7 +176,7 @@ impl PantallaWrapped {
         let panel = cx.new(|cx| PanelPersonalizar::new(entrada, window, cx));
         let sub = cx.subscribe_in(&panel, window, |p, _, e: &EventoPanel, window, cx| {
             if let EventoPanel::Guardar(nuevo) = e {
-                p.ajustes.con_tipo(p.tipo, p.anio, nuevo.clone(), false);
+                p.ajustes.con_tipo(p.tipo, p.anio, nuevo.as_ref().clone(), false);
                 guardar_ajustes(&p.ajustes);
                 p.calcular(window, cx);
             }

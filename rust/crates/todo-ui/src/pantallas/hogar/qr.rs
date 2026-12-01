@@ -108,28 +108,7 @@ fn rejilla(p: &PantallaHogar, window: &mut Window, cx: &mut Context<PantallaHoga
 
 /// `_HouseholdQrCard`: nombre, marca y modelo, qué lleva el QR y el QR.
 fn tarjeta(o: &ObjetoHogar, ancho: f32, tema: &Tema, cx: &Context<PantallaHogar>) -> Stateful<Div> {
-    let identidad = o.identidad();
-    let identidad = if identidad.is_empty() { o.categoria.clone() } else { identidad };
-    let (icono, texto) = if o.manual_en_la_web().is_some() { (i::MENU_BOOK_OUTLINED, "Ficha y manual web") } else { (i::QR_CODE_2_ROUNDED, "Ficha básica") };
-    let contenido = div()
-        .flex()
-        .items_center()
-        .child(Icono::new(icono, tema.acento).tam(17.0))
-        .child(div().w(px(7.0)))
-        .child(div().flex_1().min_w_0().child(Texto::new(texto, tema.texto_fuerte).tam(12.0).una_linea()));
-    let textos = div()
-        .flex_1()
-        .min_w_0()
-        .h_full()
-        .flex()
-        .flex_col()
-        .child(Texto::new(o.nombre.clone(), tema.texto_fuerte).tam(17.0).peso(800).max_lineas(2))
-        .child(div().h(px(5.0)))
-        .child(Texto::new(identidad, tema.texto_suave).max_lineas(2))
-        .child(div().flex_1())
-        .child(contenido)
-        .child(div().h(px(10.0)))
-        .child(Texto::new("Pulsa para ampliar", tema.texto_fuerte).tam(12.0));
+    let textos = textos(o, tema);
     let id = o.id.clone();
     let velo_raton = tema.velo_raton();
     let grupo: SharedString = format!("qr-{}", o.id).into();
@@ -151,6 +130,32 @@ fn tarjeta(o: &ObjetoHogar, ancho: f32, tema: &Tema, cx: &Context<PantallaHogar>
         .child(div().absolute().top_0().left_0().size_full().rounded(px(18.0)).group_hover(grupo, move |s| s.bg(velo_raton)))
         .child(borde_de_color(tema.borde_panel, 18.0))
         .on_click(cx.listener(move |p, _, _, cx| p.ver_qr(Some(id.clone()), cx)))
+}
+
+/// Columna de textos de la tarjeta QR.
+fn textos(o: &ObjetoHogar, tema: &Tema) -> Div {
+    let identidad = o.identidad();
+    let identidad = if identidad.is_empty() { o.categoria.clone() } else { identidad };
+    let (icono, texto) = if o.manual_en_la_web().is_some() { (i::MENU_BOOK_OUTLINED, "Ficha y manual web") } else { (i::QR_CODE_2_ROUNDED, "Ficha básica") };
+    let contenido = div()
+        .flex()
+        .items_center()
+        .child(Icono::new(icono, tema.acento).tam(17.0))
+        .child(div().w(px(7.0)))
+        .child(div().flex_1().min_w_0().child(Texto::new(texto, tema.texto_fuerte).tam(12.0).una_linea()));
+    div()
+        .flex_1()
+        .min_w_0()
+        .h_full()
+        .flex()
+        .flex_col()
+        .child(Texto::new(o.nombre.clone(), tema.texto_fuerte).tam(17.0).peso(800).max_lineas(2))
+        .child(div().h(px(5.0)))
+        .child(Texto::new(identidad, tema.texto_suave).max_lineas(2))
+        .child(div().flex_1())
+        .child(contenido)
+        .child(div().h(px(10.0)))
+        .child(Texto::new("Pulsa para ampliar", tema.texto_fuerte).tam(12.0))
 }
 
 /// `_HouseholdFlowerQr`: el QR en blanco sobre un marco verde claro con

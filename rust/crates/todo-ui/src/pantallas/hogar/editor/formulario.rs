@@ -20,30 +20,8 @@ fn hueco(alto: f32) -> Div {
 
 pub(super) fn formulario(e: &EditorObjeto, tema: &Tema, window: &Window, cx: &Context<EditorObjeto>) -> impl IntoElement {
     let campo = |c: &Entity<Campo>| marco::con_etiqueta(tema, c, None, window, cx);
-    let categoria = if e.editando() {
-        let abrir = cx.listener(|e, _, _, cx| {
-            e.menu_categoria = true;
-            cx.notify();
-        });
-        let lista = desplegable::campo("categoria-hogar", &Opcion::texto(e.categoria_elegida.clone()), None, &e.medida_categoria, tema).on_click(abrir);
-        div().relative().w_full().child(lista).child(marco::etiqueta_flotante("Categoría", tema.m3_variante, tema.panel, 17.0))
-    } else {
-        con_texto(campo(&e.categoria), e.errores.categoria.then_some(OBLIGATORIO), tema)
-    };
-    let pdf = |documento: Documento| {
-        let (icono, elegido, tiene, cambiar, anadir) = match documento {
-            Documento::Manual => (i::MENU_BOOK_OUTLINED, &e.manual, e.tiene_manual, "Cambiar manual", "Añadir manual PDF"),
-            Documento::Factura => (i::RECEIPT_LONG_OUTLINED, &e.factura, e.tiene_factura, "Cambiar factura", "Añadir factura PDF"),
-        };
-        let texto = match elegido.as_ref().and_then(|r| r.file_name()) {
-            Some(nombre) => nombre.to_string_lossy().into_owned(),
-            None if tiene => cambiar.to_owned(),
-            None => anadir.to_owned(),
-        };
-        boton::contorno_con_icono(format!("pdf-{}", documento.carpeta()), icono, texto, tema)
-            .on_click(cx.listener(move |e, _, _, cx| e.elegir_pdf(documento, cx)))
-    };
-    let documentos = div().flex().flex_wrap().gap(px(10.0)).child(pdf(Documento::Manual)).child(pdf(Documento::Factura));
+    let categoria = categoria(e, tema, window, cx);
+    let documentos = div().flex().flex_wrap().gap(px(10.0)).child(pdf(e, Documento::Manual, tema, cx)).child(pdf(e, Documento::Factura, tema, cx));
     div()
         .id("formulario-hogar")
         .flex_1()
@@ -55,31 +33,63 @@ pub(super) fn formulario(e: &EditorObjeto, tema: &Tema, window: &Window, cx: &Co
         .flex_col()
         .child(Texto::titulo_medio("Información básica", tema.texto_fuerte))
         .child(hueco(14.0))
-        .child(con_texto(campo(&e.nombre), e.errores.nombre.then_some(OBLIGATORIO), tema))
+        .child(con_texto(campo(&e.campos.nombre), e.errores.nombre.then_some(OBLIGATORIO), tema))
         .child(hueco(12.0))
         .child(categoria)
         .child(hueco(12.0))
-        .child(pareja(campo(&e.marca), campo(&e.modelo)))
+        .child(pareja(campo(&e.campos.marca), campo(&e.campos.modelo)))
         .child(hueco(12.0))
-        .child(pareja(campo(&e.serie), campo(&e.ubicacion)))
+        .child(pareja(campo(&e.campos.serie), campo(&e.campos.ubicacion)))
         .child(hueco(24.0))
         .child(Texto::titulo_medio("Compra y garantía", tema.texto_fuerte))
         .child(hueco(14.0))
-        .child(pareja(campo(&e.tienda), con_texto(precio(&e.precio, tema, window, cx), e.errores.precio.then_some("Escribe un importe válido"), tema)))
+        .child(pareja(
+            campo(&e.campos.tienda),
+            con_texto(precio(&e.campos.precio, tema, window, cx), e.errores.precio.then_some("Escribe un importe válido"), tema),
+        ))
         .child(hueco(12.0))
         .child(pareja(fecha(e, Fecha::Compra, tema, cx), fecha(e, Fecha::Garantia, tema, cx)))
         .child(hueco(24.0))
         .child(Texto::titulo_medio("Documentación", tema.texto_fuerte))
         .child(hueco(14.0))
-        .child(campo(&e.manual_web))
+        .child(campo(&e.campos.manual_web))
         .child(hueco(12.0))
         .child(documentos)
         .child(hueco(24.0))
         .child(Texto::titulo_medio("Organización y notas", tema.texto_fuerte))
         .child(hueco(14.0))
-        .child(con_ayuda(campo(&e.etiquetas), "Separa varias etiquetas con comas", tema))
+        .child(con_ayuda(campo(&e.campos.etiquetas), "Separa varias etiquetas con comas", tema))
         .child(hueco(12.0))
-        .child(campo(&e.notas))
+        .child(campo(&e.campos.notas))
+}
+
+/// Categoría: lista al editar; al crear, campo de texto obligatorio.
+fn categoria(e: &EditorObjeto, tema: &Tema, window: &Window, cx: &Context<EditorObjeto>) -> Div {
+    let campo = |c: &Entity<Campo>| marco::con_etiqueta(tema, c, None, window, cx);
+    if e.editando() {
+        let abrir = cx.listener(|e, _, _, cx| {
+            e.menu_categoria = true;
+            cx.notify();
+        });
+        let lista = desplegable::campo("categoria-hogar", &Opcion::texto(e.categoria_elegida.clone()), None, &e.medida_categoria, tema).on_click(abrir);
+        div().relative().w_full().child(lista).child(marco::etiqueta_flotante("Categoría", tema.m3_variante, tema.panel, 17.0))
+    } else {
+        con_texto(campo(&e.campos.categoria), e.errores.categoria.then_some(OBLIGATORIO), tema)
+    }
+}
+
+/// Botón del manual o la factura en PDF: el archivo elegido, «Cambiar…» o «Añadir…».
+fn pdf(e: &EditorObjeto, documento: Documento, tema: &Tema, cx: &Context<EditorObjeto>) -> gpui_kit::Stateful<Div> {
+    let (icono, elegido, tiene, cambiar, anadir) = match documento {
+        Documento::Manual => (i::MENU_BOOK_OUTLINED, &e.manual, e.tiene_manual, "Cambiar manual", "Añadir manual PDF"),
+        Documento::Factura => (i::RECEIPT_LONG_OUTLINED, &e.factura, e.tiene_factura, "Cambiar factura", "Añadir factura PDF"),
+    };
+    let texto = match elegido.as_ref().and_then(|r| r.file_name()) {
+        Some(nombre) => nombre.to_string_lossy().into_owned(),
+        None if tiene => cambiar.to_owned(),
+        None => anadir.to_owned(),
+    };
+    boton::contorno_con_icono(format!("pdf-{}", documento.carpeta()), icono, texto, tema).on_click(cx.listener(move |e, _, _, cx| e.elegir_pdf(documento, cx)))
 }
 
 /// `_pairedFields`: dos campos en una fila con 12 de separación.

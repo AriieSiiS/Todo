@@ -15,7 +15,8 @@ mod lateral;
 
 use chrono::{Duration, NaiveDate};
 use gpui_kit::{
-    anchored, deferred, div, point, prelude::*, px, AppContext, Context, Div, Entity, EventEmitter, FocusHandle, KeyDownEvent, MouseButton, ScrollHandle, Window,
+    anchored, deferred, div, point, prelude::*, px, AppContext, Context, Div, Entity, EventEmitter, FocusHandle, KeyDownEvent, MouseButton, ScrollHandle,
+    Window,
 };
 use todo_aplicacion::edicion_tarea::calendario_conectado;
 use todo_aplicacion::proyectos::{AjustesIniciales, DatosProyecto, TareaInicial};

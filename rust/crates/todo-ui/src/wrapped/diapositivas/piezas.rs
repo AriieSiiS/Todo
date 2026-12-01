@@ -125,7 +125,7 @@ pub fn encoger(texto: Texto, ancho_max: f32, tam: f32, window: &mut Window) -> T
 }
 
 /// `_cifra`: número grande que cuenta hacia arriba y encoge si no cabe.
-pub fn cifra(l: &Lienzo, desde: f32, valor: f64, tam: f32, formato: impl Fn(f64) -> String, ancho_max: f32, window: &mut Window) -> Div {
+pub fn cifra(l: &Lienzo, desde: f32, (valor, tam, ancho_max): (f64, f32, f32), formato: impl Fn(f64) -> String, window: &mut Window) -> Div {
     let v = l.tramo_con(desde, desde + 0.3, crate::wrapped::lienzo::Curva::SalidaExpo);
     let texto = l.titular(formato(valor * f64::from(v)), tam).alto(0.9).espaciado(-tam * 0.045 * l.k);
     let final_ = l.titular(formato(valor), tam).alto(0.9).espaciado(-tam * 0.045 * l.k);

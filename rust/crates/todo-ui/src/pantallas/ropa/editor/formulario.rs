@@ -53,13 +53,7 @@ pub(super) fn formulario(e: &EditorPrenda, tema: &Tema, window: &Window, cx: &Co
         .child(hueco(22.0))
         .child(Texto::titulo_medio("Clasificación", tema.texto_fuerte))
         .child(hueco(14.0))
-        .child(multiple(e, Grupo::Colores, &e.colores, tema, cx))
-        .child(hueco(16.0))
-        .child(multiple(e, Grupo::Temporadas, &e.temporadas, tema, cx))
-        .child(hueco(16.0))
-        .child(multiple(e, Grupo::Ocasiones, &e.ocasiones, tema, cx))
-        .child(hueco(16.0))
-        .child(etiquetas(e, tema, cx))
+        .child(clasificacion(e, tema, cx))
         .child(hueco(22.0))
         .child(Texto::titulo_medio("Estado y valor", tema.texto_fuerte))
         .child(hueco(14.0))
@@ -68,6 +62,20 @@ pub(super) fn formulario(e: &EditorPrenda, tema: &Tema, window: &Window, cx: &Co
         .child(con_error(precio(&e.precio, tema, window, cx), e.error_precio.then_some("Escribe un importe válido"), tema))
         .child(hueco(12.0))
         .child(favorita(e.favorita, tema, cx))
+}
+
+/// Colores, temporadas, ocasiones y etiquetas.
+fn clasificacion(e: &EditorPrenda, tema: &Tema, cx: &Context<EditorPrenda>) -> Div {
+    div()
+        .flex()
+        .flex_col()
+        .child(multiple(e, Grupo::Colores, &e.colores, tema, cx))
+        .child(hueco(16.0))
+        .child(multiple(e, Grupo::Temporadas, &e.temporadas, tema, cx))
+        .child(hueco(16.0))
+        .child(multiple(e, Grupo::Ocasiones, &e.ocasiones, tema, cx))
+        .child(hueco(16.0))
+        .child(etiquetas(e, tema, cx))
 }
 
 fn con_etiqueta(campo: impl IntoElement, etiqueta: &'static str, tema: &Tema) -> Div {

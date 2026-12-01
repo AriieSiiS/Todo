@@ -12,7 +12,9 @@ use todo_ui_kit::iconos as i;
 
 use super::comun3::extremo;
 use super::graficas::{calendario, ficha, reloj};
-use super::piezas::{alto_de, cifra, encoger, entero, etiqueta, icono, marco, portada_obra, titular, titulo_obra, Marca, ALTO_ETIQUETA, ALTO_UTIL, ANCHO_UTIL, MOV_CORTO};
+use super::piezas::{
+    alto_de, cifra, encoger, entero, etiqueta, icono, marco, portada_obra, titular, titulo_obra, Marca, ALTO_ETIQUETA, ALTO_UTIL, ANCHO_UTIL, MOV_CORTO,
+};
 use super::Lista;
 use crate::wrapped::lienzo::{blanco, Lienzo, Mov, BLANCO};
 use crate::wrapped::piezas::{insignia, portada, Paleta};
@@ -70,7 +72,13 @@ pub(super) fn vacio() -> AnyElement {
 ///
 /// Como la `Row` de Flutter con dos `Flexible`: cada lado tiene como mucho la
 /// mitad del ancho útil y se encoge (`FittedBox`) si no cabe.
-pub(super) fn cifra_con(l: &Lienzo, (valor, tam, ancho): (f64, f32, f32), (unidad, tam_unidad, bajo): (&str, f32, f32), desde_unidad: f32, window: &mut Window) -> Div {
+pub(super) fn cifra_con(
+    l: &Lienzo,
+    (valor, tam, ancho): (f64, f32, f32),
+    (unidad, tam_unidad, bajo): (&str, f32, f32),
+    desde_unidad: f32,
+    window: &mut Window,
+) -> Div {
     let mitad = (ANCHO_UTIL - 8.0) / 2.0;
     let texto = l.titular(unidad.to_owned(), tam_unidad).una_linea();
     let natural = texto.ancho(None, window);
@@ -78,7 +86,7 @@ pub(super) fn cifra_con(l: &Lienzo, (valor, tam, ancho): (f64, f32, f32), (unida
     div()
         .flex()
         .items_end()
-        .child(cifra(l, 0.04, valor, tam, entero, ancho.min(mitad), window))
+        .child(cifra(l, 0.04, (valor, tam, ancho.min(mitad)), entero, window))
         .child(l.ancho(8.0))
         .child(div().pb(l.px(bajo)).child(l.aparece(desde_unidad, texto)))
 }
@@ -96,13 +104,15 @@ fn paginas(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
         texto.push_str(&format!(", y {} {mas} que en {}", miles((lr.paginas - lr.paginas_anterior).abs()), lr.comun.anio - 1));
     }
     texto.push('.');
-    let mut extremos = div().flex().items_end().child(div().flex_1().child(extremo(l, 0.38, ("El más largo", format!("{} páginas", miles(largo.1))), largo.0, 128.0)));
+    let mut extremos =
+        div().flex().items_end().child(div().flex_1().child(extremo(l, 0.38, ("El más largo", format!("{} páginas", miles(largo.1))), largo.0, 128.0)));
     if let Some(corto) = corto {
-        extremos = extremos.child(l.ancho(14.0)).child(div().flex_1().child(extremo(l, 0.48, ("El más corto", format!("{} páginas", miles(corto.1))), corto.0, 88.0)));
+        extremos =
+            extremos.child(l.ancho(14.0)).child(div().flex_1().child(extremo(l, 0.48, ("El más corto", format!("{} páginas", miles(corto.1))), corto.0, 88.0)));
     }
     let hijos = vec![
         etiqueta(l, 0.0, "Pasaste").into_any_element(),
-        cifra(l, 0.04, lr.paginas as f64, 104.0, entero, ANCHO_UTIL, window).into_any_element(),
+        cifra(l, 0.04, (lr.paginas as f64, 104.0, ANCHO_UTIL), entero, window).into_any_element(),
         l.aparece(0.18, l.titular("páginas", 34.0)).into_any_element(),
         l.alto(12.0).into_any_element(),
         l.aparece(0.26, l.texto(texto, 14.0).color(blanco(0.7))).into_any_element(),
@@ -134,7 +144,11 @@ fn kindle(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
         let n = lr.por_tiempo.len();
         datos.push((n.to_string(), if n == 1 { "libro con historial" } else { "libros con historial" }.into(), i::AUTO_STORIES_ROUNDED));
     }
-    let resto = format!("{}Son {} días enteros sin soltar el libro.", if minutos > 0 { format!("y {minutos} minutos. ") } else { String::new() }, decimal(lr.segundos as f64 / 86400.0, 1));
+    let resto = format!(
+        "{}Son {} días enteros sin soltar el libro.",
+        if minutos > 0 { format!("y {minutos} minutos. ") } else { String::new() },
+        decimal(lr.segundos as f64 / 86400.0, 1)
+    );
     let mut hijos = vec![
         etiqueta(l, 0.0, "En el Kindle leíste").into_any_element(),
         cifra_con(l, (horas as f64, 140.0, 200.0), (if horas == 1 { "hora" } else { "horas" }, 36.0, 16.0), 0.2, window).into_any_element(),
@@ -148,7 +162,11 @@ fn kindle(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
     }
     hijos.push(div().flex_1().into_any_element());
     let lado = (ANCHO_UTIL - 10.0) / 2.0;
-    let fichas = datos.iter().take(4).enumerate().map(|(n, (v, t, ic))| l.aparece_con(0.34 + n as f32 * 0.06, MOV_CORTO, ficha(l, (v, t, *ic), (lado, lado / 1.25), window)));
+    let fichas = datos
+        .iter()
+        .take(4)
+        .enumerate()
+        .map(|(n, (v, t, ic))| l.aparece_con(0.34 + n as f32 * 0.06, MOV_CORTO, ficha(l, (v, t, *ic), (lado, lado / 1.25), window)));
     hijos.push(div().flex().flex_wrap().gap(l.px(10.0)).children(fichas.collect::<Vec<_>>()).into_any_element());
     marco(l, Marca::de(r), hijos, true).into_any_element()
 }
@@ -164,7 +182,11 @@ fn racha(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
     ];
     let mut alto_texto = 0.0;
     if let Some((inicio, fin)) = rango {
-        let texto = if dias == 1 { format!("El {}.", fecha_larga(inicio, false)) } else { format!("Del {} al {}, sin fallar ni un día.", fecha_larga(inicio, false), fecha_larga(fin, false)) };
+        let texto = if dias == 1 {
+            format!("El {}.", fecha_larga(inicio, false))
+        } else {
+            format!("Del {} al {}, sin fallar ni un día.", fecha_larga(inicio, false), fecha_larga(fin, false))
+        };
         let texto = l.texto(texto, 14.0).color(blanco(0.7));
         alto_texto = alto_de(l, &texto, None, window);
         hijos.push(l.aparece(0.22, texto).into_any_element());
@@ -180,7 +202,14 @@ fn racha(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
 fn dia_record(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
     let Some(lr) = libros(r) else { return vacio() };
     let (Some(dia), Some(libro)) = (lr.dia_record, lr.libro_dia_record) else { return vacio() };
-    let dia = Dia { rotulo: "Tu día más lector", dia, obra: libro, valor: lr.segundos_dia_record as f64, formato: |v| duracion_larga(v.round() as i64), frase: "sin despegarte de" };
+    let dia = Dia {
+        rotulo: "Tu día más lector",
+        dia,
+        obra: libro,
+        valor: lr.segundos_dia_record as f64,
+        formato: |v| duracion_larga(v.round() as i64),
+        frase: "sin despegarte de",
+    };
     dia_destacado(r, l, &dia, window)
 }
 
@@ -199,13 +228,25 @@ pub(super) fn dia_destacado(r: &Resumen<'_>, l: &Lienzo, d: &Dia<'_>, window: &m
     let final_ = encoger(l.titular((d.formato)(d.valor), 60.0), ANCHO_UTIL * l.k, 60.0 * l.k, window);
     let factor = final_.tamano() / (60.0 * l.k);
     let tiempo = l.contador(0.32, d.valor, d.formato, |s| l.titular(s, 60.0 * factor));
-    let frase = div().flex().flex_wrap().justify_center().child(l.texto(format!("{}\u{a0}", d.frase), 14.0).color(blanco(0.7))).child(l.serif(format!("«{}»", d.obra.titulo), 15.0));
+    let frase = div()
+        .flex()
+        .flex_wrap()
+        .justify_center()
+        .child(l.texto(format!("{}\u{a0}", d.frase), 14.0).color(blanco(0.7)))
+        .child(l.serif(format!("«{}»", d.obra.titulo), 15.0));
     let hijos = vec![
         etiqueta(l, 0.0, d.rotulo).into_any_element(),
         l.alto(10.0).into_any_element(),
         l.revelado(&capitalizar(&fecha_larga(d.dia, true)), 0.05, 0.025, |s| l.titular(s, 30.0).alto(1.0)).justify_center().into_any_element(),
         l.alto(18.0).into_any_element(),
-        div().flex_1().min_h_0().flex().items_center().justify_center().child(l.aparece_con(0.2, quieto, portada_obra(l, d.obra, 168.0, 8.0))).into_any_element(),
+        div()
+            .flex_1()
+            .min_h_0()
+            .flex()
+            .items_center()
+            .justify_center()
+            .child(l.aparece_con(0.2, quieto, portada_obra(l, d.obra, 168.0, 8.0)))
+            .into_any_element(),
         l.alto(18.0).into_any_element(),
         tiempo.into_any_element(),
         l.alto(6.0).into_any_element(),
@@ -221,7 +262,13 @@ pub(super) struct TextosReloj {
     pub dia: &'static str,
 }
 
-pub(super) fn reloj_de(r: &Resumen<'_>, l: &Lienzo, (horas, dias): ([f64; 24], [f64; 7]), (nombre, detalle, ic): (&str, &str, char), textos: &TextosReloj, window: &mut Window) -> AnyElement {
+pub(super) fn reloj_de(
+    r: &Resumen<'_>,
+    l: &Lienzo,
+    (horas, dias): ([f64; 24], [f64; 7]),
+    (nombre, detalle, ic, textos): (&str, &str, char, &TextosReloj),
+    window: &mut Window,
+) -> AnyElement {
     let punta = (1..24).fold(0, |m, h| if horas[h] > horas[m] { h } else { m });
     let dia = (1..7).fold(0, |m, d| if dias[d] > dias[m] { d } else { m });
     let nombre_t = l.titular(nombre.to_owned(), 38.0).alto(1.0).centrado();
@@ -237,7 +284,16 @@ pub(super) fn reloj_de(r: &Resumen<'_>, l: &Lienzo, (horas, dias): ([f64; 24], [
         .child(l.alto(4.0))
         .child(l.titular(format!("{punta:02}:00"), 34.0))
         .child(l.texto(textos.punta, 11.0).color(blanco(0.6)));
-    let escena = div().relative().flex_1().min_h_0().w_full().flex().items_center().justify_center().child(reloj(l, horas, lado)).child(super::comun::centrado(l.aparece_con(0.45, quieto, centro)));
+    let escena = div()
+        .relative()
+        .flex_1()
+        .min_h_0()
+        .w_full()
+        .flex()
+        .items_center()
+        .justify_center()
+        .child(reloj(l, horas, lado))
+        .child(super::comun::centrado(l.aparece_con(0.45, quieto, centro)));
     let hijos = vec![
         etiqueta(l, 0.0, textos.etiqueta).into_any_element(),
         l.alto(8.0).into_any_element(),
@@ -257,7 +313,7 @@ fn cuando(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
     let horas = lr.segundos_por_hora.map(|s| s as f64);
     let dias = lr.segundos_por_dia_semana.map(|s| s as f64);
     let textos = TextosReloj { etiqueta: "Cuándo lees", punta: "tu hora punta", dia: "tu día favorito es el" };
-    reloj_de(r, l, (horas, dias), (nombre, detalle, icono(ic)), &textos, window)
+    reloj_de(r, l, (horas, dias), (nombre, detalle, icono(ic), &textos), window)
 }
 
 /// 9. Los que más horas te robaron.
@@ -265,7 +321,10 @@ fn top(r: &Resumen<'_>, l: &Lienzo, _: &mut Window) -> AnyElement {
     let Some(lr) = libros(r) else { return vacio() };
     let top: Vec<_> = lr.por_tiempo.iter().filter(|e| e.segundos >= 900).take(5).collect();
     let maximo = top.first().map_or(1, |e| e.segundos).max(1) as f32;
-    let filas = top.iter().map(|e| (e.libro, e.segundos as f32 / maximo, format!("{} · {} {}", duracion_larga(e.segundos), e.dias, if e.dias == 1 { "día" } else { "días" }))).collect();
+    let filas = top
+        .iter()
+        .map(|e| (e.libro, e.segundos as f32 / maximo, format!("{} · {} {}", duracion_larga(e.segundos), e.dias, if e.dias == 1 { "día" } else { "días" })))
+        .collect();
     ranking(r, l, ("Los que más horas te robaron", "Tu top en el Kindle"), filas)
 }
 
@@ -290,7 +349,14 @@ pub(super) fn ranking(r: &Resumen<'_>, l: &Lienzo, (rotulo, titulo): (&str, &str
             .justify_center()
             .child(titulo_obra(l, &obra.titulo, 14.0, 2))
             .child(l.alto(6.0))
-            .child(div().h(l.px(5.0)).w_full().rounded(l.px(3.0)).bg(blanco(0.12)).child(div().h_full().w(gpui_kit::relative(lleno)).rounded(l.px(3.0)).bg(BLANCO)))
+            .child(
+                div()
+                    .h(l.px(5.0))
+                    .w_full()
+                    .rounded(l.px(3.0))
+                    .bg(blanco(0.12))
+                    .child(div().h_full().w(gpui_kit::relative(lleno)).rounded(l.px(3.0)).bg(BLANCO)),
+            )
             .child(l.alto(4.0))
             .child(l.texto(detalle, 11.0).peso(700).color(blanco(0.7)));
         let fila = div()
@@ -298,7 +364,11 @@ pub(super) fn ranking(r: &Resumen<'_>, l: &Lienzo, (rotulo, titulo): (&str, &str
             .py(l.px(5.0))
             .flex()
             .items_center()
-            .child(div().w(l.px(30.0)).child(l.titular((n + 1).to_string(), if n == 0 { 34.0 } else { 26.0 }).color(if n == 0 { BLANCO } else { blanco(0.54) })))
+            .child(div().w(l.px(30.0)).child(l.titular((n + 1).to_string(), if n == 0 { 34.0 } else { 26.0 }).color(if n == 0 {
+                BLANCO
+            } else {
+                blanco(0.54)
+            })))
             .child(portada(l, obra.portada.as_deref(), &obra.titulo, (fila_alto / 1.5, fila_alto), 4.0))
             .child(l.ancho(12.0))
             .child(datos);
@@ -315,7 +385,15 @@ fn cita_(r: &Resumen<'_>, l: &Lienzo, _: &mut Window) -> AnyElement {
     let Some(lr) = libros(r) else { return vacio() };
     let Some(cita) = &lr.cita_destacada else { return vacio() };
     let largo = cita.texto.chars().count();
-    let tam = if largo < 90 { 26.0 } else if largo < 170 { 22.0 } else if largo < 260 { 19.0 } else { 16.0 };
+    let tam = if largo < 90 {
+        26.0
+    } else if largo < 170 {
+        22.0
+    } else if largo < 260 {
+        19.0
+    } else {
+        16.0
+    };
     let palabras = cita.texto.split(' ').count().max(1);
     let paso = 0.012_f32.min(0.35 / palabras as f32);
     let mut hijos = vec![
@@ -334,7 +412,8 @@ fn cita_(r: &Resumen<'_>, l: &Lienzo, _: &mut Window) -> AnyElement {
     }
     hijos.push(l.aparece(0.5, div().flex().items_center().child(portada_obra(l, cita.libro, 40.0, 3.0)).child(l.ancho(12.0)).child(datos)).into_any_element());
     hijos.push(l.alto(10.0).into_any_element());
-    let total = if lr.citas.len() == 1 { "Fue tu única cita del año.".to_owned() } else { format!("Una de las {} citas que guardaste este año.", lr.citas.len()) };
+    let total =
+        if lr.citas.len() == 1 { "Fue tu única cita del año.".to_owned() } else { format!("Una de las {} citas que guardaste este año.", lr.citas.len()) };
     hijos.push(l.aparece(0.58, l.texto(total, 12.0).color(blanco(0.54))).into_any_element());
     marco(l, Marca::de(r), hijos, true).into_any_element()
 }

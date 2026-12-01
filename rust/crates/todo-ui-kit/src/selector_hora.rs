@@ -219,13 +219,8 @@ fn atajos(s: &SelectorHora, tema: &Tema, cx: &mut Context<SelectorHora>) -> Div 
     div()
         .flex()
         .gap(px(10.0))
-        .child(
-            atajo("hora-ahora", Some(iconos::SCHEDULE_ROUNDED), "Ahora", false, tema).on_click(cx.listener(move |s, _, _, cx| s.poner_momento(ahora, cx))),
-        )
-        .child(
-            atajo("hora-mas-30", None, "+30 min", false, tema)
-                .on_click(cx.listener(move |s, _, _, cx| s.poner_momento(ahora + Duration::minutes(30), cx))),
-        )
+        .child(atajo("hora-ahora", Some(iconos::SCHEDULE_ROUNDED), "Ahora", false, tema).on_click(cx.listener(move |s, _, _, cx| s.poner_momento(ahora, cx))))
+        .child(atajo("hora-mas-30", None, "+30 min", false, tema).on_click(cx.listener(move |s, _, _, cx| s.poner_momento(ahora + Duration::minutes(30), cx))))
         .child(atajo("hora-sin-hora", None, "Sin hora", s.sin_hora, tema).on_click(cx.listener(|s, _, _, cx| {
             s.sin_hora = true;
             cx.notify();

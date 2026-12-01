@@ -205,7 +205,8 @@ impl<'a> ResumenLibros<'a> {
             }
         }
         let Acumulado { por_libro, por_dia_y_libro, primer_dia } = acumulado;
-        self.por_tiempo = por_libro.into_iter().map(|(libro, s)| LibroConLectura { libro, segundos: s.segundos, paginas: s.paginas, dias: s.dias.len() }).collect();
+        self.por_tiempo =
+            por_libro.into_iter().map(|(libro, s)| LibroConLectura { libro, segundos: s.segundos, paginas: s.paginas, dias: s.dias.len() }).collect();
         self.por_tiempo.sort_by_key(|l| std::cmp::Reverse(l.segundos));
         self.racha = racha(self.segundos_por_dia.keys().copied());
         self.calcular_records(&por_dia_y_libro, &primer_dia);
@@ -219,7 +220,8 @@ impl<'a> ResumenLibros<'a> {
             }
         }
         let del_record = self.dia_record.and_then(|d| por_dia_y_libro.get(&d));
-        self.libro_dia_record = del_record.and_then(|l| l.iter().fold(None, |m: Option<&(Obra<'a>, i64)>, x| if m.is_some_and(|m| m.1 >= x.1) { m } else { Some(x) })).map(|x| x.0);
+        self.libro_dia_record =
+            del_record.and_then(|l| l.iter().fold(None, |m: Option<&(Obra<'a>, i64)>, x| if m.is_some_and(|m| m.1 >= x.1) { m } else { Some(x) })).map(|x| x.0);
         for &libro in &self.comun.terminados {
             let (Some(&empezado), Some(fin)) = (primer_dia.get(libro.id.as_str()), libro.completado.as_ref().map(|c| c.dia())) else { continue };
             let dias = (fin - empezado).num_days() + 1;
@@ -274,11 +276,18 @@ impl<'a> ResumenLibros<'a> {
         let destacado = self.comun.destacado.map(|d| d.id.as_str());
         let puntos = |c: &Cita<'_>| {
             let largo = c.texto.chars().count();
-            let base = if (50..=220).contains(&largo) { 100 } else if largo <= 320 { 40 } else { 0 };
+            let base = if (50..=220).contains(&largo) {
+                100
+            } else if largo <= 320 {
+                40
+            } else {
+                0
+            };
             let del_anio = if Some(c.libro.id.as_str()) == destacado { 30 } else { 0 };
             base + del_anio + c.libro.valoracion.unwrap_or(0.0).round() as i64 * 4
         };
-        self.cita_destacada = self.citas.iter().fold(None, |m: Option<&Cita<'a>>, c| if m.is_some_and(|m| puntos(m) >= puntos(c)) { m } else { Some(c) }).cloned();
+        self.cita_destacada =
+            self.citas.iter().fold(None, |m: Option<&Cita<'a>>, c| if m.is_some_and(|m| puntos(m) >= puntos(c)) { m } else { Some(c) }).cloned();
     }
 }
 

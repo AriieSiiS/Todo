@@ -5,9 +5,9 @@ use chrono::Datelike;
 use gpui_kit::{div, linear_color_stop, linear_gradient, prelude::*, px, AnyElement, AppContext, Context, Entity, Rgba, Subscription, Window};
 use todo_aplicacion::wrapped::textos::fecha_larga;
 use todo_aplicacion::wrapped::{anios_con_datos, Tipo};
-use todo_ui_kit::tema::argb;
 use todo_ui_kit::dialogo::Dialogo;
 use todo_ui_kit::icono::Icono;
+use todo_ui_kit::tema::argb;
 use todo_ui_kit::texto::Texto;
 use todo_ui_kit::{boton, dialogo, iconos as i, Tema};
 
@@ -33,7 +33,7 @@ impl PantallaBiblioteca {
 
     fn abrir_wrapped(&mut self, tipo: Tipo, anio: i32, window: &mut Window, cx: &mut Context<Self>) {
         let datos = self.datos.clone();
-        let pantalla = cx.new(|cx| PantallaWrapped::new(tipo, anio, datos, colecciones::catalogo(), window, cx));
+        let pantalla = cx.new(|cx| PantallaWrapped::new((tipo, anio), datos, colecciones::catalogo(), window, cx));
         let sub = cx.subscribe(&pantalla, |p, _, e: &EventoWrapped, cx| match e {
             EventoWrapped::Cerrar => p.cerrar_wrapped(cx),
         });
@@ -117,4 +117,3 @@ fn fila(tipo: Tipo, anio: i32, publicado: bool, cx: &Context<PantallaBiblioteca>
         .child(Icono::new(i::PLAY_CIRCLE_FILL_ROUNDED, blanco).tam(30.0))
         .on_click(cx.listener(move |p, _, window, cx| p.abrir_wrapped(tipo, anio, window, cx)))
 }
-

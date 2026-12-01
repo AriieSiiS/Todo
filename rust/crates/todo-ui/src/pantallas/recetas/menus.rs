@@ -41,14 +41,7 @@ pub(super) fn vista(p: &mut PantallaRecetas, tema: &Tema, window: &mut Window, c
 }
 
 fn tarjeta(m: &MenuSemanal, recetas: &[Receta], ancho: f32, tema: &Tema, cx: &Context<PantallaRecetas>) -> Stateful<Div> {
-    let ruta = if m.miniatura.is_empty() { &m.imagen } else { &m.miniatura };
-    let portada = div()
-        .relative()
-        .h(px(250.0))
-        .flex_none()
-        .overflow_hidden()
-        .child(imagen::cubierta(ruta, tema))
-        .child(div().absolute().top(px(10.0)).left(px(10.0)).child(imagen::insignia("Menú semanal")));
+    let portada = portada(m, tema);
     let titulo = Texto::new(m.titulo.clone(), tema.texto_fuerte).tam(16.0).peso(800).max_lineas(2);
     let datos = div().flex_none().p(px(14.0)).flex().flex_col().child(titulo).child(div().h(px(9.0))).child(resumen(m, recetas.len(), tema));
     let platos = div()
@@ -85,6 +78,18 @@ fn tarjeta(m: &MenuSemanal, recetas: &[Receta], ancho: f32, tema: &Tema, cx: &Co
         .child(div().flex_1().min_h_0().px(px(12.0)).pb(px(12.0)).child(filas(m, recetas, tema, cx)))
         .child(borde_de_color(tema.borde_panel, RADIO))
         .on_click(cx.listener(move |p, _, _, cx| p.abrir_menu(id.clone(), cx)))
+}
+
+/// Imagen de 250 con la insignia «Menú semanal».
+fn portada(m: &MenuSemanal, tema: &Tema) -> Div {
+    let ruta = if m.miniatura.is_empty() { &m.imagen } else { &m.miniatura };
+    div()
+        .relative()
+        .h(px(250.0))
+        .flex_none()
+        .overflow_hidden()
+        .child(imagen::cubierta(ruta, tema))
+        .child(div().absolute().top(px(10.0)).left(px(10.0)).child(imagen::insignia("Menú semanal")))
 }
 
 /// «n recetas», las personas y el precio en el acento.

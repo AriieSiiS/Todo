@@ -4,7 +4,7 @@
 //! titular y borrar; las de montaje llevan su texto a la derecha.
 
 use gpui_kit::{anchored, deferred, div, point, prelude::*, px, relative, AnyElement, ClickEvent, Context, Div, KeyDownEvent, MouseButton, Window};
-use todo_dominio::miniaturas::CajaMiniaturas;
+use todo_dominio::miniaturas::{CajaMiniaturas, Foto};
 use todo_ui_kit::icono::Icono;
 use todo_ui_kit::imagen::nitida;
 use todo_ui_kit::tema::{argb, con_alfa};
@@ -92,77 +92,9 @@ impl Ficha {
         let ventana = window.viewport_size();
         let (ancho, alto) = (f32::from(ventana.width), f32::from(ventana.height));
         let derecha = if textos.is_some() { PANEL + 24.0 } else { 0.0 };
-        let zona = div()
-            .id("zona-foto")
-            .absolute()
-            .left_0()
-            .top_0()
-            .bottom_0()
-            .right(px(derecha))
-            .child(v.zoom.dibujar("zoom-foto", imagen_ajustada(&rutas[actual], (ancho - derecha, alto), &v.zoom, cx)))
-            .on_mouse_down(MouseButton::Left, cx.listener(|_, _, _, cx| cx.stop_propagation()))
-            .on_click(cx.listener(|f, ev: &ClickEvent, _, cx| {
-                if ev.standard_click() {
-                    f.cerrar_visor(cx);
-                }
-            }));
-        let mut arriba = div()
-            .absolute()
-            .top(px(18.0))
-            .left(px(24.0))
-            .right(px(24.0))
-            .flex()
-            .items_center()
-            .child(Texto::new(format!("{} / {total}", actual + 1), con_alfa(BLANCO, 0.7)).una_linea());
-        if let Some(pie) = propia.map(|f| f.pie.clone()).filter(|p| !p.is_empty()) {
-            arriba = arriba.child(div().w(px(16.0))).child(Texto::new(pie, BLANCO).una_linea());
-        }
-        arriba = arriba.child(div().flex_1());
-        if propia.is_some() {
-            arriba = arriba
-                .child(
-                    boton_cristal("pie-foto", i::SHORT_TEXT_ROUNDED, "Pie de foto", false).on_click(cx.listener(|f, _, window, cx| f.editar_pie(window, cx))),
-                )
-                .child(div().w(px(8.0)))
-                .child(boton_cristal("borrar-foto", i::DELETE_OUTLINE_ROUNDED, "Eliminar", false).on_click(cx.listener(|f, _, _, cx| {
-                    if let Some(id) = f.foto_actual(cx) {
-                        f.confirmar(Confirmar::EliminarFoto(id), cx);
-                    }
-                })))
-                .child(div().w(px(8.0)));
-        }
-        arriba = arriba.child(boton_cristal("cerrar-visor", i::CLOSE_ROUNDED, "Cerrar", false).on_click(cx.listener(|f, _, _, cx| f.cerrar_visor(cx))));
-        let flecha = |id: &'static str, icono: char, destino: isize, cx: &mut Context<Self>| {
-            let tema = Tema::actual(cx);
-            div()
-                .id(id)
-                .size(px(54.0))
-                .rounded_full()
-                .bg(tema.m3_tonal)
-                .flex()
-                .items_center()
-                .justify_center()
-                .cursor_pointer()
-                .child(Icono::new(icono, tema.m3_sobre_tonal).tam(30.0))
-                .on_click(cx.listener(move |f, _, _, cx| f.ir_a_foto(destino, cx)))
-        };
-        let anterior = (actual > 0).then(|| {
-            div().absolute().left(px(20.0)).top_0().bottom_0().flex().items_center().child(flecha(
-                "foto-anterior",
-                i::CHEVRON_LEFT_ROUNDED,
-                actual as isize - 1,
-                cx,
-            ))
-        });
-        let siguiente = (actual + 1 < total).then(|| {
-            let derecha = if textos.is_some() { PANEL + 44.0 } else { 20.0 };
-            div().absolute().right(px(derecha)).top_0().bottom_0().flex().items_center().child(flecha(
-                "foto-siguiente",
-                i::CHEVRON_RIGHT_ROUNDED,
-                actual as isize + 1,
-                cx,
-            ))
-        });
+        let zona = zona(v, &rutas[actual], (ancho, alto), derecha, cx);
+        let arriba = barra(actual, total, propia, cx);
+        let [anterior, siguiente] = flechas(actual, total, textos.is_some(), cx);
         let panel = textos.map(|(titulo, texto)| panel_texto(actual, total, titulo, texto));
         let capa = div()
             .id("visor-fotos")
@@ -184,6 +116,90 @@ impl Ficha {
             .children(siguiente);
         Some(deferred(anchored().position(point(px(0.0), px(0.0))).child(capa)).with_priority(15).into_any_element())
     }
+}
+
+/// La foto con zoom; un clic fuera de ella cierra el visor.
+fn zona(v: &VisorFotos, ruta: &str, (ancho, alto): (f32, f32), derecha: f32, cx: &mut Context<Ficha>) -> impl IntoElement {
+    div()
+        .id("zona-foto")
+        .absolute()
+        .left_0()
+        .top_0()
+        .bottom_0()
+        .right(px(derecha))
+        .child(v.zoom.dibujar("zoom-foto", imagen_ajustada(ruta, (ancho - derecha, alto), &v.zoom, cx)))
+        .on_mouse_down(MouseButton::Left, cx.listener(|_, _, _, cx| cx.stop_propagation()))
+        .on_click(cx.listener(|f, ev: &ClickEvent, _, cx| {
+            if ev.standard_click() {
+                f.cerrar_visor(cx);
+            }
+        }))
+}
+
+/// Arriba del visor: «n / total», el pie y los botones (pie, eliminar, cerrar).
+fn barra(actual: usize, total: usize, propia: Option<&Foto>, cx: &mut Context<Ficha>) -> Div {
+    let mut arriba = div()
+        .absolute()
+        .top(px(18.0))
+        .left(px(24.0))
+        .right(px(24.0))
+        .flex()
+        .items_center()
+        .child(Texto::new(format!("{} / {total}", actual + 1), con_alfa(BLANCO, 0.7)).una_linea());
+    if let Some(pie) = propia.map(|f| f.pie.clone()).filter(|p| !p.is_empty()) {
+        arriba = arriba.child(div().w(px(16.0))).child(Texto::new(pie, BLANCO).una_linea());
+    }
+    arriba = arriba.child(div().flex_1());
+    if propia.is_some() {
+        arriba = arriba
+            .child(boton_cristal("pie-foto", i::SHORT_TEXT_ROUNDED, "Pie de foto", false).on_click(cx.listener(|f, _, window, cx| f.editar_pie(window, cx))))
+            .child(div().w(px(8.0)))
+            .child(boton_cristal("borrar-foto", i::DELETE_OUTLINE_ROUNDED, "Eliminar", false).on_click(cx.listener(|f, _, _, cx| {
+                if let Some(id) = f.foto_actual(cx) {
+                    f.confirmar(Confirmar::EliminarFoto(id), cx);
+                }
+            })))
+            .child(div().w(px(8.0)));
+    }
+    arriba.child(boton_cristal("cerrar-visor", i::CLOSE_ROUNDED, "Cerrar", false).on_click(cx.listener(|f, _, _, cx| f.cerrar_visor(cx))))
+}
+
+/// Flechas «anterior» y «siguiente» (la de la derecha deja sitio al panel de texto).
+fn flechas(actual: usize, total: usize, con_texto: bool, cx: &mut Context<Ficha>) -> [Option<Div>; 2] {
+    let anterior = (actual > 0).then(|| {
+        div().absolute().left(px(20.0)).top_0().bottom_0().flex().items_center().child(flecha(
+            "foto-anterior",
+            i::CHEVRON_LEFT_ROUNDED,
+            actual as isize - 1,
+            cx,
+        ))
+    });
+    let siguiente = (actual + 1 < total).then(|| {
+        let derecha = if con_texto { PANEL + 44.0 } else { 20.0 };
+        div().absolute().right(px(derecha)).top_0().bottom_0().flex().items_center().child(flecha(
+            "foto-siguiente",
+            i::CHEVRON_RIGHT_ROUNDED,
+            actual as isize + 1,
+            cx,
+        ))
+    });
+    [anterior, siguiente]
+}
+
+/// Botón redondo de 54 que lleva a la foto `destino`.
+fn flecha(id: &'static str, icono: char, destino: isize, cx: &mut Context<Ficha>) -> impl IntoElement {
+    let tema = Tema::actual(cx);
+    div()
+        .id(id)
+        .size(px(54.0))
+        .rounded_full()
+        .bg(tema.m3_tonal)
+        .flex()
+        .items_center()
+        .justify_center()
+        .cursor_pointer()
+        .child(Icono::new(icono, tema.m3_sobre_tonal).tam(30.0))
+        .on_click(cx.listener(move |f, _, _, cx| f.ir_a_foto(destino, cx)))
 }
 
 /// La imagen centrada en su hueco (con 90 y 70 de margen) y del tamaño que

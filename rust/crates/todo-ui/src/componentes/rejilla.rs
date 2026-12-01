@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 use gpui_kit::{
-    anchored, canvas, deferred, div, point, prelude::*, px, AnyElement, Context, DispatchPhase, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
+    anchored, canvas, deferred, div, point, prelude::*, px, AnyElement, Context, DispatchPhase, Div, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
     Pixels, Point, ScrollHandle, Window,
 };
 use todo_ui_kit::menu::Medida;
@@ -217,6 +217,27 @@ impl Rejilla {
             window.on_next_frame(|window, _| window.refresh());
         }
         self.desplazar(window);
+        let (pila, animando) = self.colocar_todas(tarjetas);
+        if animando {
+            window.request_animation_frame();
+        }
+        let contenido = div()
+            .pr(px(self.margen_derecho))
+            .pb(px(4.0))
+            .flex()
+            .flex_col()
+            .child(pila)
+            .when_some(pie, |d, pie| d.child(div().h(px(14.0)).flex_none()).child(pie));
+        div()
+            .relative()
+            .size_full()
+            .child(div().id("rejilla").size_full().overflow_y_scroll().track_scroll(&self.desplazamiento).child(contenido))
+            .child(self.vista.capa_viva())
+            .into_any_element()
+    }
+
+    /// Coloca cada tarjeta en su sitio (animando si se mueve); dice si sigue alguna animación.
+    fn colocar_todas(&mut self, tarjetas: Vec<(String, AnyElement)>) -> (Div, bool) {
         let ahora = Instant::now();
         let mut animando = false;
         let filas = tarjetas.len().div_ceil(self.columnas);
@@ -236,22 +257,7 @@ impl Rejilla {
                 .child(tarjeta);
             pila = pila.child(casilla);
         }
-        if animando {
-            window.request_animation_frame();
-        }
-        let contenido = div()
-            .pr(px(self.margen_derecho))
-            .pb(px(4.0))
-            .flex()
-            .flex_col()
-            .child(pila)
-            .when_some(pie, |d, pie| d.child(div().h(px(14.0)).flex_none()).child(pie));
-        div()
-            .relative()
-            .size_full()
-            .child(div().id("rejilla").size_full().overflow_y_scroll().track_scroll(&self.desplazamiento).child(contenido))
-            .child(self.vista.capa_viva())
-            .into_any_element()
+        (pila, animando)
     }
 
     /// Copia que sigue al ratón (`feedback`): Material de elevación 8 y radio 18.

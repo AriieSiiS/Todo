@@ -143,5 +143,5 @@ fn exportar_wrapped(argumentos: &[String]) {
         return;
     };
     let video = argumentos.get(3).is_some_and(|v| v == "video");
-    sin_ventana(move |datos, cx| todo_ui::wrapped::exportar_sin_ventana(tipo, anio, datos, destino, video, cx));
+    sin_ventana(move |datos, cx| todo_ui::wrapped::exportar_sin_ventana((tipo, anio), datos, destino, video, cx));
 }

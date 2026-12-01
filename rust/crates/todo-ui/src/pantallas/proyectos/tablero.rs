@@ -1,7 +1,8 @@
 //! «Mis proyectos» (`_ReferenceProjectsBoard` y `_ReferenceProjectRow`).
 
-use gpui_kit::{div, prelude::*, px, Context, Div, MouseButton, SharedString};
+use gpui_kit::{div, prelude::*, px, Context, Div, MouseButton, Rgba, SharedString};
 use todo_aplicacion::formato;
+use todo_aplicacion::proyectos::CifrasProyecto;
 use todo_aplicacion::Espacio;
 use todo_dominio::organizacion::Proyecto;
 use todo_ui_kit::icono::Icono;
@@ -38,61 +39,10 @@ pub(super) fn tablero(p: &PantallaProyectos, ids: &[String], elegido: Option<&st
 fn fila(espacio: &Espacio, q: &Proyecto, elegida: bool, tema: &Tema, cx: &Context<PantallaProyectos>) -> impl IntoElement {
     let color = argb(q.color);
     let cifras = espacio.cifras_de_proyecto(&q.id);
-    let icono = div()
-        .size(px(52.0))
-        .flex_none()
-        .rounded(px(16.0))
-        .bg(con_alfa(color, 0.12))
-        .flex()
-        .items_center()
-        .justify_center()
-        .child(Icono::guardado(q.icono, i::FOLDER_OPEN_ROUNDED, color).tam(28.0));
-    let nombre = div()
-        .flex_1()
-        .min_w_0()
-        .flex()
-        .flex_col()
-        .child(Texto::new(q.nombre.clone(), tema.texto_fuerte).tam(18.0).peso(700).una_linea())
-        .child(div().h(px(4.0)))
-        // Como `Text('')` de Flutter, sin descripción ocupa igual su línea.
-        .child(Texto::cuerpo(if q.descripcion.is_empty() { " ".to_owned() } else { q.descripcion.clone() }, tema.texto_suave).alto(1.3).una_linea());
-    let avance = columna(86.0, true).child(Texto::new(cifras.porcentaje(), tema.texto_fuerte).tam(16.0).peso(600)).child(div().h(px(8.0))).child(barra(
-        cifras.progreso(),
-        5.0,
-        color,
-    ));
-    let tareas = columna(110.0, false)
-        .child(Texto::new(format!("{} / {}", cifras.abiertas, cifras.total), tema.texto_fuerte).tam(16.0).peso(600))
-        .child(div().h(px(4.0)))
-        .child(Texto::cuerpo("tareas abiertas", tema.texto_suave));
-    let (dia, mes) = match &cifras.limite {
-        None => ("Sin fecha".to_owned(), "límite".to_owned()),
-        Some(f) => (formato::etiqueta_dia(f.dia()), format!("{} de {}", f.dia().format("%-d"), formato::mes_corto(f.dia()))),
-    };
-    let fecha = columna(118.0, false)
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .child(Icono::new(i::CALENDAR_TODAY_OUTLINED, tema.acento).tam(16.0))
-                .child(div().w(px(8.0)))
-                .child(div().flex_1().min_w_0().child(Texto::new(dia, tema.texto_fuerte).peso(600))),
-        )
-        .child(div().h(px(4.0)))
-        .child(Texto::cuerpo(mes, tema.texto_suave));
-    let categoria = q.categorias.first().and_then(|c| espacio.estado.categoria(c));
-    let etiqueta =
-        div().w(px(132.0)).flex_none().flex().children(categoria.map(|c| chip::etiqueta(&c.nombre, con_alfa(argb(c.color), 0.14), argb(c.color), None)));
-    let medida = Medida::default();
-    let id = q.id.clone();
-    let mas = div().relative().child(boton::de_icono(SharedString::from(format!("mas-{}", q.id)), i::MORE_HORIZ_ROUNDED, tema.m3_icono)).child(medida.capa());
-    let mas = mas.on_mouse_down(
-        MouseButton::Left,
-        cx.listener(move |p, _, _, cx| {
-            cx.stop_propagation();
-            p.abrir_menu(MenuAbierto::Proyecto(id.clone(), medida.ancla()), cx);
-        }),
-    );
+    let (icono, nombre) = identidad(q, color, tema);
+    let [avance, tareas, fecha] = columnas(&cifras, color, tema);
+    let etiqueta = etiqueta(espacio, q);
+    let mas = boton_mas(q, tema, cx);
     let (elegir, abrir) = (q.id.clone(), q.id.clone());
     let borde = if elegida { borde_de_color(tema.acento, 20.0).border(px(1.4)) } else { borde_de_color(tema.borde_panel, 20.0) };
     div()
@@ -127,6 +77,78 @@ fn fila(espacio: &Espacio, q: &Proyecto, elegida: bool, tema: &Tema, cx: &Contex
         .child(div().w(px(12.0)).flex_none())
         .child(etiqueta)
         .child(mas)
+}
+
+/// Chip de la primera categoría en una columna de 132.
+fn etiqueta(espacio: &Espacio, q: &Proyecto) -> Div {
+    let categoria = q.categorias.first().and_then(|c| espacio.estado.categoria(c));
+    div().w(px(132.0)).flex_none().flex().children(categoria.map(|c| chip::etiqueta(&c.nombre, con_alfa(argb(c.color), 0.14), argb(c.color), None)))
+}
+
+/// Icono del proyecto en su caja de 52 y la columna de nombre y descripción.
+fn identidad(q: &Proyecto, color: Rgba, tema: &Tema) -> (Div, Div) {
+    let icono = div()
+        .size(px(52.0))
+        .flex_none()
+        .rounded(px(16.0))
+        .bg(con_alfa(color, 0.12))
+        .flex()
+        .items_center()
+        .justify_center()
+        .child(Icono::guardado(q.icono, i::FOLDER_OPEN_ROUNDED, color).tam(28.0));
+    let nombre = div()
+        .flex_1()
+        .min_w_0()
+        .flex()
+        .flex_col()
+        .child(Texto::new(q.nombre.clone(), tema.texto_fuerte).tam(18.0).peso(700).una_linea())
+        .child(div().h(px(4.0)))
+        // Como `Text('')` de Flutter, sin descripción ocupa igual su línea.
+        .child(Texto::cuerpo(if q.descripcion.is_empty() { " ".to_owned() } else { q.descripcion.clone() }, tema.texto_suave).alto(1.3).una_linea());
+    (icono, nombre)
+}
+
+/// Columnas de avance, tareas abiertas y fecha límite.
+fn columnas(cifras: &CifrasProyecto, color: Rgba, tema: &Tema) -> [Div; 3] {
+    let avance = columna(86.0, true).child(Texto::new(cifras.porcentaje(), tema.texto_fuerte).tam(16.0).peso(600)).child(div().h(px(8.0))).child(barra(
+        cifras.progreso(),
+        5.0,
+        color,
+    ));
+    let tareas = columna(110.0, false)
+        .child(Texto::new(format!("{} / {}", cifras.abiertas, cifras.total), tema.texto_fuerte).tam(16.0).peso(600))
+        .child(div().h(px(4.0)))
+        .child(Texto::cuerpo("tareas abiertas", tema.texto_suave));
+    let (dia, mes) = match &cifras.limite {
+        None => ("Sin fecha".to_owned(), "límite".to_owned()),
+        Some(f) => (formato::etiqueta_dia(f.dia()), format!("{} de {}", f.dia().format("%-d"), formato::mes_corto(f.dia()))),
+    };
+    let fecha = columna(118.0, false)
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .child(Icono::new(i::CALENDAR_TODAY_OUTLINED, tema.acento).tam(16.0))
+                .child(div().w(px(8.0)))
+                .child(div().flex_1().min_w_0().child(Texto::new(dia, tema.texto_fuerte).peso(600))),
+        )
+        .child(div().h(px(4.0)))
+        .child(Texto::cuerpo(mes, tema.texto_suave));
+    [avance, tareas, fecha]
+}
+
+/// «…» con el menú del proyecto.
+fn boton_mas(q: &Proyecto, tema: &Tema, cx: &Context<PantallaProyectos>) -> impl IntoElement {
+    let medida = Medida::default();
+    let id = q.id.clone();
+    let mas = div().relative().child(boton::de_icono(SharedString::from(format!("mas-{}", q.id)), i::MORE_HORIZ_ROUNDED, tema.m3_icono)).child(medida.capa());
+    mas.on_mouse_down(
+        MouseButton::Left,
+        cx.listener(move |p, _, _, cx| {
+            cx.stop_propagation();
+            p.abrir_menu(MenuAbierto::Proyecto(id.clone(), medida.ancla()), cx);
+        }),
+    )
 }
 
 fn columna(ancho: f32, centrada: bool) -> Div {

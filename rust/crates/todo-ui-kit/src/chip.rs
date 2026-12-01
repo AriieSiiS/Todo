@@ -88,9 +88,28 @@ pub fn eleccion(id: impl Into<SharedString>, texto: impl Into<SharedString>, ava
     let marca = || Icono::new(iconos::CHECK_ROUNDED, tinta).tam(18.0).into_any_element();
     let icono = match (elegido, avatar) {
         (true, None) => Some(marca()),
-        (true, Some(a)) => Some(div().relative().w(px(20.0)).h(px(18.0)).flex().items_center().justify_center().child(a).child(
-            div().absolute().top_0().left_0().size_full().flex().items_center().justify_center().child(Icono::new(iconos::CHECK_ROUNDED, tinta).tam(14.0)),
-        ).into_any_element()),
+        (true, Some(a)) => Some(
+            div()
+                .relative()
+                .w(px(20.0))
+                .h(px(18.0))
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(a)
+                .child(
+                    div()
+                        .absolute()
+                        .top_0()
+                        .left_0()
+                        .size_full()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .child(Icono::new(iconos::CHECK_ROUNDED, tinta).tam(14.0)),
+                )
+                .into_any_element(),
+        ),
         (false, a) => a.map(|a| div().w(px(20.0)).h(px(18.0)).flex().items_center().justify_center().child(a).into_any_element()),
     };
     chip(id, icono, texto, Aspecto { fondo, borde, tinta, peso: 500, radio: 8.0 })

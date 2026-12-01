@@ -37,7 +37,8 @@ impl Espacio {
         let Some(planta) = self.planta(id).cloned() else { return };
         let categoria = self.categoria_plantas();
         for rutina in &planta.rutinas {
-            let existente = self.estado.tareas.iter().position(|t| t.planta_origen.as_deref() == Some(id) && t.rutina_planta_origen.as_deref() == Some(&rutina.id));
+            let existente =
+                self.estado.tareas.iter().position(|t| t.planta_origen.as_deref() == Some(id) && t.rutina_planta_origen.as_deref() == Some(&rutina.id));
             match existente {
                 Some(n) => actualizar(&mut self.estado.tareas[n], &planta, rutina, &categoria),
                 None => {

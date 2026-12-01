@@ -59,7 +59,8 @@ impl Render for EditorEnlace {
         });
         let no = cerrar.clone();
         let cancelar = boton::texto("enlace-cancelar", "Cancelar", &tema).on_click(move |_, w, cx| no(w, cx));
-        let anadir = boton::relleno_de_color("enlace-anadir", "Añadir", tema.acento, boton::tinta_relleno(&tema)).on_click(cx.listener(|e, _, _, cx| e.anadir(cx)));
+        let anadir =
+            boton::relleno_de_color("enlace-anadir", "Añadir", tema.acento, boton::tinta_relleno(&tema)).on_click(cx.listener(|e, _, _, cx| e.anadir(cx)));
         Dialogo::new("Añadir enlace", contenido, move |w, cx| cerrar(w, cx)).accion(cancelar).accion(anadir).prioridad(PRIORIDAD_ENCIMA)
     }
 }

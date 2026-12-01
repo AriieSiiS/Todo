@@ -1,14 +1,15 @@
 //! Acciones de la ficha: menús, diálogos, confirmaciones, cambios en la
 //! caja, fotos nuevas y avisos.
 
+use std::path::Path;
 use std::rc::Rc;
 
 use gpui_kit::{prelude::*, AnyElement, App, AppContext, Context, Entity, PathPromptOptions, Window};
-use todo_almacen::imagenes;
+use todo_almacen::{imagenes, ropa_imagenes};
 use todo_aplicacion::miniaturas::nuevo_id_foto;
 use todo_dominio::miniaturas::{CajaMiniaturas, EstadoMiniatura};
 use todo_ui_kit::dialogo::Accion;
-use todo_ui_kit::menu::{Menu, Opcion};
+use todo_ui_kit::menu::{Ancla, Menu, Opcion};
 use todo_ui_kit::Tema;
 
 use super::dialogos::{DialogoPaso, DialogoPintura, NuevaPintura, PasoGuardado};
@@ -16,6 +17,9 @@ use super::Ficha;
 use crate::editores::Cerrar;
 use crate::pantallas::miniaturas::comun::SECCION;
 use crate::pantallas::miniaturas::dialogos::{confirmacion, PedirTexto, Respuesta};
+
+/// Lo que hace una opción de menú.
+type Hacer = Rc<dyn Fn(&mut Ficha, &mut Window, &mut Context<Ficha>)>;
 
 /// Lo que se borra o se quita si se confirma.
 pub(super) enum Confirmar {
@@ -130,7 +134,7 @@ impl Ficha {
         cx.notify();
     }
 
-    fn pedir_texto(&mut self, titulo: &'static str, etiqueta: &'static str, inicial: &str, para: ParaTexto, window: &mut Window, cx: &mut Context<Self>) {
+    fn pedir_texto(&mut self, (titulo, etiqueta, inicial): (&'static str, &'static str, &str), para: ParaTexto, window: &mut Window, cx: &mut Context<Self>) {
         let dialogo = cx.new(|cx| PedirTexto::new(titulo, etiqueta, inicial, window, cx));
         cx.subscribe(&dialogo, |f, _, ev: &Respuesta, cx| {
             let Some(Abierto::Texto(_, para)) = f.abierto.take() else { return };
@@ -150,7 +154,7 @@ impl Ficha {
     pub(super) fn editar_pie(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(id) = self.foto_actual(cx) else { return };
         let pie = self.datos_caja(cx).and_then(|c| c.fotos.iter().find(|f| f.id == id).map(|f| f.pie.clone())).unwrap_or_default();
-        self.pedir_texto("Pie de foto", "Pie de foto", &pie, ParaTexto::PieFoto(id), window, cx);
+        self.pedir_texto(("Pie de foto", "Pie de foto", &pie), ParaTexto::PieFoto(id), window, cx);
     }
 
     /// `SnackBar` de 4 segundos.
@@ -186,22 +190,10 @@ impl Ficha {
             });
             let mut fallos = 0;
             for ruta in rutas {
-                let id = nuevo_id_foto();
-                let clave = format!("{caja}-{id}");
-                let extension = ruta.extension().and_then(|e| e.to_str()).map(str::to_lowercase).unwrap_or_default();
-                let valida = ["png", "jpg", "jpeg", "webp"].contains(&extension.as_str());
-                let guardada = cx
-                    .background_executor()
-                    .spawn(async move {
-                        if valida {
-                            std::fs::read(&ruta).ok().and_then(|b| imagenes::importar(SECCION, &clave, &b).ok())
-                        } else {
-                            None
-                        }
-                    })
-                    .await;
+                let caja = caja.clone();
+                let guardada = cx.background_executor().spawn(async move { importar_foto(&caja, &ruta) }).await;
                 match guardada {
-                    Some(g) => {
+                    Some((id, g)) => {
                         let _ = ficha.update(cx, |f, cx| f.cambiar(cx, |e, c| e.anadir_foto(c, &id, &g.imagen, &g.miniatura)));
                     }
                     None => fallos += 1,
@@ -223,7 +215,7 @@ impl Ficha {
         let menu = self.menu.as_ref()?;
         let yo = cx.weak_entity();
         // Cada opción cierra el menú y hace lo suyo.
-        let opcion = |texto: String, hacer: Rc<dyn Fn(&mut Ficha, &mut Window, &mut Context<Ficha>)>| {
+        let opcion = |texto: String, hacer: Hacer| {
             let yo = yo.clone();
             Opcion::new(texto, move |window, cx: &mut App| {
                 let hacer = hacer.clone();
@@ -234,49 +226,8 @@ impl Ficha {
                 });
             })
         };
-        let (opciones, ancla) = match menu {
-            MenuAbierto::Paso => {
-                let n = self.paso_pintura;
-                let titulo = caja.guia.get(n).map(|p| p.titulo.clone()).unwrap_or_default();
-                let mut o = vec![
-                    opcion("Editar paso".into(), Rc::new(move |f, w, cx| f.abrir_paso(Some(n), w, cx))),
-                    opcion("Añadir paso al final".into(), Rc::new(|f, w, cx| f.abrir_paso(None, w, cx))),
-                ];
-                if n > 0 {
-                    o.push(opcion("Subir".into(), Rc::new(move |f, _, cx| f.mover_paso(n, -1, cx))));
-                }
-                if n + 1 < caja.guia.len() {
-                    o.push(opcion("Bajar".into(), Rc::new(move |f, _, cx| f.mover_paso(n, 1, cx))));
-                }
-                o.push(opcion("Eliminar".into(), Rc::new(move |f, _, cx| f.confirmar(Confirmar::EliminarPaso(n, titulo.clone()), cx))));
-                (o, self.boton_paso.ancla())
-            }
-            MenuAbierto::Todas => {
-                let o = EstadoMiniatura::TODOS
-                    .iter()
-                    .copied()
-                    .map(|estado| {
-                        opcion(
-                            format!("Todas: {}", estado.etiqueta().to_lowercase()),
-                            Rc::new(move |f, _, cx| f.cambiar(cx, |e, c| e.poner_estado_todas(c, estado))),
-                        )
-                    })
-                    .collect();
-                (o, self.boton_todas.ancla())
-            }
-            MenuAbierto::Figura(id) => {
-                let nombre = caja.figuras.iter().find(|f| &f.id == id).map(|f| f.nombre.clone()).unwrap_or_default();
-                let (id1, id2, nombre1) = (id.clone(), id.clone(), nombre.clone());
-                let o = vec![
-                    opcion(
-                        "Cambiar nombre".into(),
-                        Rc::new(move |f, w, cx| f.pedir_texto("Cambiar nombre", "Nombre", &nombre1, ParaTexto::NombreFigura(id1.clone()), w, cx)),
-                    ),
-                    opcion("Quitar".into(), Rc::new(move |f, _, cx| f.confirmar(Confirmar::QuitarFigura(id2.clone(), nombre.clone()), cx))),
-                ];
-                (o, self.botones_figura.borrow().get(id)?.ancla())
-            }
-        };
+        let (opciones, ancla) = self.opciones_menu(menu, caja)?;
+        let opciones = opciones.into_iter().map(|(texto, hacer)| opcion(texto, hacer)).collect();
         let cerrar = yo.clone();
         Some(
             Menu::new(opciones, ancla, move |_, cx| {
@@ -287,6 +238,43 @@ impl Ficha {
             })
             .into_any_element(),
         )
+    }
+
+    /// Opciones del menú abierto y dónde se ancla.
+    fn opciones_menu(&self, menu: &MenuAbierto, caja: &CajaMiniaturas) -> Option<(Vec<(String, Hacer)>, Ancla)> {
+        Some(match menu {
+            MenuAbierto::Paso => (self.opciones_paso(caja), self.boton_paso.ancla()),
+            MenuAbierto::Todas => {
+                let o = EstadoMiniatura::TODOS
+                    .iter()
+                    .copied()
+                    .map(|estado| {
+                        let hacer: Hacer = Rc::new(move |f, _, cx| f.cambiar(cx, |e, c| e.poner_estado_todas(c, estado)));
+                        (format!("Todas: {}", estado.etiqueta().to_lowercase()), hacer)
+                    })
+                    .collect();
+                (o, self.boton_todas.ancla())
+            }
+            MenuAbierto::Figura(id) => (opciones_figura(caja, id), self.botones_figura.borrow().get(id)?.ancla()),
+        })
+    }
+
+    /// Editar, añadir, subir, bajar y eliminar el paso elegido.
+    fn opciones_paso(&self, caja: &CajaMiniaturas) -> Vec<(String, Hacer)> {
+        let n = self.paso_pintura;
+        let titulo = caja.guia.get(n).map(|p| p.titulo.clone()).unwrap_or_default();
+        let mut o: Vec<(String, Hacer)> = vec![
+            ("Editar paso".into(), Rc::new(move |f, w, cx| f.abrir_paso(Some(n), w, cx))),
+            ("Añadir paso al final".into(), Rc::new(|f, w, cx| f.abrir_paso(None, w, cx))),
+        ];
+        if n > 0 {
+            o.push(("Subir".into(), Rc::new(move |f, _, cx| f.mover_paso(n, -1, cx))));
+        }
+        if n + 1 < caja.guia.len() {
+            o.push(("Bajar".into(), Rc::new(move |f, _, cx| f.mover_paso(n, 1, cx))));
+        }
+        o.push(("Eliminar".into(), Rc::new(move |f, _, cx| f.confirmar(Confirmar::EliminarPaso(n, titulo.clone()), cx))));
+        o
     }
 
     fn mover_paso(&mut self, indice: usize, desplazamiento: isize, cx: &mut Context<Self>) {
@@ -313,8 +301,29 @@ impl Ficha {
                 let si: Accion = Rc::new(move |_, cx: &mut App| {
                     let _ = yo2.update(cx, |f, cx| f.confirmado(cx));
                 });
-                confirmacion(titulo, texto, accion, tema, no, si).into_any_element()
+                confirmacion(titulo, texto, accion, tema, (no, si)).into_any_element()
             }
         })
     }
+}
+
+/// Copia una foto (png, jpg o webp) a la carpeta de la sección con un id nuevo.
+fn importar_foto(caja: &str, ruta: &Path) -> Option<(String, ropa_imagenes::Guardada)> {
+    let extension = ruta.extension().and_then(|e| e.to_str()).map(str::to_lowercase).unwrap_or_default();
+    if !["png", "jpg", "jpeg", "webp"].contains(&extension.as_str()) {
+        return None;
+    }
+    let id = nuevo_id_foto();
+    let guardada = std::fs::read(ruta).ok().and_then(|b| imagenes::importar(SECCION, &format!("{caja}-{id}"), &b).ok())?;
+    Some((id, guardada))
+}
+
+/// «Cambiar nombre» y «Quitar» de una figura.
+fn opciones_figura(caja: &CajaMiniaturas, id: &str) -> Vec<(String, Hacer)> {
+    let nombre = caja.figuras.iter().find(|f| f.id == id).map(|f| f.nombre.clone()).unwrap_or_default();
+    let (id1, id2, nombre1) = (id.to_owned(), id.to_owned(), nombre.clone());
+    vec![
+        ("Cambiar nombre".into(), Rc::new(move |f, w, cx| f.pedir_texto(("Cambiar nombre", "Nombre", &nombre1), ParaTexto::NombreFigura(id1.clone()), w, cx))),
+        ("Quitar".into(), Rc::new(move |f, _, cx| f.confirmar(Confirmar::QuitarFigura(id2.clone(), nombre.clone()), cx))),
+    ]
 }

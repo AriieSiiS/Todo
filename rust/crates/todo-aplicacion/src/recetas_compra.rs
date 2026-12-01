@@ -140,7 +140,8 @@ impl Espacio {
     pub fn comprar_menu(&mut self, menu: &str, elegidas: &[String]) -> Result<String, String> {
         let m = self.menu_semanal(menu).ok_or("No se encuentra el menú semanal.")?.clone();
         let disponibles = self.entradas_disponibles(&m);
-        let entradas: Vec<EntradaMenu> = if elegidas.is_empty() { disponibles.clone() } else { disponibles.iter().filter(|e| elegidas.contains(&e.id)).cloned().collect() };
+        let entradas: Vec<EntradaMenu> =
+            if elegidas.is_empty() { disponibles.clone() } else { disponibles.iter().filter(|e| elegidas.contains(&e.id)).cloned().collect() };
         if entradas.is_empty() {
             return Err("Selecciona al menos una comida del menú.".into());
         }

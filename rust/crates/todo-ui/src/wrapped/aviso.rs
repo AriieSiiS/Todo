@@ -5,7 +5,9 @@
 use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
-use gpui_kit::{div, linear_color_stop, linear_gradient, point, prelude::*, px, AppContext, BoxShadow, Context, Div, Entity, Render, Subscription, Task, Window};
+use gpui_kit::{
+    div, linear_color_stop, linear_gradient, point, prelude::*, px, AppContext, BoxShadow, Context, Div, Entity, Render, Subscription, Task, Window,
+};
 use todo_aplicacion::wrapped::modelo::listos;
 use todo_aplicacion::wrapped::obras::terminado_en;
 use todo_aplicacion::wrapped::{es_del_tipo, hay_datos, EstadoWrapped, Tipo};
@@ -76,7 +78,7 @@ impl AvisoWrapped {
 
     fn ver(&mut self, (tipo, anio): (Tipo, i32), window: &mut Window, cx: &mut Context<Self>) {
         let datos = self.datos.clone();
-        let pantalla = cx.new(|cx| PantallaWrapped::new(tipo, anio, datos, crate::pantallas::catalogo_colecciones(), window, cx));
+        let pantalla = cx.new(|cx| PantallaWrapped::new((tipo, anio), datos, crate::pantallas::catalogo_colecciones(), window, cx));
         let sub = cx.subscribe(&pantalla, |a, _, e: &EventoWrapped, cx| match e {
             EventoWrapped::Cerrar => {
                 a.abierto = None;
@@ -150,7 +152,13 @@ fn tarjeta(a: &AvisoWrapped, w: (Tipo, i32), cx: &mut Context<AvisoWrapped>) -> 
         .w(px(360.0))
         .rounded(px(22.0))
         .bg(linear_gradient(135.0, linear_color_stop(color(0xFF4C_1D95), 0.0), linear_color_stop(color(0xFFBE_185D), 1.0)))
-        .shadow(vec![BoxShadow { color: color(0x6600_0000).into(), offset: point(px(0.0), px(14.0)), blur_radius: px(30.0), spread_radius: px(0.0), inset: false }])
+        .shadow(vec![BoxShadow {
+            color: color(0x6600_0000).into(),
+            offset: point(px(0.0), px(14.0)),
+            blur_radius: px(30.0),
+            spread_radius: px(0.0),
+            inset: false,
+        }])
         .occlude()
         .pt(px(14.0))
         .pr(px(10.0))

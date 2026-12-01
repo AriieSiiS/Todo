@@ -115,6 +115,12 @@ impl EditorPrenda {
         .detach();
         let precio = campo(p.precio.map(texto_precio).unwrap_or_default(), "Precio", window, cx);
         nombre.update(cx, |c, cx| c.enfocar(window, cx));
+        Self::con_campos(datos, prenda, [nombre, material, etiqueta, precio], cx)
+    }
+
+    /// El editor con sus campos ya hechos y lo demás sacado de la prenda.
+    fn con_campos(datos: Entity<Datos>, prenda: Option<Prenda>, [nombre, material, etiqueta, precio]: [Entity<Campo>; 4], cx: &mut Context<Self>) -> Self {
+        let p = prenda.clone().unwrap_or_default();
         let categorias = todo_aplicacion::ropa_taxonomia::categorias_con_antigua(prenda.as_ref().map(|p| p.categoria.as_str()));
         let categoria = if prenda.is_some() { normalizar_categoria(&p.categoria) } else { CATEGORIAS[0].to_owned() };
         Self {

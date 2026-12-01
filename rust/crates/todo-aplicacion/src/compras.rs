@@ -94,7 +94,11 @@ pub struct DatosCompra {
 
 fn limpio(texto: &str, si_vacio: &str) -> String {
     let t = texto.trim();
-    if t.is_empty() { si_vacio.to_owned() } else { t.to_owned() }
+    if t.is_empty() {
+        si_vacio.to_owned()
+    } else {
+        t.to_owned()
+    }
 }
 
 fn texto_de_busqueda(a: &ArticuloCompra) -> String {
@@ -122,8 +126,12 @@ impl Espacio {
 
     /// Subcategorías de la categoría elegida (o de todas).
     pub fn subcategorias_compras(&self, categoria: &str) -> Vec<String> {
-        let mut lista: Vec<String> =
-            self.compras_activas().filter(|a| categoria == TODAS || a.categoria == categoria).map(|a| a.subcategoria.clone()).filter(|s| !s.is_empty()).collect();
+        let mut lista: Vec<String> = self
+            .compras_activas()
+            .filter(|a| categoria == TODAS || a.categoria == categoria)
+            .map(|a| a.subcategoria.clone())
+            .filter(|s| !s.is_empty())
+            .collect();
         lista.sort();
         lista.dedup();
         lista
@@ -189,7 +197,8 @@ impl Espacio {
         let id = nuevo_id("shopping-item");
         let ahora = FechaHora::local(self.ahora());
         let (categoria, subcategoria) = (limpio(&d.categoria, "Sin categoría"), d.subcategoria.trim().to_owned());
-        let iguales: Vec<bool> = self.estado.compras.iter().filter(|a| a.categoria == categoria && a.subcategoria == subcategoria).map(|a| a.agrupado).collect();
+        let iguales: Vec<bool> =
+            self.estado.compras.iter().filter(|a| a.categoria == categoria && a.subcategoria == subcategoria).map(|a| a.agrupado).collect();
         self.estado.compras.push(ArticuloCompra {
             id: id.clone(),
             nombre: limpio(&d.nombre, "Compra sin nombre"),
@@ -271,7 +280,10 @@ impl Espacio {
     pub fn poner_imagen_compra(&mut self, id: &str, (imagen, miniatura, sha): (&str, &str, &str)) -> Vec<String> {
         let mut viejas = Vec::new();
         self.con_compra(id, |a| {
-            viejas = [std::mem::take(&mut a.imagen), std::mem::take(&mut a.miniatura)].into_iter().filter(|r| !r.is_empty() && r != imagen && r != miniatura).collect();
+            viejas = [std::mem::take(&mut a.imagen), std::mem::take(&mut a.miniatura)]
+                .into_iter()
+                .filter(|r| !r.is_empty() && r != imagen && r != miniatura)
+                .collect();
             a.imagen = imagen.into();
             a.miniatura = miniatura.into();
             a.sha_imagen = sha.into();

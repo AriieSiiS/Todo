@@ -308,7 +308,11 @@ mod pruebas {
         assert_eq!((v.nombre.as_str(), v.vuelta()), ("Viaje sin nombre", dia(12, 20)));
         let maleta = e.estado.maletas.iter().find(|m| Some(&m.id) == v.maleta.as_ref()).expect("maleta");
         assert_eq!(maleta.nombre, "Oporto");
-        e.guardar_reserva(&id, None, DatosReserva { tipo: TipoReserva::Transport, titulo: String::new(), fecha: None, localizador: String::new(), nota: String::new() });
+        e.guardar_reserva(
+            &id,
+            None,
+            DatosReserva { tipo: TipoReserva::Transport, titulo: String::new(), fecha: None, localizador: String::new(), nota: String::new() },
+        );
         assert_eq!(e.viaje(&id).expect("viaje").reservas[0].titulo, "Transporte");
         assert_eq!(e.borrar_viaje("a"), vec!["documents/a-1.pdf".to_owned()]);
         assert!(e.viaje("a").is_none());

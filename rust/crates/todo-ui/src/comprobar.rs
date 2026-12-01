@@ -27,12 +27,7 @@ fn numeros(texto: &str) -> Vec<f32> {
 }
 
 fn tamano(pasos: &[String]) -> (u32, u32) {
-    pasos
-        .iter()
-        .find_map(|p| p.strip_prefix("tam:"))
-        .and_then(|t| t.split_once('x'))
-        .and_then(|(w, h)| Some((w.parse().ok()?, h.parse().ok()?)))
-        .unwrap_or(TAM)
+    pasos.iter().find_map(|p| p.strip_prefix("tam:")).and_then(|t| t.split_once('x')).and_then(|(w, h)| Some((w.parse().ok()?, h.parse().ok()?))).unwrap_or(TAM)
 }
 
 fn virtual_de(nombre: &str) -> Option<u16> {

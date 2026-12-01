@@ -14,7 +14,7 @@ pub fn tinta_relleno(tema: &Tema) -> gpui_kit::Rgba {
 }
 
 /// `AlertDialog` con «Cancelar» y la acción en un botón relleno.
-pub fn confirmacion(titulo: &'static str, texto: String, accion: &'static str, tema: &Tema, no: Accion, si: Accion) -> Dialogo {
+pub fn confirmacion(titulo: &'static str, texto: String, accion: &'static str, tema: &Tema, (no, si): (Accion, Accion)) -> Dialogo {
     let cancelar = {
         let no = no.clone();
         boton::texto("cancelar-miniatura", "Cancelar", tema).on_click(move |_, w, cx| no(w, cx))

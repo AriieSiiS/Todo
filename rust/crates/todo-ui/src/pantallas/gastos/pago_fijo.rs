@@ -137,7 +137,9 @@ impl EditorPagoFijo {
         let e = &self.datos.read(cx).espacio;
         match lista {
             Lista::Categoria => e.estado.categorias_gasto.iter().map(|c| (Some(c.id.clone()), c.nombre.clone())).collect(),
-            Lista::Metodo => std::iter::once((None, "Sin método".to_owned())).chain(e.estado.metodos_pago.iter().map(|m| (Some(m.id.clone()), m.nombre.clone()))).collect(),
+            Lista::Metodo => {
+                std::iter::once((None, "Sin método".to_owned())).chain(e.estado.metodos_pago.iter().map(|m| (Some(m.id.clone()), m.nombre.clone()))).collect()
+            }
             Lista::Frecuencia => FrecuenciaPago::TODOS.iter().map(|f| (Some(f.texto().to_owned()), f.nombre().to_owned())).collect(),
             Lista::Aviso => {
                 let mut dias: Vec<i64> = OPCIONES_AVISO.to_vec();
@@ -176,7 +178,8 @@ impl Render for EditorPagoFijo {
         let contenido = formulario(self, &tema, window, cx).max_h(px(alto));
         let cancelar = boton::texto("fijo-cancelar", "Cancelar", &tema).on_click(cx.listener(|_, _, _, cx| cx.emit(Cerrar)));
         let texto = if self.id.is_some() { "Guardar" } else { "Crear" };
-        let guardar = boton::relleno("fijo-guardar", &tema).child(boton::etiqueta(texto, boton::tinta_relleno(&tema))).on_click(cx.listener(|e, _, _, cx| e.guardar(cx)));
+        let guardar =
+            boton::relleno("fijo-guardar", &tema).child(boton::etiqueta(texto, boton::tinta_relleno(&tema))).on_click(cx.listener(|e, _, _, cx| e.guardar(cx)));
         let yo = cx.weak_entity();
         let cerrar = move |_: &mut Window, cx: &mut App| {
             let _ = yo.update(cx, |_, cx| cx.emit(Cerrar));
@@ -188,7 +191,8 @@ impl Render for EditorPagoFijo {
 }
 
 fn formulario(e: &EditorPagoFijo, tema: &Tema, window: &Window, cx: &Context<EditorPagoFijo>) -> Stateful<Div> {
-    let personalizada = (e.frecuencia == FrecuenciaPago::Personalizada).then(|| div().flex().flex_col().child(hueco(12.0)).child(marco::con_etiqueta(tema, &e.intervalo, None, window, cx)));
+    let personalizada = (e.frecuencia == FrecuenciaPago::Personalizada)
+        .then(|| div().flex().flex_col().child(hueco(12.0)).child(marco::con_etiqueta(tema, &e.intervalo, None, window, cx)));
     let fecha = boton::contorno_con_icono("fijo-fecha", i::CALENDAR_MONTH_ROUNDED, format!("Próxima fecha: {}", fecha_corta(e.proximo)), tema)
         .on_click(cx.listener(|e, _, window, cx| e.abrir_fecha(window, cx)));
     div()
@@ -238,5 +242,11 @@ fn menu(e: &EditorPagoFijo, cx: &Context<EditorPagoFijo>) -> Option<AnyElement> 
     let elegida = opciones.iter().position(|(id, _)| *id == actual).unwrap_or(0);
     let nombres = opciones.iter().map(|(_, n)| n.clone()).collect();
     let ids: Vec<Option<String>> = opciones.into_iter().map(|(id, _)| id).collect();
-    Some(menu_lista((nombres, elegida), &e.medidas[lista.indice()], cx, move |e: &mut EditorPagoFijo, n| e.poner(lista, ids.get(n).cloned().flatten()), |e| e.lista = None))
+    Some(menu_lista(
+        (nombres, elegida),
+        &e.medidas[lista.indice()],
+        cx,
+        move |e: &mut EditorPagoFijo, n| e.poner(lista, ids.get(n).cloned().flatten()),
+        |e| e.lista = None,
+    ))
 }

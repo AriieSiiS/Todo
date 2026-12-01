@@ -15,41 +15,24 @@ use crate::wrapped::piezas::{insignia, portada};
 /// 8. Mes a mes: el mes del año y dos estantes de seis meses.
 pub(super) fn meses(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
     let c = r.comun();
-    let mut por_mes: [Vec<Obra<'_>>; 12] = Default::default();
-    for o in &c.terminados {
-        if let Some(d) = dia_terminado(o) {
-            por_mes[d.month0() as usize].push(*o);
-        }
-    }
+    let por_mes = por_mes(&c.terminados);
     let peso = |m: usize| por_mes[m].len() as f64 * 1e9 + r.peso_mes(m);
     let mejor = (1..12).fold(0, |mejor, m| if peso(m) > peso(mejor) { m } else { mejor });
     let maximo = por_mes.iter().map(Vec::len).max().unwrap_or(1).max(1) as f32;
     let titulo = format!("{} fue tu mes", capitalizar(nombre_mes(mejor)));
     let detalle = l.texto(r.detalle_mes(mejor, por_mes[mejor].len()), 14.0).color(blanco(0.7));
-    let caja = ALTO_UTIL - ALTO_ETIQUETA - 6.0 - alto_de(l, &l.titular(titulo.clone(), 34.0).alto(1.0), None, window) - 6.0 - alto_de(l, &detalle, None, window) - 18.0;
+    let caja = ALTO_UTIL
+        - ALTO_ETIQUETA
+        - 6.0
+        - alto_de(l, &l.titular(titulo.clone(), 34.0).alto(1.0), None, window)
+        - 6.0
+        - alto_de(l, &detalle, None, window)
+        - 18.0;
     const HUECO: f32 = 6.0;
     let ancho = (ANCHO_UTIL - 5.0 * HUECO) / 6.0;
     let alto_fila = (caja - 14.0) / 2.0;
     let alto = (ancho * 1.5).min((alto_fila - 30.0 - maximo * 3.0) / maximo);
-    let caida = Mov { duracion: 0.12, dy: -50.0, dx: 0.0 };
-    let mes = |m: usize| {
-        let pila = por_mes[m].iter().enumerate().rev().map(|(i, o)| {
-            let tapa = portada(l, o.portada.as_deref(), &o.titulo, (alto / 1.5, alto), 3.0);
-            div().pt(l.px(3.0)).child(l.aparece_con(0.2 + m as f32 * 0.025 + i as f32 * 0.03, caida, tapa))
-        });
-        let tinta = if m == mejor { BLANCO } else { blanco(0.54) };
-        div()
-            .w(l.px(ancho))
-            .h(l.px(alto_fila))
-            .flex()
-            .flex_col()
-            .justify_end()
-            .items_center()
-            .children(pila)
-            .child(div().mt(l.px(4.0)).h(l.px(2.0)).w_full().bg(if m == mejor { BLANCO } else { blanco(0.24) }))
-            .child(l.alto(4.0))
-            .child(l.etiqueta(&nombre_mes(m)[..3], tinta).tam(8.5 * l.k))
-    };
+    let mes = |m: usize| columna_mes(l, &por_mes[m], m, (ancho, alto, alto_fila), mejor);
     let estante = |fila: usize| div().flex().gap(l.px(HUECO)).children((fila..fila + 6).map(mes));
     let hijos = vec![
         etiqueta(l, 0.0, "Tu año, mes a mes").into_any_element(),
@@ -63,6 +46,38 @@ pub(super) fn meses(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElem
     marco(l, Marca::de(r), hijos, true).into_any_element()
 }
 
+/// Terminados de cada mes.
+fn por_mes<'a>(terminados: &[Obra<'a>]) -> [Vec<Obra<'a>>; 12] {
+    let mut por_mes: [Vec<Obra<'a>>; 12] = Default::default();
+    for o in terminados {
+        if let Some(d) = dia_terminado(o) {
+            por_mes[d.month0() as usize].push(*o);
+        }
+    }
+    por_mes
+}
+
+/// Columna de un mes: sus portadas apiladas, la balda y el nombre.
+fn columna_mes(l: &Lienzo, obras: &[Obra<'_>], m: usize, (ancho, alto, alto_fila): (f32, f32, f32), mejor: usize) -> Div {
+    let caida = Mov { duracion: 0.12, dy: -50.0, dx: 0.0 };
+    let pila = obras.iter().enumerate().rev().map(|(i, o)| {
+        let tapa = portada(l, o.portada.as_deref(), &o.titulo, (alto / 1.5, alto), 3.0);
+        div().pt(l.px(3.0)).child(l.aparece_con(0.2 + m as f32 * 0.025 + i as f32 * 0.03, caida, tapa))
+    });
+    let tinta = if m == mejor { BLANCO } else { blanco(0.54) };
+    div()
+        .w(l.px(ancho))
+        .h(l.px(alto_fila))
+        .flex()
+        .flex_col()
+        .justify_end()
+        .items_center()
+        .children(pila)
+        .child(div().mt(l.px(4.0)).h(l.px(2.0)).w_full().bg(if m == mejor { BLANCO } else { blanco(0.24) }))
+        .child(l.alto(4.0))
+        .child(l.etiqueta(&nombre_mes(m)[..3], tinta).tam(8.5 * l.k))
+}
+
 /// 10. Autor, director o estudio del año, con sus obras en abanico.
 pub(super) fn autor(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
     let c = r.comun();
@@ -70,12 +85,7 @@ pub(super) fn autor(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElem
     let autor = &c.creadores[0];
     let obras: Vec<Obra<'_>> = autor.obras.iter().rev().take(6).copied().collect();
     let otros: Vec<String> = c.creadores.iter().skip(1).filter(|a| a.obras.len() > 1).take(3).map(|a| format!("{} ({})", a.nombre, a.obras.len())).collect();
-    let nuevos = c.creadores.iter().filter(|a| a.nuevo).count();
-    let total = c.creadores.len();
-    let mut chapa = format!("{total} {} en total", if total == 1 { k.firma } else { k.firmas });
-    if nuevos > 0 && nuevos < total {
-        chapa.push_str(&format!(" · {nuevos} {}", if nuevos == 1 { k.nueva } else { k.nuevas }));
-    }
+    let chapa = chapa_creadores(r);
     let nombre = l.titular(autor.nombre.clone(), 46.0).espaciado(-1.6 * l.k);
     let cuantas = l.serif(format!("{} {} este año", autor.obras.len(), k.varios), 20.0).color(blanco(0.7));
     let tambien = (!otros.is_empty()).then(|| l.texto(format!("También: {}", otros.join(" · ")), 12.5).color(blanco(0.7)));
@@ -106,6 +116,18 @@ pub(super) fn autor(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElem
     hijos.push(l.alto(6.0).into_any_element());
     hijos.push(l.aparece(0.6, div().flex().child(insignia(l, &chapa, BLANCO, false))).into_any_element());
     marco(l, Marca::de(r), hijos, true).into_any_element()
+}
+
+/// «n firmas en total · m nuevas».
+fn chapa_creadores(r: &Resumen<'_>) -> String {
+    let (c, k) = (r.comun(), r.rotulos());
+    let nuevos = c.creadores.iter().filter(|a| a.nuevo).count();
+    let total = c.creadores.len();
+    let mut chapa = format!("{total} {} en total", if total == 1 { k.firma } else { k.firmas });
+    if nuevos > 0 && nuevos < total {
+        chapa.push_str(&format!(" · {nuevos} {}", if nuevos == 1 { k.nueva } else { k.nuevas }));
+    }
+    chapa
 }
 
 /// Entrega que aún no ha salido: tiene fecha prevista o sale más adelante.
@@ -179,7 +201,11 @@ fn entregas(l: &Lienzo, leidos: &[Obra<'_>]) -> Div {
     let lateral = Mov { duracion: 0.16, dy: 0.0, dx: -30.0 };
     let mut caja = div().relative().h(l.px(128.0)).w_full();
     for (i, o) in leidos.iter().enumerate() {
-        caja = caja.child(div().absolute().top_0().left(l.px(i as f32 * paso)).child(l.aparece_con(0.14 + i as f32 * 0.045, lateral, portada_obra(l, o, ANCHO, 4.0))));
+        caja = caja.child(div().absolute().top_0().left(l.px(i as f32 * paso)).child(l.aparece_con(
+            0.14 + i as f32 * 0.045,
+            lateral,
+            portada_obra(l, o, ANCHO, 4.0),
+        )));
     }
     for (i, o) in leidos.iter().enumerate() {
         let Some(numero) = o.numero_saga else { continue };

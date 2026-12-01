@@ -69,13 +69,10 @@ impl Render for FichaPlanta {
             return div();
         };
         let foto = div().w(px(340.0)).h(px(390.0)).flex_none().rounded(px(22.0)).overflow_hidden().child(imagen::cubierta(&planta.imagen));
-        let cuerpo = div()
-            .id("cuerpo-ficha-planta")
-            .flex_1()
-            .min_h_0()
-            .overflow_y_scroll()
-            .p(px(24.0))
-            .child(div().flex().items_start().child(foto).child(div().w(px(24.0)).flex_none()).child(div().flex_1().min_w_0().child(detalles(&planta, &tema))));
+        let cuerpo =
+            div().id("cuerpo-ficha-planta").flex_1().min_h_0().overflow_y_scroll().p(px(24.0)).child(
+                div().flex().items_start().child(foto).child(div().w(px(24.0)).flex_none()).child(div().flex_1().min_w_0().child(detalles(&planta, &tema))),
+            );
         let contenido = div()
             .size_full()
             .flex()

@@ -105,8 +105,8 @@ pub fn avisos(p: &PantallaAjustes, tema: &Tema, cx: &mut Context<PantallaAjustes
 
 /// Botones de prueba y estado de los avisos (o el fallo de la última prueba).
 fn pie_avisos(p: &PantallaAjustes, etiqueta: String, tema: &Tema, cx: &mut Context<PantallaAjustes>) -> Div {
-    let prueba = boton::relleno_con_icono("enviar-prueba", i::SEND_OUTLINED, "Enviar prueba", tema)
-        .on_click(cx.listener(|p, _, _, cx| p.probar_aviso(false, cx)));
+    let prueba =
+        boton::relleno_con_icono("enviar-prueba", i::SEND_OUTLINED, "Enviar prueba", tema).on_click(cx.listener(|p, _, _, cx| p.probar_aviso(false, cx)));
     let alarma = boton::relleno_con_icono("probar-alarma", i::ALARM_ROUNDED, "Probar alarma importante", tema)
         .on_click(cx.listener(|p, _, _, cx| p.probar_aviso(true, cx)));
     let estado = match &p.error_avisos {
@@ -117,16 +117,7 @@ fn pie_avisos(p: &PantallaAjustes, etiqueta: String, tema: &Tema, cx: &mut Conte
         boton::contorno_con_icono("ajustes-windows", i::SETTINGS_OUTLINED, "Abrir ajustes de Windows", tema)
             .on_click(|_, _, cx| cx.open_url("ms-settings:notifications"))
     });
-    div()
-        .flex()
-        .flex_wrap()
-        .items_center()
-        .gap_x(px(12.0))
-        .gap_y(px(10.0))
-        .child(prueba)
-        .child(alarma)
-        .child(estado.tam(13.0))
-        .children(ajustes_windows)
+    div().flex().flex_wrap().items_center().gap_x(px(12.0)).gap_y(px(10.0)).child(prueba).child(alarma).child(estado.tam(13.0)).children(ajustes_windows)
 }
 
 /// Menú del desplegable abierto, encima de todo.

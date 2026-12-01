@@ -59,11 +59,7 @@ impl Paleta {
     pub fn desde(c: Rgba) -> Paleta {
         let h: Hsla = c.into();
         let con = |h: Hsla| -> Rgba { h.to_rgb() };
-        Paleta {
-            a: con(Hsla { l: 0.38, ..h }),
-            b: con(Hsla { h: (h.h + 38.0 / 360.0).fract(), l: 0.3, ..h }),
-            acento: con(Hsla { l: 0.8, s: 0.9, ..h }),
-        }
+        Paleta { a: con(Hsla { l: 0.38, ..h }), b: con(Hsla { h: (h.h + 38.0 / 360.0).fract(), l: 0.3, ..h }), acento: con(Hsla { l: 0.8, s: 0.9, ..h }) }
     }
 }
 
@@ -129,7 +125,7 @@ fn calcular_color(ruta: &std::path::Path) -> Option<Rgba> {
 
 /// Portada con sombra, lomo y reflejo; sin imagen, una portada tipográfica.
 pub fn portada(l: &Lienzo, fuente: Option<&str>, titulo: &str, tam: (f32, f32), radio: f32) -> Div {
-    portada_con(l, fuente, titulo, tam, radio, Estilo::default())
+    portada_con(l, fuente, titulo, tam, (radio, Estilo::default()))
 }
 
 /// Variantes de la portada: sin sombra (en estantes) o en grises.
@@ -145,16 +141,29 @@ impl Default for Estilo {
     }
 }
 
-pub fn portada_con(l: &Lienzo, fuente: Option<&str>, titulo: &str, (ancho, alto): (f32, f32), radio: f32, estilo: Estilo) -> Div {
+pub fn portada_con(l: &Lienzo, fuente: Option<&str>, titulo: &str, (ancho, alto): (f32, f32), (radio, estilo): (f32, Estilo)) -> Div {
     let cuerpo: AnyElement = match ruta(fuente) {
         Some(r) => {
             let (t, k) = (titulo.to_owned(), l.k);
-            nitida(r).object_fit(ObjectFit::Cover).radio(radio * k).gris(estilo.gris).with_fallback(move || tipografica(&Lienzo { k, t: 0.0 }, &t).into_any_element()).into_any_element()
+            nitida(r)
+                .object_fit(ObjectFit::Cover)
+                .radio(radio * k)
+                .gris(estilo.gris)
+                .with_fallback(move || tipografica(&Lienzo { k, t: 0.0 }, &t).into_any_element())
+                .into_any_element()
         }
         None => tipografica(l, titulo).into_any_element(),
     };
-    let lomo = div().absolute().top_0().bottom_0().left_0().w(l.px(ancho * 0.07)).bg(linear_gradient(90.0, linear_color_stop(color(0x4000_0000), 0.0), linear_color_stop(color(0x0000_0000), 1.0)));
-    let reflejo = div().absolute().top_0().bottom_0().right_0().w(l.px(ancho * 0.5)).bg(linear_gradient(90.0, linear_color_stop(color(0x0000_0000), 0.0), linear_color_stop(color(0x14FF_FFFF), 1.0)));
+    let lomo = div().absolute().top_0().bottom_0().left_0().w(l.px(ancho * 0.07)).bg(linear_gradient(
+        90.0,
+        linear_color_stop(color(0x4000_0000), 0.0),
+        linear_color_stop(color(0x0000_0000), 1.0),
+    ));
+    let reflejo = div().absolute().top_0().bottom_0().right_0().w(l.px(ancho * 0.5)).bg(linear_gradient(
+        90.0,
+        linear_color_stop(color(0x0000_0000), 0.0),
+        linear_color_stop(color(0x14FF_FFFF), 1.0),
+    ));
     div()
         .relative()
         .flex_none()
@@ -199,7 +208,13 @@ pub fn estrellas(l: &Lienzo, valor: f64, tam: f32) -> Div {
     let oro = color(0xFFFF_D166);
     div().flex().children((1..=5).map(|n| {
         let n = f64::from(n);
-        let icono = if valor >= n { i::STAR_ROUNDED } else if valor >= n - 0.5 { i::STAR_HALF_ROUNDED } else { i::STAR_OUTLINE_ROUNDED };
+        let icono = if valor >= n {
+            i::STAR_ROUNDED
+        } else if valor >= n - 0.5 {
+            i::STAR_HALF_ROUNDED
+        } else {
+            i::STAR_OUTLINE_ROUNDED
+        };
         Icono::new(icono, if valor >= n - 0.5 { oro } else { blanco(0.3) }).tam(tam * l.k)
     }))
 }

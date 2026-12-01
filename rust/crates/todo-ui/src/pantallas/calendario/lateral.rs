@@ -43,7 +43,13 @@ fn del_dia(entradas: &[Entrada], dia: NaiveDate) -> DelDia<'_> {
     }
 }
 
-pub(super) fn panel(p: &PantallaCalendario, (entradas, dia): (&[Entrada], NaiveDate), agenda: BotonAgenda, tema: &Tema, cx: &Context<PantallaCalendario>) -> Div {
+pub(super) fn panel(
+    p: &PantallaCalendario,
+    (entradas, dia): (&[Entrada], NaiveDate),
+    agenda: BotonAgenda,
+    tema: &Tema,
+    cx: &Context<PantallaCalendario>,
+) -> Div {
     let d = del_dia(entradas, dia);
     let titulo = div()
         .pt(px(16.0))
@@ -85,7 +91,8 @@ fn cuerpo(p: &PantallaCalendario, d: &DelDia, agenda: BotonAgenda, tema: &Tema, 
     } else {
         div().flex().flex_col().children(d.proximas.iter().map(|e| fila_proxima(e, tema))).into_any_element()
     };
-    let aviso = (!d.solapes.is_empty()).then(|| div().pt(px(12.0)).child(Texto::cuerpo(format!("Hay solapamientos: {}.", d.solapes.join(", ")), argb(NARANJA))));
+    let aviso =
+        (!d.solapes.is_empty()).then(|| div().pt(px(12.0)).child(Texto::cuerpo(format!("Hay solapamientos: {}.", d.solapes.join(", ")), argb(NARANJA))));
     div()
         .id("lateral-dia")
         .flex_1()

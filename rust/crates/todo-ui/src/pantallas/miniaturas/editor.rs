@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use gpui_kit::{div, prelude::*, px, App, Context, Entity, EventEmitter, PathPromptOptions, Window};
+use gpui_kit::{div, prelude::*, px, App, Context, Div, Entity, EventEmitter, PathPromptOptions, Stateful, Window};
 use todo_almacen::imagenes;
 use todo_aplicacion::miniaturas::DatosCaja;
 use todo_ui_kit::campo::{Campo, Estilo, EventoCampo};
@@ -125,6 +125,11 @@ impl EditorCaja {
             cx.emit(Guardada(id));
             return;
         };
+        self.guardar_imagen(id, ruta, cx);
+    }
+
+    /// Copia la imagen elegida a la carpeta de la sección y la pone en la caja.
+    fn guardar_imagen(&mut self, id: String, ruta: PathBuf, cx: &mut Context<Self>) {
         cx.spawn(async move |editor, cx| {
             let clave = id.clone();
             let resultado = cx
@@ -153,11 +158,10 @@ impl EditorCaja {
     }
 }
 
-impl Render for EditorCaja {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let tema = Tema::actual(cx);
-        let nueva = self.caja.is_none();
-        let campo = |c: &Entity<Campo>, window: &mut Window, cx: &mut Context<Self>| marco::con_etiqueta(&tema, c, None, window, cx);
+impl EditorCaja {
+    /// Nombre, juego y facción (y figuras si es nueva), enlace, notas e imagen.
+    fn contenido(&self, nueva: bool, tema: &Tema, window: &mut Window, cx: &mut Context<Self>) -> Stateful<Div> {
+        let campo = |c: &Entity<Campo>, window: &mut Window, cx: &mut Context<Self>| marco::con_etiqueta(tema, c, None, window, cx);
         let mut fila = div()
             .flex()
             .child(div().flex_1().min_w_0().child(campo(&self.juego, window, cx)))
@@ -172,11 +176,11 @@ impl Render for EditorCaja {
             .flex()
             .items_center()
             .child(
-                boton::texto_con_icono("imagen-caja", i::ADD_PHOTO_ALTERNATE_ROUNDED, texto_imagen, &tema)
+                boton::texto_con_icono("imagen-caja", i::ADD_PHOTO_ALTERNATE_ROUNDED, texto_imagen, tema)
                     .on_click(cx.listener(|e, _, _, cx| e.elegir_imagen(cx))),
             )
             .children(archivo.map(|n| div().flex_1().min_w_0().child(Texto::new(n, tema.texto_suave).una_linea())));
-        let contenido = div()
+        div()
             .id("editor-caja")
             .w(px(560.0))
             .max_h(px(f32::from(window.viewport_size().height) - 260.0))
@@ -192,7 +196,15 @@ impl Render for EditorCaja {
             .child(campo(&self.notas, window, cx))
             .child(div().h(px(10.0)))
             .child(imagen)
-            .children(self.error.clone().map(|e| div().pt(px(6.0)).child(Texto::new(e, tema.peligro))));
+            .children(self.error.clone().map(|e| div().pt(px(6.0)).child(Texto::new(e, tema.peligro))))
+    }
+}
+
+impl Render for EditorCaja {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let tema = Tema::actual(cx);
+        let nueva = self.caja.is_none();
+        let contenido = self.contenido(nueva, &tema, window, cx);
         let yo = cx.weak_entity();
         let cerrar: Accion = Rc::new(move |_, cx: &mut App| {
             let _ = yo.update(cx, |e, cx| {

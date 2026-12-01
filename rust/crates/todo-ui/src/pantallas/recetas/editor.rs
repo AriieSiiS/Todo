@@ -3,7 +3,9 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{div, prelude::*, px, AnyElement, App, AppContext, Context, Div, Entity, EventEmitter, FocusHandle, KeyDownEvent, MouseButton, Stateful, Window};
+use gpui_kit::{
+    div, prelude::*, px, AnyElement, App, AppContext, Context, Div, Entity, EventEmitter, FocusHandle, KeyDownEvent, MouseButton, Stateful, Window,
+};
 use todo_almacen::recetas as almacen;
 use todo_aplicacion::recetas::DatosReceta;
 use todo_dominio::recetas::{IngredienteReceta, Receta};
@@ -108,9 +110,24 @@ impl EditorReceta {
             categorias.sort();
         }
         let categoria = receta.as_ref().map(|r| r.categoria.clone()).filter(|c| categorias.contains(c));
-        let campos: Vec<Entity<Campo>> = valores(receta.as_ref()).into_iter().zip(CAMPOS).map(|(valor, (etiqueta, lineas, pista))| campo(valor, etiqueta, lineas, pista, window, cx)).collect();
+        let campos: Vec<Entity<Campo>> = valores(receta.as_ref())
+            .into_iter()
+            .zip(CAMPOS)
+            .map(|(valor, (etiqueta, lineas, pista))| campo(valor, (etiqueta, pista), lineas, window, cx))
+            .collect();
         campos[C::Titulo as usize].update(cx, |c, cx| c.enfocar(window, cx));
-        Self { datos, receta, campos, categorias, categoria, medida_categoria: Medida::default(), menu_categoria: false, nueva: None, guardando: false, foco_foto: cx.focus_handle() }
+        Self {
+            datos,
+            receta,
+            campos,
+            categorias,
+            categoria,
+            medida_categoria: Medida::default(),
+            menu_categoria: false,
+            nueva: None,
+            guardando: false,
+            foco_foto: cx.focus_handle(),
+        }
     }
 
     fn texto(&self, c: C, cx: &App) -> String {
@@ -208,7 +225,13 @@ impl EditorReceta {
     }
 }
 
-fn campo(valor: String, etiqueta: &'static str, (minimo, maximo): (usize, usize), pista: Option<&'static str>, window: &mut Window, cx: &mut Context<EditorReceta>) -> Entity<Campo> {
+fn campo(
+    valor: String,
+    (etiqueta, pista): (&'static str, Option<&'static str>),
+    (minimo, maximo): (usize, usize),
+    window: &mut Window,
+    cx: &mut Context<EditorReceta>,
+) -> Entity<Campo> {
     let tema = Tema::actual(cx);
     let entidad = cx.new(|cx| {
         let c = Campo::new(valor, Estilo::campo(&tema), window, cx).lineas(minimo, Some(maximo)).etiqueta(etiqueta);
@@ -279,7 +302,8 @@ fn panel_imagen(e: &EditorReceta, tema: &Tema, cx: &Context<EditorReceta>) -> St
     };
     let texto = if e.nueva.is_some() || !guardada.is_empty() { "Cambiar imagen" } else { "Elegir imagen" };
     let elegir = boton::contorno_icono_tinta("elegir-imagen-receta", i::IMAGE_OUTLINED, texto, tema).on_click(cx.listener(|e, _, _, cx| e.elegir_imagen(cx)));
-    let pegar = boton::contorno_icono_tinta("pegar-imagen-receta", i::CONTENT_PASTE_ROUNDED, "Pegar imagen", tema).on_click(cx.listener(|e, _, _, cx| e.pegar_imagen(cx)));
+    let pegar = boton::contorno_icono_tinta("pegar-imagen-receta", i::CONTENT_PASTE_ROUNDED, "Pegar imagen", tema)
+        .on_click(cx.listener(|e, _, _, cx| e.pegar_imagen(cx)));
     let botones = div().flex().flex_wrap().justify_center().gap(px(10.0)).child(elegir).child(pegar);
     let pista = Texto::pequeno("También puedes hacer clic aquí y pulsar Ctrl+V.", tema.texto_suave).peso(400).centrado();
     div()
@@ -311,7 +335,9 @@ fn formulario(e: &EditorReceta, tema: &Tema, window: &Window, cx: &Context<Edito
     let entrada = |c: C| marco::con_etiqueta(tema, &e.campos[c as usize], None, window, cx);
     let titulo = |t: &'static str| Texto::titulo_medio(t, tema.texto_fuerte);
     let hueco = |h: f32| div().h(px(h)).flex_none();
-    let etiquetas = div().child(entrada(C::Etiquetas)).child(div().pt(px(4.0)).px(px(16.0)).child(Texto::new("Separa varias etiquetas con comas", tema.m3_variante).tam(12.0)));
+    let etiquetas = div()
+        .child(entrada(C::Etiquetas))
+        .child(div().pt(px(4.0)).px(px(16.0)).child(Texto::new("Separa varias etiquetas con comas", tema.m3_variante).tam(12.0)));
     div()
         .id("formulario-receta")
         .flex_1()
@@ -401,9 +427,14 @@ fn menu_categoria(e: &EditorReceta, cx: &Context<EditorReceta>) -> Option<AnyEle
 /// «Cancelar» y «Guardar cambios» o «Crear receta» (apagado sin título).
 fn pie(e: &EditorReceta, tema: &Tema, cx: &Context<EditorReceta>) -> Div {
     let apagado = if e.guardando { 0.38 } else { 1.0 };
-    let cancelar = boton::contorno("cancelar-receta", tema).opacity(apagado).child(boton::etiqueta("Cancelar", tema.texto_fuerte)).on_click(cx.listener(|e, _, _, cx| e.cerrar(cx)));
+    let cancelar = boton::contorno("cancelar-receta", tema)
+        .opacity(apagado)
+        .child(boton::etiqueta("Cancelar", tema.texto_fuerte))
+        .on_click(cx.listener(|e, _, _, cx| e.cerrar(cx)));
     let texto = if e.receta.is_some() { "Guardar cambios" } else { "Crear receta" };
     let sin_titulo = e.campos[C::Titulo as usize].read(cx).texto().trim().is_empty();
-    let guardar = boton::relleno_con_icono("guardar-receta", i::CHECK_ROUNDED, texto, tema).opacity(if sin_titulo { 0.38 } else { apagado }).on_click(cx.listener(|e, _, _, cx| e.guardar(cx)));
+    let guardar = boton::relleno_con_icono("guardar-receta", i::CHECK_ROUNDED, texto, tema)
+        .opacity(if sin_titulo { 0.38 } else { apagado })
+        .on_click(cx.listener(|e, _, _, cx| e.guardar(cx)));
     div().flex_none().flex().items_center().justify_end().pt(px(15.0)).px(px(22.0)).pb(px(17.0)).child(cancelar).child(div().w(px(10.0))).child(guardar)
 }

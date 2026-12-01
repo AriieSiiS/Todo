@@ -213,10 +213,16 @@ fn ultimos(p: &PantallaGastos, tema: &Tema, cx: &mut Context<PantallaGastos>) ->
             let importe = Texto::cuerpo(dinero(g.importe), tema.texto_fuerte).peso(800).una_linea();
             let fila = Fila::new(g.concepto.clone()).subtitulo(subtitulo).inicio(circulo(icono, color, 20.0)).fin(importe).sin_margen().dibujar(tema);
             let id = g.id.clone();
-            div().id(format!("ultimo-{id}")).cursor_pointer().child(fila).on_click(cx.listener(move |p, _, window, cx| p.abrir_gasto(Some(id.clone()), window, cx))).into_any_element()
+            div()
+                .id(format!("ultimo-{id}"))
+                .cursor_pointer()
+                .child(fila)
+                .on_click(cx.listener(move |p, _, window, cx| p.abrir_gasto(Some(id.clone()), window, cx)))
+                .into_any_element()
         })
         .collect();
-    let contenido = if filas.is_empty() { div().child(Texto::cuerpo("Sin movimientos visibles.", tema.texto_fuerte)) } else { div().flex().flex_col().children(filas) };
+    let contenido =
+        if filas.is_empty() { div().child(Texto::cuerpo("Sin movimientos visibles.", tema.texto_fuerte)) } else { div().flex().flex_col().children(filas) };
     panel("Últimos movimientos", i::RECEIPT_LONG_ROUNDED, None, contenido, tema)
 }
 
@@ -237,7 +243,8 @@ fn filtros(p: &PantallaGastos, tema: &Tema, window: &mut Window, cx: &mut Contex
             p.solo_recurrentes = !p.solo_recurrentes;
             cx.notify();
         }));
-    let limpiar = boton::texto_con_icono("limpiar-filtros", i::CLEANING_SERVICES_OUTLINED, "Limpiar filtros", tema).on_click(cx.listener(|p, _, _, cx| p.limpiar_filtros(cx)));
+    let limpiar = boton::texto_con_icono("limpiar-filtros", i::CLEANING_SERVICES_OUTLINED, "Limpiar filtros", tema)
+        .on_click(cx.listener(|p, _, _, cx| p.limpiar_filtros(cx)));
     let contenido = div()
         .flex()
         .flex_col()
@@ -254,7 +261,8 @@ fn filtros(p: &PantallaGastos, tema: &Tema, window: &mut Window, cx: &mut Contex
 
 /// `DropdownButtonFormField` de la categoría (`categoria`) o del método.
 fn lista_filtro(p: &PantallaGastos, categoria: bool, valor: String, tema: &Tema, cx: &Context<PantallaGastos>) -> Div {
-    let (id, etiqueta, medida) = if categoria { ("filtro-categoria", "Categoría", &p.medida_categoria) } else { ("filtro-metodo", "Método de pago", &p.medida_metodo) };
+    let (id, etiqueta, medida) =
+        if categoria { ("filtro-categoria", "Categoría", &p.medida_categoria) } else { ("filtro-metodo", "Método de pago", &p.medida_metodo) };
     let lista = desplegable::campo(id, &Opcion::texto(valor), None, medida, tema).on_click(cx.listener(move |p, _, _, cx| {
         p.menu = Some(if categoria { MenuGastos::Categoria } else { MenuGastos::Metodo });
         cx.notify();

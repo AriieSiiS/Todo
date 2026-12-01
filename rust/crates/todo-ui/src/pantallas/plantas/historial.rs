@@ -248,23 +248,9 @@ fn tarjeta(foto: &FotoPlanta, (marcada, bloqueada): (bool, bool), (ancho, alto):
             h.comparar = Some(vec![ampliar.clone()]);
             cx.notify();
         }));
-    let id = foto.id.clone();
-    let mut caja = casilla(format!("elegir-{}", foto.id), marcada, None, tema);
-    caja = if bloqueada { caja.opacity(0.38).cursor_default() } else { caja.on_click(cx.listener(move |h, _, _, cx| h.elegir_foto(&id, cx))) };
-    let id = foto.id.clone();
-    let papelera = boton::de_icono(format!("borrar-{}", foto.id), i::DELETE_OUTLINE_ROUNDED, tema.m3_variante).on_click(cx.listener(move |h, _, _, cx| {
-        h.borrar = Some(id.clone());
-        cx.notify();
-    }));
-    let fila = div()
-        .flex_none()
-        .px(px(10.0))
-        .flex()
-        .items_center()
-        .child(caja)
-        .child(div().flex_1().min_w_0().child(Texto::cuerpo(fecha_corta(foto.tomada.componentes()), tema.texto_fuerte).una_linea()))
-        .child(papelera);
-    let nota = (!foto.notas.is_empty()).then(|| div().flex_none().pt(px(0.0)).px(px(10.0)).pb(px(10.0)).child(Texto::cuerpo(foto.notas.clone(), tema.texto_fuerte).max_lineas(2)));
+    let fila = fila(foto, (marcada, bloqueada), tema, cx);
+    let nota = (!foto.notas.is_empty())
+        .then(|| div().flex_none().pt(px(0.0)).px(px(10.0)).pb(px(10.0)).child(Texto::cuerpo(foto.notas.clone(), tema.texto_fuerte).max_lineas(2)));
     div()
         .id(gpui_kit::SharedString::from(format!("tarjeta-{}", foto.id)))
         .relative()
@@ -279,6 +265,26 @@ fn tarjeta(foto: &FotoPlanta, (marcada, bloqueada): (bool, bool), (ancho, alto):
         .child(fila)
         .children(nota)
         .child(borde_de_color(tema.borde_panel, 18.0))
+}
+
+/// Casilla para comparar, fecha y papelera.
+fn fila(foto: &FotoPlanta, (marcada, bloqueada): (bool, bool), tema: &Tema, cx: &Context<Historial>) -> Div {
+    let id = foto.id.clone();
+    let mut caja = casilla(format!("elegir-{}", foto.id), marcada, None, tema);
+    caja = if bloqueada { caja.opacity(0.38).cursor_default() } else { caja.on_click(cx.listener(move |h, _, _, cx| h.elegir_foto(&id, cx))) };
+    let id = foto.id.clone();
+    let papelera = boton::de_icono(format!("borrar-{}", foto.id), i::DELETE_OUTLINE_ROUNDED, tema.m3_variante).on_click(cx.listener(move |h, _, _, cx| {
+        h.borrar = Some(id.clone());
+        cx.notify();
+    }));
+    div()
+        .flex_none()
+        .px(px(10.0))
+        .flex()
+        .items_center()
+        .child(caja)
+        .child(div().flex_1().min_w_0().child(Texto::cuerpo(fecha_corta(foto.tomada.componentes()), tema.texto_fuerte).una_linea()))
+        .child(papelera)
 }
 
 /// `_comparePlantPhotos`: dos fotos (o una) con su fecha y su nota.
@@ -337,7 +343,9 @@ impl EventEmitter<Cerrar> for GuardarFoto {}
 impl GuardarFoto {
     fn new(datos: Entity<Datos>, planta: String, nueva: Nueva, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let tema = Tema::actual(cx);
-        let notas = cx.new(|cx| Campo::new("", Estilo::campo(&tema), window, cx).lineas(1, Some(3)).etiqueta("Observaciones").pista("Hojas nuevas, trasplante, cambios…"));
+        let notas = cx.new(|cx| {
+            Campo::new("", Estilo::campo(&tema), window, cx).lineas(1, Some(3)).etiqueta("Observaciones").pista("Hojas nuevas, trasplante, cambios…")
+        });
         cx.subscribe(&notas, |_, _, _: &EventoCampo, cx| cx.notify()).detach();
         let dia = chrono::Local::now().date_naive();
         Self { datos, planta, nueva, dia, notas, selector: None, ocupado: false, error: None }
@@ -422,8 +430,11 @@ impl Render for GuardarFoto {
         let no = cerrar.clone();
         let cancelar = boton::texto("foto-cancelar", "Cancelar", &tema).opacity(apagado).on_click(move |_, w, cx| no(w, cx));
         let texto = if self.ocupado { "Guardando…" } else { "Guardar foto" };
-        let guardar = boton::relleno_de_color("foto-guardar", texto, tema.acento, boton::tinta_relleno(&tema)).opacity(apagado).on_click(cx.listener(|g, _, _, cx| g.guardar(cx)));
-        let dialogo = Dialogo::new("Guardar foto del ejemplar", contenido, move |w, cx| cerrar(w, cx)).accion(cancelar).accion(guardar).prioridad(PRIORIDAD_DIALOGO);
+        let guardar = boton::relleno_de_color("foto-guardar", texto, tema.acento, boton::tinta_relleno(&tema))
+            .opacity(apagado)
+            .on_click(cx.listener(|g, _, _, cx| g.guardar(cx)));
+        let dialogo =
+            Dialogo::new("Guardar foto del ejemplar", contenido, move |w, cx| cerrar(w, cx)).accion(cancelar).accion(guardar).prioridad(PRIORIDAD_DIALOGO);
         div().child(dialogo).children(self.selector.clone())
     }
 }

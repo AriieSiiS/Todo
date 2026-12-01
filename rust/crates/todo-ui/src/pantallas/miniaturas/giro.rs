@@ -3,7 +3,8 @@
 //! rueda acerca (de 1 a 3, sin mover).
 
 use gpui_kit::{
-    div, img, prelude::*, px, Context, CursorStyle, Div, Entity, MouseButton, MouseDownEvent, MouseMoveEvent, ObjectFit, Pixels, Point, SharedString, Window,
+    div, img, prelude::*, px, AnyElement, Context, CursorStyle, Div, Entity, MouseButton, MouseDownEvent, MouseMoveEvent, ObjectFit, Pixels, Point,
+    SharedString, Stateful, Window,
 };
 use todo_dominio::miniaturas::Giro as DatosGiro;
 use todo_ui_kit::icono::Icono;
@@ -87,8 +88,30 @@ impl Render for Giro {
         self.columna %= giro.columnas();
         // En modo oscuro, las fotos sin fondo si existen.
         let sin_fondo = tema.oscuro && ruta(&giro.foto(0, 0, "webp")).is_some();
-        let extension = if sin_fondo { "webp" } else { "jpg" };
         let tinta = if sin_fondo { BLANCO } else { TINTA_ORO };
+        let (fondo, dibujo) = self.capas(&giro, sin_fondo);
+        let arrastrando = self.raton.is_some();
+        let vista = div()
+            .id(SharedString::from(format!("giro-{}", self.titulo)))
+            .relative()
+            .size_full()
+            .rounded(px(RADIO))
+            .overflow_hidden()
+            .cursor(if arrastrando { CursorStyle::ClosedHand } else { CursorStyle::OpenHand })
+            .child(self.medida.capa())
+            .children(fondo)
+            .child(self.visor.dibujar(SharedString::from(format!("zoom-giro-{}", self.titulo)), dibujo))
+            .child(cabecera(self, &giros, tinta, cx))
+            .child(pie(&giro, self.fila, tinta));
+        con_arrastre(vista, giro, cx).into_any_element()
+    }
+}
+
+impl Giro {
+    /// El fondo (escenario oscuro o blanco) y la foto del ángulo actual con
+    /// los demás de esa altura precargados.
+    fn capas(&self, giro: &DatosGiro, sin_fondo: bool) -> (Option<AnyElement>, Div) {
+        let extension = if sin_fondo { "webp" } else { "jpg" };
         let marco = self.medida.limites();
         let (ancho, alto) = (f32::from(marco.size.width), f32::from(marco.size.height));
         let fondo = if sin_fondo {
@@ -105,46 +128,38 @@ impl Render for Giro {
             .filter_map(|c| ruta(&giro.foto(self.fila, c, extension)))
             .map(|r| img(r).absolute().top_0().left_0().size(px(1.0)).opacity(0.0));
         let dibujo = div().size_full().pt(px(54.0)).pb(px(46.0)).px(px(20.0)).child(div().relative().size_full().children(foto).children(precarga));
-        let arrastrando = self.raton.is_some();
-        div()
-            .id(SharedString::from(format!("giro-{}", self.titulo)))
-            .relative()
-            .size_full()
-            .rounded(px(RADIO))
-            .overflow_hidden()
-            .cursor(if arrastrando { CursorStyle::ClosedHand } else { CursorStyle::OpenHand })
-            .child(self.medida.capa())
-            .children(fondo)
-            .child(self.visor.dibujar(SharedString::from(format!("zoom-giro-{}", self.titulo)), dibujo))
-            .child(cabecera(self, &giros, tinta, cx))
-            .child(pie(&giro, self.fila, tinta))
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(|g, ev: &MouseDownEvent, _, cx| {
-                    g.raton = Some(ev.position);
-                    cx.notify();
-                }),
-            )
-            .on_mouse_move(cx.listener(move |g, ev: &MouseMoveEvent, _, cx| {
-                let Some(antes) = g.raton else { return };
-                if ev.pressed_button != Some(MouseButton::Left) {
-                    g.raton = None;
-                    cx.notify();
-                    return;
-                }
-                g.raton = Some(ev.position);
-                let (dx, dy) = (f32::from(ev.position.x - antes.x), f32::from(ev.position.y - antes.y));
-                g.arrastrar(&giro, dx, dy, cx);
-            }))
-            .on_mouse_up(
-                MouseButton::Left,
-                cx.listener(|g, _, _, cx| {
-                    g.raton = None;
-                    cx.notify();
-                }),
-            )
-            .into_any_element()
+        (fondo, dibujo)
     }
+}
+
+/// Arrastrar con el botón izquierdo gira la figura (y cambia de altura).
+fn con_arrastre(vista: Stateful<Div>, giro: DatosGiro, cx: &mut Context<Giro>) -> Stateful<Div> {
+    vista
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(|g, ev: &MouseDownEvent, _, cx| {
+                g.raton = Some(ev.position);
+                cx.notify();
+            }),
+        )
+        .on_mouse_move(cx.listener(move |g, ev: &MouseMoveEvent, _, cx| {
+            let Some(antes) = g.raton else { return };
+            if ev.pressed_button != Some(MouseButton::Left) {
+                g.raton = None;
+                cx.notify();
+                return;
+            }
+            g.raton = Some(ev.position);
+            let (dx, dy) = (f32::from(ev.position.x - antes.x), f32::from(ev.position.y - antes.y));
+            g.arrastrar(&giro, dx, dy, cx);
+        }))
+        .on_mouse_up(
+            MouseButton::Left,
+            cx.listener(|g, _, _, cx| {
+                g.raton = None;
+                cx.notify();
+            }),
+        )
 }
 
 /// Título, nombre del giro y un botón por figura.

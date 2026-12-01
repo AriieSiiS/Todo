@@ -147,7 +147,9 @@ impl EditorDiario {
             let clave = id.clone();
             let resultado = cx
                 .background_executor()
-                .spawn(async move { std::fs::read(&ruta).map_err(|e| e.to_string()).and_then(|b| imagenes::importar(SECCION, &clave, &b).map_err(|e| e.to_string())) })
+                .spawn(async move {
+                    std::fs::read(&ruta).map_err(|e| e.to_string()).and_then(|b| imagenes::importar(SECCION, &clave, &b).map_err(|e| e.to_string()))
+                })
                 .await;
             let _ = editor.update(cx, |e, cx| match resultado {
                 Ok(g) => {
@@ -204,11 +206,18 @@ impl EditorDiario {
             (Some(ruta), _) => {
                 // Sin ancho fijo la imagen toma el suyo a 160 de alto (como mucho 520).
                 let ancho = imagenes::medidas(ruta).map_or(520.0, |(w, h)| (160.0 * w as f32 / h.max(1) as f32).min(520.0));
-                Some(div().w(px(ancho)).h(px(160.0)).rounded(px(16.0)).overflow_hidden().child(nitida(ruta.clone()).object_fit(ObjectFit::Cover)).into_any_element())
+                Some(
+                    div()
+                        .w(px(ancho))
+                        .h(px(160.0))
+                        .rounded(px(16.0))
+                        .overflow_hidden()
+                        .child(nitida(ruta.clone()).object_fit(ObjectFit::Cover))
+                        .into_any_element(),
+                )
             }
-            (None, Some(relativa)) => archivo_de(SECCION, relativa).map(|r| {
-                div().w_full().h(px(160.0)).rounded(px(16.0)).overflow_hidden().child(nitida(r).object_fit(ObjectFit::Cover)).into_any_element()
-            }),
+            (None, Some(relativa)) => archivo_de(SECCION, relativa)
+                .map(|r| div().w_full().h(px(160.0)).rounded(px(16.0)).overflow_hidden().child(nitida(r).object_fit(ObjectFit::Cover)).into_any_element()),
             _ => None,
         };
         let hay = self.nueva.is_some() || guardada.is_some();
@@ -242,7 +251,8 @@ impl EditorDiario {
             let no = no.clone();
             boton::texto("diario-cancelar-borrar", "Cancelar", tema).on_click(move |_, w, cx| no(w, cx))
         };
-        let eliminar = boton::relleno_de_color("diario-confirmar-borrar", "Eliminar", tema.acento, boton::tinta_relleno(tema)).on_click(move |_, w, cx| si(w, cx));
+        let eliminar =
+            boton::relleno_de_color("diario-confirmar-borrar", "Eliminar", tema.acento, boton::tinta_relleno(tema)).on_click(move |_, w, cx| si(w, cx));
         let texto = dialogo::texto(format!("Se borrará la entrada del {fecha}."), tema);
         Some(Dialogo::new("Eliminar entrada", texto, move |w, cx| no(w, cx)).accion(cancelar).accion(eliminar).prioridad(PRIORIDAD + 10))
     }
@@ -272,7 +282,9 @@ impl Render for EditorDiario {
         });
         let no = cerrar.clone();
         let cancelar = boton::texto("diario-cancelar", "Cancelar", &tema).opacity(apagado).on_click(move |_, w, cx| no(w, cx));
-        let guardar = boton::relleno_de_color("diario-guardar", "Guardar", tema.acento, boton::tinta_relleno(&tema)).opacity(apagado).on_click(cx.listener(|e, _, _, cx| e.guardar(cx)));
+        let guardar = boton::relleno_de_color("diario-guardar", "Guardar", tema.acento, boton::tinta_relleno(&tema))
+            .opacity(apagado)
+            .on_click(cx.listener(|e, _, _, cx| e.guardar(cx)));
         let calendario = boton::de_icono("diario-elegir-dia", i::CALENDAR_MONTH_ROUNDED, tema.m3_icono)
             .tooltip(globo::de("Cambiar de día"))
             .on_click(cx.listener(|e, _, window, cx| e.abrir_fecha(window, cx)));

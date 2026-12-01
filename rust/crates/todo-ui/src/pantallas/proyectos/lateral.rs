@@ -31,13 +31,13 @@ pub(super) fn resumen(espacio: &Espacio, tema: &Tema) -> Div {
         if n > 0 {
             panel = panel.child(div().h(px(24.0)).flex().items_center().child(divisor(tema)));
         }
-        panel = panel.child(linea(icono, argb(tono), titulo, subtitulo, valor, tema));
+        panel = panel.child(linea((icono, argb(tono)), (titulo, subtitulo), valor, tema));
     }
     panel
 }
 
 /// `_ReferenceSummaryLine`.
-fn linea(icono: char, tono: gpui_kit::Rgba, titulo: &'static str, subtitulo: &'static str, valor: usize, tema: &Tema) -> Div {
+fn linea((icono, tono): (char, gpui_kit::Rgba), (titulo, subtitulo): (&'static str, &'static str), valor: usize, tema: &Tema) -> Div {
     let caja = div().size(px(46.0)).flex_none().rounded(px(14.0)).bg(con_alfa(tono, 0.1)).flex().items_center().justify_center().child(Icono::new(icono, tono));
     let textos = div()
         .flex_1()

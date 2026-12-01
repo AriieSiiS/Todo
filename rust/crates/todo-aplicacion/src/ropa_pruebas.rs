@@ -77,7 +77,8 @@ fn prendas_y_conjuntos() {
     let polo = e.prenda(&id).cloned();
     assert_eq!(polo.as_ref().map(|p| (p.nombre.as_str(), p.categoria.as_str())), Some(("Polo", "Polos")));
     assert_eq!(polo.map(|p| p.colores), Some(vec!["verde oliva".to_owned()]));
-    let quitado = e.editar_conjunto("c1", &DatosConjunto { nombre: "Diario".into(), prendas: vec!["p1".into()], ocasion: " casa ".into(), etiquetas: Vec::new() });
+    let quitado =
+        e.editar_conjunto("c1", &DatosConjunto { nombre: "Diario".into(), prendas: vec!["p1".into()], ocasion: " casa ".into(), etiquetas: Vec::new() });
     assert_eq!(quitado.as_deref(), Some("outfits/c1.png"));
     e.registrar_uso("c1");
     assert_eq!(e.prenda("p1").map(|p| p.usos), Some(4));

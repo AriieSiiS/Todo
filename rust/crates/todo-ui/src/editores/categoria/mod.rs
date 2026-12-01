@@ -8,7 +8,8 @@ mod formulario;
 mod lateral;
 
 use gpui_kit::{
-    anchored, deferred, div, point, prelude::*, px, AppContext, Context, Div, Entity, EventEmitter, FocusHandle, KeyDownEvent, MouseButton, ScrollHandle, Window,
+    anchored, deferred, div, point, prelude::*, px, AppContext, Context, Div, Entity, EventEmitter, FocusHandle, KeyDownEvent, MouseButton, ScrollHandle,
+    Window,
 };
 use todo_aplicacion::categorias::DatosCategoria;
 use todo_ui_kit::campo::{Campo, Estilo, EventoCampo};

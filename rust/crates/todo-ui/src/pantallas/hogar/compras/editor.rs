@@ -74,7 +74,14 @@ pub struct EditorCompra {
 impl EventEmitter<Cerrar> for EditorCompra {}
 impl EventEmitter<AvisoEditor> for EditorCompra {}
 
-fn campo(texto: &str, etiqueta: &'static str, pista: Option<&'static str>, lineas: usize, window: &mut Window, cx: &mut Context<EditorCompra>) -> Entity<Campo> {
+/// Campo con su etiqueta flotante y, si la hay, su pista.
+fn campo(
+    texto: &str,
+    (etiqueta, pista): (&'static str, Option<&'static str>),
+    lineas: usize,
+    window: &mut Window,
+    cx: &mut Context<EditorCompra>,
+) -> Entity<Campo> {
     let tema = Tema::actual(cx);
     let entidad = cx.new(|cx| {
         let c = Campo::new(texto, Estilo::campo(&tema), window, cx).etiqueta(etiqueta);
@@ -95,19 +102,25 @@ impl EditorCompra {
         let categorias = espacio.categorias_sugeridas_compras();
         let texto = |f: fn(&ArticuloCompra) -> String| a.as_ref().map(f).unwrap_or_default();
         let categoria = a.as_ref().map_or_else(|| "Electrónica".to_owned(), |a| a.categoria.clone());
-        let nombre = campo(&texto(|a| a.nombre.clone()), "Nombre del producto o idea", None, 1, window, cx);
+        let nombre = campo(&texto(|a| a.nombre.clone()), ("Nombre del producto o idea", None), 1, window, cx);
         let mut editor = Self {
             datos: datos.clone(),
             id: id.clone(),
             editando: id.is_some(),
-            categoria: campo(&categoria, "Categoría", None, 1, window, cx),
-            subcategoria: campo(&texto(|a| a.subcategoria.clone()), "Subcategoría", Some("Tablets, auriculares…"), 1, window, cx),
-            enlace: campo(&texto(|a| a.enlace.clone()), "Enlace de origen", Some("Amazon, tuit o página del producto"), 1, window, cx),
-            tienda: campo(&texto(|a| a.tienda.clone()), "Tienda o fuente", None, 1, window, cx),
-            referencia: campo(&texto(|a| texto_precio(a.precio_referencia)), "Precio de referencia", None, 1, window, cx),
-            objetivo: campo(&texto(|a| texto_precio(a.precio_objetivo)), "Precio objetivo", None, 1, window, cx),
-            notas: campo(&texto(|a| a.notas.clone()), "Notas", Some("Para qué lo quieres, variante, dudas…"), 3, window, cx),
-            investigacion: campo(&texto(|a| a.investigacion.clone()), "Investigación y comparativas", Some("Conclusiones y enlaces que quieras conservar"), 3, window, cx),
+            categoria: campo(&categoria, ("Categoría", None), 1, window, cx),
+            subcategoria: campo(&texto(|a| a.subcategoria.clone()), ("Subcategoría", Some("Tablets, auriculares…")), 1, window, cx),
+            enlace: campo(&texto(|a| a.enlace.clone()), ("Enlace de origen", Some("Amazon, tuit o página del producto")), 1, window, cx),
+            tienda: campo(&texto(|a| a.tienda.clone()), ("Tienda o fuente", None), 1, window, cx),
+            referencia: campo(&texto(|a| texto_precio(a.precio_referencia)), ("Precio de referencia", None), 1, window, cx),
+            objetivo: campo(&texto(|a| texto_precio(a.precio_objetivo)), ("Precio objetivo", None), 1, window, cx),
+            notas: campo(&texto(|a| a.notas.clone()), ("Notas", Some("Para qué lo quieres, variante, dudas…")), 3, window, cx),
+            investigacion: campo(
+                &texto(|a| a.investigacion.clone()),
+                ("Investigación y comparativas", Some("Conclusiones y enlaces que quieras conservar")),
+                3,
+                window,
+                cx,
+            ),
             nombre,
             ofertas: Vec::new(),
             estado: a.as_ref().map_or(EstadoCompra::Guardado, |a| a.estado),
@@ -132,8 +145,8 @@ impl EditorCompra {
     }
 
     fn anadir_oferta(&mut self, nombre: &str, enlace: &str, window: &mut Window, cx: &mut Context<Self>) {
-        let nombre = campo(nombre, "Nombre de la opción y pack", None, 1, window, cx);
-        let enlace = campo(enlace, "Enlace de esta opción", None, 1, window, cx);
+        let nombre = campo(nombre, ("Nombre de la opción y pack", None), 1, window, cx);
+        let enlace = campo(enlace, ("Enlace de esta opción", None), 1, window, cx);
         self.ofertas.push((nombre, enlace));
     }
 
@@ -375,7 +388,14 @@ fn ofertas(e: &EditorCompra, tema: &Tema, window: &Window, cx: &Context<EditorCo
         .iter()
         .enumerate()
         .map(|(n, (nombre, enlace))| {
-            let columna = div().flex_1().min_w_0().flex().flex_col().child(campo(nombre, Clave::NombreOpcion(n))).child(hueco(8.0)).child(campo(enlace, Clave::EnlaceOpcion(n)));
+            let columna = div()
+                .flex_1()
+                .min_w_0()
+                .flex()
+                .flex_col()
+                .child(campo(nombre, Clave::NombreOpcion(n)))
+                .child(hueco(8.0))
+                .child(campo(enlace, Clave::EnlaceOpcion(n)));
             let quitar = boton::de_icono(format!("quitar-opcion-{n}"), i::CLOSE_ROUNDED, tema.m3_variante).on_click(cx.listener(move |e, _, _, cx| {
                 if n < e.ofertas.len() {
                     e.ofertas.remove(n);

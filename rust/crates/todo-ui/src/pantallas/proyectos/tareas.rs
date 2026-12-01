@@ -50,19 +50,7 @@ pub(super) fn fila(espacio: &Espacio, t: &Tarea, lugar: &str, tema: &Tema, cx: &
         .child(Icono::new(i::CALENDAR_TODAY_OUTLINED, tema.m3_sobre_menu).tam(16.0))
         .child(div().w(px(8.0)))
         .child(div().flex_1().min_w_0().child(Texto::cuerpo(dia, tema.texto_fuerte).una_linea()));
-    let medida = Medida::default();
-    let id = t.id.clone();
-    let mas = div()
-        .relative()
-        .child(boton::de_icono(SharedString::from(format!("{lugar}-mas-{}", t.id)), i::MORE_HORIZ_ROUNDED, tema.m3_icono))
-        .child(medida.capa())
-        .on_mouse_down(
-            MouseButton::Left,
-            cx.listener(move |p, _, _, cx| {
-                cx.stop_propagation();
-                p.abrir_menu(MenuAbierto::Tarea(id.clone(), medida.ancla()), cx);
-            }),
-        );
+    let mas = boton_mas(t, lugar, tema, cx);
     div()
         .pt(px(12.0))
         .px(px(18.0))
@@ -98,4 +86,21 @@ pub(super) fn dialogo_todas(p: &PantallaProyectos, tema: &Tema, cx: &Context<Pan
     let lista = div().id("todas-las-tareas").w(px(640.0)).h(px(480.0)).overflow_y_scroll().flex().flex_col().children(filas);
     let cerrar = boton::texto("cerrar-todas", "Cerrar", tema).on_click(cx.listener(|p, _, _, cx| p.ver_todas(false, cx)));
     Dialogo::new("Todas las próximas tareas", lista, accion(cx, |p, cx| p.ver_todas(false, cx))).sin_ancho_maximo().prioridad(PRIORIDAD_DIALOGO).accion(cerrar)
+}
+
+/// «…» con el menú de la tarea.
+fn boton_mas(t: &Tarea, lugar: &str, tema: &Tema, cx: &Context<PantallaProyectos>) -> Div {
+    let medida = Medida::default();
+    let id = t.id.clone();
+    div()
+        .relative()
+        .child(boton::de_icono(SharedString::from(format!("{lugar}-mas-{}", t.id)), i::MORE_HORIZ_ROUNDED, tema.m3_icono))
+        .child(medida.capa())
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(move |p, _, _, cx| {
+                cx.stop_propagation();
+                p.abrir_menu(MenuAbierto::Tarea(id.clone(), medida.ancla()), cx);
+            }),
+        )
 }

@@ -12,6 +12,9 @@ pub mod calendario;
 pub mod calendario_cambios;
 pub mod categorias;
 pub mod completadas;
+pub mod compras;
+#[cfg(test)]
+mod compras_pruebas;
 pub mod diario;
 pub mod edicion_tarea;
 pub mod espacio;
@@ -19,9 +22,6 @@ pub mod formato;
 pub mod gastos;
 #[cfg(test)]
 mod gastos_pruebas;
-pub mod compras;
-#[cfg(test)]
-mod compras_pruebas;
 pub mod hogar;
 pub mod hoy;
 pub mod menu;
@@ -31,16 +31,16 @@ pub mod notas_cambios;
 #[cfg(test)]
 mod notas_pruebas;
 pub mod plantas;
-pub mod plantas_tareas;
 #[cfg(test)]
 mod plantas_pruebas;
+pub mod plantas_tareas;
+pub mod proyectos;
 pub mod recetas;
 pub mod recetas_clasificador;
 pub mod recetas_compra;
 pub mod recetas_importar;
 #[cfg(test)]
 mod recetas_pruebas;
-pub mod proyectos;
 pub mod resumen;
 pub mod ropa;
 pub mod ropa_cambios;

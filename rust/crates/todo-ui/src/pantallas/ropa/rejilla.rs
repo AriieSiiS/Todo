@@ -69,7 +69,7 @@ pub(super) fn rejilla<V: ConPrendas>(v: &V, id: &'static str, desplazamiento: &U
                         .enumerate()
                         .map(|(i, p)| {
                             let x = i as f32 * (ancho_t + HUECO);
-                            div().absolute().top_0().left(px(x)).child(tarjeta(v, &p, usos, (ancho_t, alto_t), &tema, cx)).into_any_element()
+                            div().absolute().top_0().left(px(x)).child(tarjeta(v, (&p, usos), (ancho_t, alto_t), &tema, cx)).into_any_element()
                         })
                         .collect();
                     div().relative().h(px(alto_t + HUECO)).children(tarjetas)
@@ -84,7 +84,7 @@ pub(super) fn rejilla<V: ConPrendas>(v: &V, id: &'static str, desplazamiento: &U
 
 /// Imagen con el botón arriba a la derecha; debajo el nombre,
 /// «categoría · lavado» y, si se pide, los usos.
-fn tarjeta<V: ConPrendas>(v: &V, prenda: &Prenda, usos: bool, (ancho, alto): (f32, f32), tema: &Tema, cx: &Context<V>) -> Stateful<Div> {
+fn tarjeta<V: ConPrendas>(v: &V, (prenda, usos): (&Prenda, bool), (ancho, alto): (f32, f32), tema: &Tema, cx: &Context<V>) -> Stateful<Div> {
     let id = prenda.id.clone();
     let foto = div()
         .relative()

@@ -14,7 +14,8 @@ use todo_ui_kit::{boton, iconos as i, marco, Tema};
 use super::{rutinas, EditorPlanta, Fecha, Menu, C, PRIORIDAD};
 use crate::pantallas::plantas::titulo;
 
-pub(super) const SEGURIDADES: [SeguridadGatos; 4] = [SeguridadGatos::NoToxica, SeguridadGatos::Precaucion, SeguridadGatos::Toxica, SeguridadGatos::SinVerificar];
+pub(super) const SEGURIDADES: [SeguridadGatos; 4] =
+    [SeguridadGatos::NoToxica, SeguridadGatos::Precaucion, SeguridadGatos::Toxica, SeguridadGatos::SinVerificar];
 pub(super) const TIPOS: [TipoCuidado; 8] = [
     TipoCuidado::Riego,
     TipoCuidado::Abonado,
@@ -38,7 +39,11 @@ fn encabezado(texto: &'static str, tema: &Tema) -> Div {
 pub(super) fn formulario(e: &EditorPlanta, tema: &Tema, window: &Window, cx: &Context<EditorPlanta>) -> impl IntoElement {
     // `_input`: el campo con 12 debajo.
     let entrada = |c: C| div().pb(px(12.0)).child(marco::con_etiqueta(tema, e.campo(c), None, window, cx));
-    let nombre = div().pb(px(12.0)).child(con_error(marco::con_etiqueta(tema, e.campo(C::Nombre), None, window, cx), e.sin_nombre.then_some("Este campo es obligatorio"), tema));
+    let nombre = div().pb(px(12.0)).child(con_error(
+        marco::con_etiqueta(tema, e.campo(C::Nombre), None, window, cx),
+        e.sin_nombre.then_some("Este campo es obligatorio"),
+        tema,
+    ));
     div()
         .id("formulario-planta")
         .flex_1()
@@ -70,7 +75,10 @@ pub(super) fn formulario(e: &EditorPlanta, tema: &Tema, window: &Window, cx: &Co
         .child(entrada(C::Fuentes))
         .child(encabezado("Rutinas automáticas", tema))
         .children(e.rutinas.iter().enumerate().map(|(n, r)| rutinas::tarjeta(n, r, tema, window, cx)))
-        .child(ancho(boton::contorno_icono_tinta("anadir-rutina", i::ADD_ROUNDED, "Añadir rutina", tema)).on_click(cx.listener(|e, _, window, cx| e.anadir_rutina(window, cx))))
+        .child(
+            ancho(boton::contorno_icono_tinta("anadir-rutina", i::ADD_ROUNDED, "Añadir rutina", tema))
+                .on_click(cx.listener(|e, _, window, cx| e.anadir_rutina(window, cx))),
+        )
         .child(encabezado("Organización", tema))
         .child(entrada(C::Etiquetas))
         .child(entrada(C::Notas))
@@ -103,7 +111,8 @@ fn fecha(e: &EditorPlanta, tema: &Tema, cx: &Context<EditorPlanta>) -> impl Into
         Some(dia) => format!("Adquirida el {}", dia.format("%d/%m/%Y")),
         None => "Fecha de adquisición".to_owned(),
     };
-    ancho(boton::contorno_icono_tinta("fecha-adquisicion", i::CALENDAR_TODAY_OUTLINED, texto, tema)).on_click(cx.listener(|e, _, _, cx| e.abrir_fecha(Fecha::Adquirida, cx)))
+    ancho(boton::contorno_icono_tinta("fecha-adquisicion", i::CALENDAR_TODAY_OUTLINED, texto, tema))
+        .on_click(cx.listener(|e, _, _, cx| e.abrir_fecha(Fecha::Adquirida, cx)))
 }
 
 /// Desplegable «Clasificación».

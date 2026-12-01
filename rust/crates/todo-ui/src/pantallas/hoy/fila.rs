@@ -94,8 +94,11 @@ fn boton_menu(v: &Vista, t: &Tarea, cx: &Context<PantallaHoy>) -> impl IntoEleme
     menus::boton(boton, MenuHoy::Tarea(t.id.clone()), cx)
 }
 
+/// Lo que hace el botón derecho sobre una fila.
+type MenuDerecho = Box<dyn Fn(&MouseDownEvent, &mut gpui_kit::Window, &mut gpui_kit::App)>;
+
 /// Botón derecho sobre una fila: el menú de la tarea en el ratón.
-fn menu_derecho(id: &str, cx: &Context<PantallaHoy>) -> Box<dyn Fn(&MouseDownEvent, &mut gpui_kit::Window, &mut gpui_kit::App)> {
+fn menu_derecho(id: &str, cx: &Context<PantallaHoy>) -> MenuDerecho {
     let id = id.to_owned();
     Box::new(cx.listener(move |p, e: &MouseDownEvent, _, cx| p.abrir_menu(MenuHoy::Tarea(id.clone()), Ancla::Raton(e.position), cx)))
 }

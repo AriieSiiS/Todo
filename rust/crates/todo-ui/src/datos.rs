@@ -4,8 +4,8 @@ use futures::channel::mpsc::{unbounded, UnboundedReceiver};
 use futures::StreamExt;
 use gpui_kit::{App, AppContext, Context, Entity};
 use todo_almacen::escritor::{Escritor, ResultadoGuardado};
-use todo_avisos::Avisos;
 use todo_aplicacion::Espacio;
+use todo_avisos::Avisos;
 use todo_dominio::enumerados::Seccion;
 
 pub struct Datos {

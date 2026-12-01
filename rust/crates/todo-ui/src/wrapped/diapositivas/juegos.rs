@@ -3,7 +3,7 @@
 
 use gpui_kit::{div, linear_color_stop, linear_gradient, point, prelude::*, px, AnyElement, BoxShadow, Div, ObjectFit, Rgba, Window};
 use todo_aplicacion::wrapped::cifras::momento_de;
-use todo_aplicacion::wrapped::juegos::ResumenJuegos;
+use todo_aplicacion::wrapped::juegos::{JuegoConLogros, ResumenJuegos};
 use todo_aplicacion::wrapped::textos::{decimal, fecha_larga};
 use todo_aplicacion::wrapped::Resumen;
 use todo_ui_kit::icono::Icono;
@@ -54,7 +54,21 @@ pub(super) fn lista(d: &mut Lista<'_>, r: &Resumen<'_>) {
         let p = d.paleta(j.por_horas.first().map(|e| e.juego));
         d.anadir("horas", p, d.con(horas), 1.1);
     }
-    for id in ["meses", "creador", "sagas", "generos", "epocas", "curiosidades", "notas", "propositos", "destacado", "comparativa", "perfil", "lo-que-viene", "resumen"] {
+    for id in [
+        "meses",
+        "creador",
+        "sagas",
+        "generos",
+        "epocas",
+        "curiosidades",
+        "notas",
+        "propositos",
+        "destacado",
+        "comparativa",
+        "perfil",
+        "lo-que-viene",
+        "resumen",
+    ] {
         d.comunes(id);
     }
 }
@@ -91,7 +105,9 @@ fn logros(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
     let n = j.logros.len();
     let iconos: Vec<&str> = j.logros.iter().rev().filter_map(|l| l.icono.as_deref()).take(24).collect();
     let juegos = j.por_logros.len();
-    let texto = l.texto(format!("en {juegos} {}. Uno cada {} días de media.", if juegos == 1 { "juego" } else { "juegos" }, decimal(365.0 / n.max(1) as f64, 1)), 14.0).color(blanco(0.7));
+    let texto = l
+        .texto(format!("en {juegos} {}. Uno cada {} días de media.", if juegos == 1 { "juego" } else { "juegos" }, decimal(365.0 / n.max(1) as f64, 1)), 14.0)
+        .color(blanco(0.7));
     let caja = ALTO_UTIL - ALTO_ETIQUETA - 120.0 * 0.9 - 36.0 * 0.95 - 6.0 - alto_de(l, &texto, None, window) - 18.0;
     const COLUMNAS: usize = 6;
     let lado = (ANCHO_UTIL - (COLUMNAS - 1) as f32 * 8.0) / COLUMNAS as f32;
@@ -99,10 +115,14 @@ fn logros(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
     let mostrados = &iconos[..iconos.len().min(filas * COLUMNAS)];
     let quieto = Mov { duracion: 0.1, dy: 0.0, dx: 0.0 };
     let paso = 0.3 / mostrados.len().max(1) as f32;
-    let mosaico = div().flex().flex_wrap().gap(l.px(8.0)).children(mostrados.iter().enumerate().map(|(k, f)| l.aparece_con(0.28 + k as f32 * paso, quieto, icono_logro(l, Some(f), lado))));
+    let mosaico = div()
+        .flex()
+        .flex_wrap()
+        .gap(l.px(8.0))
+        .children(mostrados.iter().enumerate().map(|(k, f)| l.aparece_con(0.28 + k as f32 * paso, quieto, icono_logro(l, Some(f), lado))));
     let hijos = vec![
         etiqueta(l, 0.0, "Este año desbloqueaste").into_any_element(),
-        cifra(l, 0.04, n as f64, 120.0, entero, ANCHO_UTIL, window).into_any_element(),
+        cifra(l, 0.04, (n as f64, 120.0, ANCHO_UTIL), entero, window).into_any_element(),
         l.aparece(0.2, l.titular("logros", 36.0)).into_any_element(),
         l.alto(6.0).into_any_element(),
         l.aparece(0.24, texto).into_any_element(),
@@ -144,7 +164,14 @@ fn racha(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
 fn vicio(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
     let Some(j) = de(r) else { return vacio() };
     let (Some(dia), Some(juego)) = (j.dia_record, j.juego_dia_record) else { return vacio() };
-    let d = Dia { rotulo: "Tu día de vicio", dia, obra: juego, valor: j.logros_dia_record as f64, formato: |v| format!("{} logros", v.round() as i64), frase: "en un solo día con" };
+    let d = Dia {
+        rotulo: "Tu día de vicio",
+        dia,
+        obra: juego,
+        valor: j.logros_dia_record as f64,
+        formato: |v| format!("{} logros", v.round() as i64),
+        frase: "en un solo día con",
+    };
     dia_destacado(r, l, &d, window)
 }
 
@@ -155,7 +182,7 @@ fn cuando(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
     let horas = j.logros_por_hora.map(|n| n as f64);
     let dias = j.logros_por_dia_semana.map(|n| n as f64);
     let textos = TextosReloj { etiqueta: "Cuándo juegas", punta: "tu hora de más logros", dia: "tu día con más logros es el" };
-    reloj_de(r, l, (horas, dias), (nombre, detalle, icono(ic)), &textos, window)
+    reloj_de(r, l, (horas, dias), (nombre, detalle, icono(ic), &textos), window)
 }
 
 /// Tu logro más raro, con rayos y halo dorado.
@@ -163,9 +190,21 @@ fn raro(r: &Resumen<'_>, l: &Lienzo, _: &mut Window) -> AnyElement {
     let Some(j) = de(r) else { return vacio() };
     let Some(logro) = &j.logro_mas_raro else { return vacio() };
     let escala = (0.5 + 0.5 * l.tramo_con(0.1, 0.4, Curva::SalidaAtras)) * (1.0 + 0.04 * l.t);
-    let halo = BoxShadow { color: Rgba { a: 0.55, ..color(ORO) }.into(), offset: point(px(0.0), px(0.0)), blur_radius: l.px(60.0), spread_radius: l.px(6.0), inset: false };
+    let halo = BoxShadow {
+        color: Rgba { a: 0.55, ..color(ORO) }.into(),
+        offset: point(px(0.0), px(0.0)),
+        blur_radius: l.px(60.0),
+        spread_radius: l.px(6.0),
+        inset: false,
+    };
     let icono = div().opacity(l.tramo(0.08, 0.2)).rounded(l.px(32.0)).shadow(vec![halo]).child(icono_logro(l, logro.icono.as_deref(), 150.0 * escala));
-    let escena = div().relative().flex_1().min_h_0().w_full().child(div().absolute().inset_0().opacity(l.tramo(0.15, 0.4)).child(super::comun4::rayos(l.t))).child(centrado(icono));
+    let escena = div()
+        .relative()
+        .flex_1()
+        .min_h_0()
+        .w_full()
+        .child(div().absolute().inset_0().opacity(l.tramo(0.15, 0.4)).child(super::comun4::rayos(l.t)))
+        .child(centrado(icono));
     let mut hijos = vec![
         etiqueta(l, 0.0, "Tu logro más raro").into_any_element(),
         l.alto(8.0).into_any_element(),
@@ -174,7 +213,9 @@ fn raro(r: &Resumen<'_>, l: &Lienzo, _: &mut Window) -> AnyElement {
         l.aparece(0.4, l.titular(logro.nombre.clone(), 30.0).centrado().max_lineas(2)).into_any_element(),
     ];
     if !logro.descripcion.is_empty() {
-        hijos.push(l.aparece(0.45, div().pt(l.px(6.0)).child(l.serif(logro.descripcion.clone(), 16.0).color(blanco(0.7)).centrado().max_lineas(3))).into_any_element());
+        hijos.push(
+            l.aparece(0.45, div().pt(l.px(6.0)).child(l.serif(logro.descripcion.clone(), 16.0).color(blanco(0.7)).centrado().max_lineas(3))).into_any_element(),
+        );
     }
     hijos.push(l.alto(14.0).into_any_element());
     let pct = decimal(logro.porcentaje_global.unwrap_or(0.0), 1);
@@ -190,7 +231,12 @@ fn top_logros(r: &Resumen<'_>, l: &Lienzo, _: &mut Window) -> AnyElement {
     let Some(j) = de(r) else { return vacio() };
     let top: Vec<_> = j.por_logros.iter().take(5).collect();
     let maximo = top.first().map_or(1, |e| e.del_anio).max(1) as f32;
-    let filas = top.iter().map(|e| (e.juego, e.del_anio as f32 / maximo, format!("{} este año · {} de {} ({} %)", e.del_anio, e.desbloqueados, e.total, e.porcentaje().round() as i64))).collect();
+    let filas = top
+        .iter()
+        .map(|e| {
+            (e.juego, e.del_anio as f32 / maximo, format!("{} este año · {} de {} ({} %)", e.del_anio, e.desbloqueados, e.total, e.porcentaje().round() as i64))
+        })
+        .collect();
     ranking(r, l, ("Los que más logros te dieron", "Tu top de logros"), filas)
 }
 
@@ -207,7 +253,13 @@ fn cien(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
     let ancho = 150.0_f32.min((ANCHO_UTIL - (columnas - 1) as f32 * 14.0) / columnas as f32).min(((caja - 14.0 * (filas - 1.0)) / filas - 44.0) / 1.5 + 6.0);
     let mov = Mov { duracion: 0.16, dy: 20.0, dx: 0.0 };
     let tarjetas = juegos.iter().enumerate().map(|(k, e)| {
-        let brillo = BoxShadow { color: Rgba { a: 0.4 + 0.2 * deriva(l.t, k as f32), ..color(ORO) }.into(), offset: point(px(0.0), px(0.0)), blur_radius: l.px(24.0), spread_radius: px(0.0), inset: false };
+        let brillo = BoxShadow {
+            color: Rgba { a: 0.4 + 0.2 * deriva(l.t, k as f32), ..color(ORO) }.into(),
+            offset: point(px(0.0), px(0.0)),
+            blur_radius: l.px(24.0),
+            spread_radius: px(0.0),
+            inset: false,
+        };
         let marco_oro = div()
             .p(l.px(3.0))
             .rounded(l.px(8.0))
@@ -255,31 +307,36 @@ fn horas(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
     ];
     let lateral = Mov { duracion: 0.16, dy: 0.0, dx: -30.0 };
     for (k, e) in top.iter().enumerate() {
-        let minutos = e.minutos.unwrap_or(0.0) as f32;
-        let parte = (minutos / maximo * l.tramo(0.3 + k as f32 * 0.06, 0.62 + k as f32 * 0.06)).max(0.04);
-        let datos = div()
-            .flex_1()
-            .min_w_0()
-            .flex()
-            .flex_col()
-            .justify_center()
-            .child(titulo_obra(l, &e.juego.titulo, 13.0, 1))
-            .child(l.alto(6.0))
-            .child(div().h(l.px(10.0)).w(gpui_kit::relative(parte)).rounded(l.px(5.0)).bg(if k == 0 { BLANCO } else { blanco(0.45) }));
-        let fila = div()
-            .size_full()
-            .py(l.px(4.0))
-            .flex()
-            .items_center()
-            .child(portada_con(l, e.juego.portada.as_deref(), &e.juego.titulo, (fila_alto / 1.5, fila_alto), 4.0, Estilo { sombra: false, gris: false }))
-            .child(l.ancho(12.0))
-            .child(datos)
-            .child(l.ancho(8.0))
-            .child(l.titular(format!("{} h", (minutos / 60.0).round() as i64), 20.0));
+        let fila = fila_horas(l, e, (k, maximo), fila_alto);
         hijos.push(div().flex_1().min_h_0().child(l.aparece_con(0.26 + k as f32 * 0.06, lateral, fila).size_full()).into_any_element());
     }
     for _ in top.len()..5 {
         hijos.push(div().flex_1().into_any_element());
     }
     marco(l, Marca::de(r), hijos, true).into_any_element()
+}
+
+/// Un juego con su portada, su barra de horas y cuántas.
+fn fila_horas(l: &Lienzo, e: &JuegoConLogros<'_>, (k, maximo): (usize, f32), fila_alto: f32) -> Div {
+    let minutos = e.minutos.unwrap_or(0.0) as f32;
+    let parte = (minutos / maximo * l.tramo(0.3 + k as f32 * 0.06, 0.62 + k as f32 * 0.06)).max(0.04);
+    let datos = div()
+        .flex_1()
+        .min_w_0()
+        .flex()
+        .flex_col()
+        .justify_center()
+        .child(titulo_obra(l, &e.juego.titulo, 13.0, 1))
+        .child(l.alto(6.0))
+        .child(div().h(l.px(10.0)).w(gpui_kit::relative(parte)).rounded(l.px(5.0)).bg(if k == 0 { BLANCO } else { blanco(0.45) }));
+    div()
+        .size_full()
+        .py(l.px(4.0))
+        .flex()
+        .items_center()
+        .child(portada_con(l, e.juego.portada.as_deref(), &e.juego.titulo, (fila_alto / 1.5, fila_alto), (4.0, Estilo { sombra: false, gris: false })))
+        .child(l.ancho(12.0))
+        .child(datos)
+        .child(l.ancho(8.0))
+        .child(l.titular(format!("{} h", (minutos / 60.0).round() as i64), 20.0))
 }

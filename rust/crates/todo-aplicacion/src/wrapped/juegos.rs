@@ -106,7 +106,9 @@ impl<'a> Criterio<'a> for PorLogros<'_, 'a> {
 
     fn destacado_sin_nota(&self, terminados: &[Obra<'a>]) -> Option<Obra<'a>> {
         let con_logros = terminados.iter().copied().filter(|j| self.por_logros.iter().any(|p| p.juego.id == j.id && p.del_anio > 0));
-        con_logros.fold(None, |m: Option<Obra<'a>>, j| if m.is_some_and(|m| self.peso(m) >= self.peso(j)) { m } else { Some(j) }).or_else(|| terminados.last().copied())
+        con_logros
+            .fold(None, |m: Option<Obra<'a>>, j| if m.is_some_and(|m| self.peso(m) >= self.peso(j)) { m } else { Some(j) })
+            .or_else(|| terminados.last().copied())
     }
 }
 
@@ -200,7 +202,13 @@ impl<'a> ResumenJuegos<'a> {
     }
 
     fn apuntar(&mut self, juego: Obra<'a>, a: &Value, cuando: DateTime<Local>) {
-        let texto = |c: &str| a.get(c).map(|v| v.as_str().map_or_else(|| if v.is_null() { String::new() } else { v.to_string() }, str::to_owned)).unwrap_or_default().trim().to_owned();
+        let texto = |c: &str| {
+            a.get(c)
+                .map(|v| v.as_str().map_or_else(|| if v.is_null() { String::new() } else { v.to_string() }, str::to_owned))
+                .unwrap_or_default()
+                .trim()
+                .to_owned()
+        };
         let logro = Logro {
             juego,
             nombre: texto("name"),
@@ -231,7 +239,9 @@ impl<'a> ResumenJuegos<'a> {
         if let Some(dia) = self.dia_record {
             let del_dia: Vec<String> = self.logros.iter().filter(|l| l.cuando.date_naive() == dia).map(|l| l.juego.id.clone()).collect();
             let cuenta = contar(del_dia.into_iter());
-            let primero = cuenta.iter().map(|(_, n)| *n).max().and_then(|max| self.logros.iter().filter(|l| l.cuando.date_naive() == dia).find(|l| cuenta.iter().any(|(id, n)| *id == l.juego.id && *n == max)));
+            let primero = cuenta.iter().map(|(_, n)| *n).max().and_then(|max| {
+                self.logros.iter().filter(|l| l.cuando.date_naive() == dia).find(|l| cuenta.iter().any(|(id, n)| *id == l.juego.id && *n == max))
+            });
             self.juego_dia_record = primero.map(|l| l.juego);
         }
         self.racha = racha(self.logros_por_dia.keys().copied());

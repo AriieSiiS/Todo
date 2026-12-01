@@ -1,7 +1,7 @@
 //! Proyecto abierto a pantalla completa (`_ReferenceProjectFullView`).
 
 use gpui_kit::{div, prelude::*, px, AnyElement, Context, Div, Rgba};
-use todo_aplicacion::proyectos::{actividad_completada, color_estado, dia_amable, etiqueta_estado};
+use todo_aplicacion::proyectos::{actividad_completada, color_estado, dia_amable, etiqueta_estado, CifrasProyecto};
 use todo_aplicacion::{formato, Espacio};
 use todo_dominio::enumerados::EstadoTarea;
 use todo_dominio::organizacion::Proyecto;
@@ -24,7 +24,6 @@ pub(super) fn vista(p: &PantallaProyectos, id: &str, tema: &Tema, cx: &Context<P
     let abiertas: Vec<&Tarea> = tareas.iter().copied().filter(|t| t.estado == EstadoTarea::Activa).collect();
     let hechas: Vec<&Tarea> = tareas.iter().copied().filter(|t| t.estado == EstadoTarea::Completada).collect();
     let hoy = espacio.ahora().date();
-    let limite = cifras.limite.as_ref().map(|f| f.dia());
     let color = argb(q.color);
 
     let datos = [
@@ -32,37 +31,16 @@ pub(super) fn vista(p: &PantallaProyectos, id: &str, tema: &Tema, cx: &Context<P
         format!("{} completado", cifras.porcentaje()),
         format!("{} abiertas de {} tareas", abiertas.len(), tareas.len()),
     ];
-    let metricas = [
-        (cifras.porcentaje(), "Completado"),
-        (abiertas.len().to_string(), "Tareas abiertas"),
-        (limite.map_or("-".to_owned(), |d| format!("{} {}", d.format("%-d"), formato::mes_corto(d))), "Fecha límite"),
-        (tareas.len().to_string(), "Tareas totales"),
-    ];
-    let progreso = superficie(tema)
-        .p(px(22.0))
-        .flex()
-        .items_center()
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .flex()
-                .flex_col()
-                .child(Texto::new("Progreso del proyecto", tema.texto_fuerte).tam(17.0).peso(700))
-                .child(div().h(px(16.0)))
-                .child(tablero::barra(cifras.progreso(), 8.0, color)),
-        )
-        .child(div().w(px(28.0)))
-        .children(metricas.into_iter().map(|(valor, etiqueta)| metrica(valor, etiqueta, tema)));
+    let progreso = progreso(&cifras, (abiertas.len(), tareas.len()), color, tema);
     let lista = lista_tareas(espacio, &tareas, abiertas.len(), tema, cx);
     let lado = div()
         .w(px(360.0))
         .flex_none()
         .flex()
         .flex_col()
-        .child(lista_lateral(espacio, "Próximas tareas", &abiertas[..abiertas.len().min(4)], false, hoy, tema))
+        .child(lista_lateral(espacio, "Próximas tareas", &abiertas[..abiertas.len().min(4)], false, tema))
         .child(div().h(px(14.0)))
-        .child(lista_lateral(espacio, "Actividad reciente", &hechas[..hechas.len().min(4)], true, hoy, tema));
+        .child(lista_lateral(espacio, "Actividad reciente", &hechas[..hechas.len().min(4)], true, tema));
     div()
         .id("vista-proyecto")
         .size_full()
@@ -183,8 +161,36 @@ fn lista_tareas(espacio: &Espacio, tareas: &[&Tarea], abiertas: usize, tema: &Te
     panel.children(tareas::filas(espacio, tareas, "vista", tema, cx))
 }
 
+/// Barra de progreso y las cuatro métricas.
+fn progreso(cifras: &CifrasProyecto, (abiertas, total): (usize, usize), color: Rgba, tema: &Tema) -> Div {
+    let limite = cifras.limite.as_ref().map(|f| f.dia());
+    let metricas = [
+        (cifras.porcentaje(), "Completado"),
+        (abiertas.to_string(), "Tareas abiertas"),
+        (limite.map_or("-".to_owned(), |d| format!("{} {}", d.format("%-d"), formato::mes_corto(d))), "Fecha límite"),
+        (total.to_string(), "Tareas totales"),
+    ];
+    superficie(tema)
+        .p(px(22.0))
+        .flex()
+        .items_center()
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .flex()
+                .flex_col()
+                .child(Texto::new("Progreso del proyecto", tema.texto_fuerte).tam(17.0).peso(700))
+                .child(div().h(px(16.0)))
+                .child(tablero::barra(cifras.progreso(), 8.0, color)),
+        )
+        .child(div().w(px(28.0)))
+        .children(metricas.into_iter().map(|(valor, etiqueta)| metrica(valor, etiqueta, tema)))
+}
+
 /// `_ProjectFullSidebarList`: «Próximas tareas» o «Actividad reciente».
-fn lista_lateral(espacio: &Espacio, titulo: &'static str, tareas: &[&Tarea], hechas: bool, hoy: chrono::NaiveDate, tema: &Tema) -> Div {
+fn lista_lateral(espacio: &Espacio, titulo: &'static str, tareas: &[&Tarea], hechas: bool, tema: &Tema) -> Div {
+    let hoy = espacio.ahora().date();
     let panel = superficie(tema).p(px(18.0)).flex().flex_col().child(Texto::new(titulo, tema.texto_fuerte).tam(18.0).peso(700)).child(div().h(px(14.0)));
     if tareas.is_empty() {
         let vacio = if hechas { "Sin actividad reciente." } else { "No hay tareas próximas." };

@@ -87,9 +87,11 @@ impl PantallaRecetas {
                 let copia = cx.background_executor().spawn(async move { importar_de_internet(&clave, &origen) }).await;
                 if let Ok(g) = copia {
                     let _ = pantalla.update(cx, |p, cx| {
-                        p.datos.update(cx, |d, cx| d.cambiar(cx, |e| {
-                            e.poner_imagen_receta(&id, (&g.imagen, &g.miniatura, &g.sha), Some(&imagen));
-                        }));
+                        p.datos.update(cx, |d, cx| {
+                            d.cambiar(cx, |e| {
+                                e.poner_imagen_receta(&id, (&g.imagen, &g.miniatura, &g.sha), Some(&imagen));
+                            })
+                        });
                     });
                 }
             }

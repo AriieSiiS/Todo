@@ -2,7 +2,9 @@
 //! se despliega con sus cuatro comidas; al pulsar una se elige la receta
 //! (`_pickWeeklyMenuRecipe`).
 
-use gpui_kit::{div, prelude::*, px, uniform_list, AnyElement, AppContext, Context, Div, Entity, EventEmitter, SharedString, Stateful, UniformListScrollHandle, Window};
+use gpui_kit::{
+    div, prelude::*, px, uniform_list, AnyElement, AppContext, Context, Div, Entity, EventEmitter, SharedString, Stateful, UniformListScrollHandle, Window,
+};
 use todo_aplicacion::recetas::{comidas_planificadas, duracion, encaja_en, nombre_comida, nombre_dia};
 use todo_dominio::recetas::{DiaMenu, Receta, TipoComida};
 use todo_ui_kit::campo::{Campo, Estilo, EventoCampo};
@@ -84,8 +86,19 @@ impl Render for Planificador {
         let tema = Tema::actual(cx);
         let intro = Texto::cuerpo("Asigna una receta a cada momento del día. Puedes dejar huecos sin planificar.", tema.texto_suave);
         let dias = DiaMenu::TODOS.iter().map(|&dia| tarjeta_dia(self, dia, &tema, cx));
-        let lista = div().id("planificador").w(px(ANCHO)).h(px(650.0)).overflow_y_scroll().flex().flex_col().child(intro).child(div().flex_none().h(px(12.0))).children(dias);
-        let listo = boton::relleno("planificador-listo", &tema).child(boton::etiqueta("Listo", boton::tinta_relleno(&tema))).on_click(cx.listener(|_, _, _, cx| cx.emit(Cerrar)));
+        let lista = div()
+            .id("planificador")
+            .w(px(ANCHO))
+            .h(px(650.0))
+            .overflow_y_scroll()
+            .flex()
+            .flex_col()
+            .child(intro)
+            .child(div().flex_none().h(px(12.0)))
+            .children(dias);
+        let listo = boton::relleno("planificador-listo", &tema)
+            .child(boton::etiqueta("Listo", boton::tinta_relleno(&tema)))
+            .on_click(cx.listener(|_, _, _, cx| cx.emit(Cerrar)));
         let yo = cx.weak_entity();
         let cerrar = move |_: &mut Window, cx: &mut gpui_kit::App| {
             let _ = yo.update(cx, |_, cx| cx.emit(Cerrar));
@@ -103,14 +116,26 @@ fn tarjeta_dia(p: &Planificador, dia: DiaMenu, tema: &Tema, cx: &Context<Planifi
     let cuantas = entradas.iter().filter(|e| e.dia == dia).count();
     let flecha = Icono::new(if abierto { i::EXPAND_LESS } else { i::EXPAND_MORE }, if abierto { tema.m3_primario } else { tema.m3_variante }).tam(24.0);
     let cabeza = Fila::new(nombre_dia(dia)).subtitulo(comidas_planificadas(cuantas)).fin(flecha).dibujar(tema);
-    let cabeza = div().id(SharedString::from(format!("dia-{}", dia.texto()))).cursor_pointer().child(cabeza).on_click(cx.listener(move |p, _, _, cx| p.alternar_dia(dia, cx)));
+    let cabeza = div()
+        .id(SharedString::from(format!("dia-{}", dia.texto())))
+        .cursor_pointer()
+        .child(cabeza)
+        .on_click(cx.listener(move |p, _, _, cx| p.alternar_dia(dia, cx)));
     let comidas = abierto.then(|| {
         TipoComida::TODOS.iter().map(|&comida| {
             let receta = entradas.iter().find(|e| e.dia == dia && e.comida == comida).and_then(|e| espacio.receta(&e.receta)).map(|r| r.titulo.clone());
             fila_comida(dia, comida, receta, tema, cx)
         })
     });
-    let tarjeta = div().relative().bg(tema.panel).rounded(px(18.0)).flex().flex_col().child(cabeza).children(comidas.into_iter().flatten()).child(borde_de_color(tema.borde_panel, 18.0));
+    let tarjeta = div()
+        .relative()
+        .bg(tema.panel)
+        .rounded(px(18.0))
+        .flex()
+        .flex_col()
+        .child(cabeza)
+        .children(comidas.into_iter().flatten())
+        .child(borde_de_color(tema.borde_panel, 18.0));
     div().flex_none().pb(px(10.0)).child(tarjeta)
 }
 
@@ -125,8 +150,13 @@ fn fila_comida(dia: DiaMenu, comida: TipoComida, receta: Option<String>, tema: &
     });
     let fin = div().flex().items_center().children(quitar).child(Icono::new(i::CHEVRON_RIGHT_ROUNDED, tema.m3_variante).tam(24.0));
     let subtitulo = receta.unwrap_or_else(|| "Sin receta asignada".to_owned());
-    let fila = Fila::new(nombre_comida(comida)).subtitulo(subtitulo).inicio(Icono::new(icono_comida(comida), tema.m3_variante).tam(24.0)).fin(fin).dibujar(tema);
-    div().id(SharedString::from(format!("comida-{clave}"))).cursor_pointer().child(fila).on_click(cx.listener(move |p, _, window, cx| p.elegir(dia, comida, window, cx)))
+    let fila =
+        Fila::new(nombre_comida(comida)).subtitulo(subtitulo).inicio(Icono::new(icono_comida(comida), tema.m3_variante).tam(24.0)).fin(fin).dibujar(tema);
+    div()
+        .id(SharedString::from(format!("comida-{clave}")))
+        .cursor_pointer()
+        .child(fila)
+        .on_click(cx.listener(move |p, _, window, cx| p.elegir(dia, comida, window, cx)))
 }
 
 /// «Elegir …»: la búsqueda y las recetas, primero las que encajan.
@@ -176,16 +206,14 @@ fn recetas(p: &Planificador, cx: &gpui_kit::App) -> Vec<Receta> {
 
 fn opcion(r: &Receta, comida: TipoComida, tema: &Tema, cx: &Context<Planificador>) -> Stateful<Div> {
     let icono = if encaja_en(r, comida) { i::AUTO_AWESOME_ROUNDED } else { i::RESTAURANT_MENU_ROUNDED };
-    let fila = Fila::new(r.titulo.clone()).subtitulo(format!("{} · {}", r.categoria, duracion(r))).inicio(Icono::new(icono, tema.m3_variante).tam(24.0)).dibujar(tema);
+    let fila =
+        Fila::new(r.titulo.clone()).subtitulo(format!("{} · {}", r.categoria, duracion(r))).inicio(Icono::new(icono, tema.m3_variante).tam(24.0)).dibujar(tema);
     let id = r.id.clone();
     let velo = tema.velo_raton();
-    div()
-        .id(SharedString::from(format!("elegir-{}", r.id)))
-        .cursor_pointer()
-        .hover(move |s| s.bg(velo))
-        .child(fila)
-        .on_click(cx.listener(move |p, _, _, cx| {
+    div().id(SharedString::from(format!("elegir-{}", r.id))).cursor_pointer().hover(move |s| s.bg(velo)).child(fila).on_click(cx.listener(
+        move |p, _, _, cx| {
             let Some((dia, comida)) = p.eleccion.as_ref().map(|e| (e.dia, e.comida)) else { return };
             p.poner(dia, comida, Some(id.clone()), cx);
-        }))
+        },
+    ))
 }

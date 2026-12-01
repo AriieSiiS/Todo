@@ -250,7 +250,7 @@ fn conjuntos(m: &Maletas, tema: &Tema, cx: &mut Context<Maletas>) -> impl IntoEl
         .iter()
         .map(|c| {
             let id = c.id.clone();
-            tarjeta(espacio, c, (ancho, ancho / PROPORCION), "Añadir conjunto", i::LUGGAGE_OUTLINED, tema)
+            tarjeta(espacio, c, (ancho, ancho / PROPORCION), ("Añadir conjunto", i::LUGGAGE_OUTLINED), tema)
                 .on_click(cx.listener(move |m, _, _, cx| m.anadir_conjunto(&id, cx)))
         })
         .collect();

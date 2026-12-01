@@ -32,7 +32,10 @@ pub(super) fn dialogo(p: &PantallaRecetas, id: &str, tema: &Tema, window: &mut W
     let r = p.datos.read(cx).espacio.receta(id).cloned()?;
     let foto = div()
         .relative()
-        .flex_grow(4.0).flex_shrink(1.0).flex_basis(px(0.0)).min_w_0()
+        .flex_grow(4.0)
+        .flex_shrink(1.0)
+        .flex_basis(px(0.0))
+        .min_w_0()
         .h_full()
         .overflow_hidden()
         .child(imagen::cubierta(&r.imagen, tema))
@@ -66,7 +69,10 @@ impl Eleccion {
 fn panel(p: &PantallaRecetas, r: &Receta, tema: &Tema, cx: &Context<PantallaRecetas>) -> Div {
     let cuerpo = div().id("cuerpo-ficha-receta").flex_1().min_h_0().overflow_y_scroll().child(cuerpo(r, tema));
     div()
-        .flex_grow(5.0).flex_shrink(1.0).flex_basis(px(0.0)).min_w_0()
+        .flex_grow(5.0)
+        .flex_shrink(1.0)
+        .flex_basis(px(0.0))
+        .min_w_0()
         .h_full()
         .bg(tema.panel)
         .pt(px(20.0))
@@ -123,7 +129,13 @@ fn cuerpo(r: &Receta, tema: &Tema) -> Div {
     c = c.child(titulo_seccion(i::SHOPPING_BASKET_OUTLINED, "Ingredientes", Some(r.ingredientes.len()), tema)).child(hueco(8.0));
     if r.ingredientes.iter().any(|x| x.es_condimento()) {
         let nota = Texto::new("Los condimentos se añadirán a Compras sin la medida de la receta.", tema.texto_suave).tam(12.0);
-        let fila = div().pb(px(10.0)).flex().items_center().child(Icono::new(i::SPA_OUTLINED, tema.acento).tam(16.0)).child(div().w(px(7.0))).child(div().flex_1().child(nota));
+        let fila = div()
+            .pb(px(10.0))
+            .flex()
+            .items_center()
+            .child(Icono::new(i::SPA_OUTLINED, tema.acento).tam(16.0))
+            .child(div().w(px(7.0)))
+            .child(div().flex_1().child(nota));
         c = c.child(fila);
     }
     c = c.child(ingredientes(r, tema)).child(hueco(17.0));
@@ -134,7 +146,8 @@ fn cuerpo(r: &Receta, tema: &Tema) -> Div {
     }
     if !r.fuente.is_empty() {
         let url = r.fuente.clone();
-        let enlace = boton::texto_con_icono("receta-original", i::OPEN_IN_NEW_ROUNDED, "Abrir receta original", tema).on_click(move |_, _, cx| cx.open_url(&url));
+        let enlace =
+            boton::texto_con_icono("receta-original", i::OPEN_IN_NEW_ROUNDED, "Abrir receta original", tema).on_click(move |_, _, cx| cx.open_url(&url));
         c = c.child(hueco(10.0)).child(div().flex().child(enlace));
     }
     c
@@ -169,7 +182,15 @@ fn pasos(r: &Receta, tema: &Tema) -> Div {
         return div().child(Texto::cuerpo("Pasos pendientes.", tema.texto_suave));
     }
     let filas = r.pasos.iter().enumerate().map(|(n, paso)| {
-        let numero = div().size(px(26.0)).flex_none().rounded_full().bg(tema.panel_alt).flex().items_center().justify_center().child(Texto::new((n + 1).to_string(), tema.texto_fuerte).tam(12.0));
+        let numero = div()
+            .size(px(26.0))
+            .flex_none()
+            .rounded_full()
+            .bg(tema.panel_alt)
+            .flex()
+            .items_center()
+            .justify_center()
+            .child(Texto::new((n + 1).to_string(), tema.texto_fuerte).tam(12.0));
         div()
             .pb(px(12.0))
             .flex()
@@ -199,7 +220,9 @@ fn botones(r: &Receta, tema: &Tema, cx: &Context<PantallaRecetas>) -> Div {
     let sin_ingredientes = r.ingredientes.is_empty();
     let compra = boton::relleno_con_icono("receta-crear-compra", i::SHOPPING_CART_ROUNDED, "Crear compra", tema).w_full();
     let compra = if sin_ingredientes { compra.opacity(0.38) } else { compra.on_click(accion(Eleccion::Compra, r.id.clone())) };
-    let cocina = boton::relleno_con_icono("receta-planificar", i::EVENT_AVAILABLE_ROUNDED, "Planificar cocina", tema).w_full().on_click(accion(Eleccion::Cocina, r.id.clone()));
+    let cocina = boton::relleno_con_icono("receta-planificar", i::EVENT_AVAILABLE_ROUNDED, "Planificar cocina", tema)
+        .w_full()
+        .on_click(accion(Eleccion::Cocina, r.id.clone()));
     let editar = boton::contorno_con_icono("receta-editar", i::EDIT_ROUNDED, "Editar receta", tema).w_full().on_click(accion(Eleccion::Editar, r.id.clone()));
     let fila = div().flex().child(div().flex_1().child(compra)).child(div().w(px(10.0)).flex_none()).child(div().flex_1().child(cocina));
     div().flex_none().flex().flex_col().child(fila).child(div().h(px(10.0))).child(editar)

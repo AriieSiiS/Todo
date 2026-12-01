@@ -314,5 +314,9 @@ pub fn raciones(n: i64) -> String {
 
 /// «n comidas planificadas», en singular si es una.
 pub fn comidas_planificadas(n: usize) -> String {
-    if n == 1 { "1 comida planificada".to_owned() } else { format!("{n} comidas planificadas") }
+    if n == 1 {
+        "1 comida planificada".to_owned()
+    } else {
+        format!("{n} comidas planificadas")
+    }
 }

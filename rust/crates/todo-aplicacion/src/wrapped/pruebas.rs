@@ -75,13 +75,19 @@ fn racha_de_dias() {
 
 #[test]
 fn resumen_de_libros_y_pantalla() {
-    let libro = |id: &str, nota: f64, fin: &str| obra(json!({"id": id, "type": "book", "title": id, "status": "completed", "completedDate": fin, "rating": nota, "author": "Ana y Luis", "genre": "Fantasía, Aventura", "collectionName": "Saga", "collectionNumber": 1}));
+    let libro = |id: &str, nota: f64, fin: &str| {
+        obra(
+            json!({"id": id, "type": "book", "title": id, "status": "completed", "completedDate": fin, "rating": nota, "author": "Ana y Luis", "genre": "Fantasía, Aventura", "collectionName": "Saga", "collectionNumber": 1}),
+        )
+    };
     let biblioteca = vec![
         libro("uno", 5.0, "2026-02-01T10:00:00"),
         libro("dos", 3.0, "2026-05-01T10:00:00"),
         libro("tres", 4.5, "2026-05-01T12:00:00"),
         libro("viejo", 4.0, "2025-05-01T12:00:00"),
-        obra(json!({"id": "peli", "type": "movieSeries", "title": "Peli", "status": "completed", "completedDate": "2026-07-01T22:00:00", "duration": "100 min", "country": "Japon y Francia"})),
+        obra(
+            json!({"id": "peli", "type": "movieSeries", "title": "Peli", "status": "completed", "completedDate": "2026-07-01T22:00:00", "duration": "100 min", "country": "Japon y Francia"}),
+        ),
     ];
     let catalogo = Catalogo::default();
     let entrada = Entrada { biblioteca: &biblioteca, propositos: &[], catalogo: &catalogo, anio: 2026 };
@@ -101,7 +107,8 @@ fn resumen_de_libros_y_pantalla() {
 
 #[test]
 fn logros_de_steam() {
-    let juego = obra(json!({"id": "j", "type": "game", "title": "J", "status": "inProgress", "externalUrl": "https://store.steampowered.com/app/620/Portal_2/"}));
+    let juego =
+        obra(json!({"id": "j", "type": "game", "title": "J", "status": "inProgress", "externalUrl": "https://store.steampowered.com/app/620/Portal_2/"}));
     assert_eq!(app_de_juego(&juego), Some(620));
     let logros = json!({"achievements": [
         {"name": "A", "unlocked": true, "unlock_time": 1_780_000_000, "global_percent": 3.5},

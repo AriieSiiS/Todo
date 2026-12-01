@@ -1,30 +1,19 @@
 //! Pestaña Montaje (`_MiniMontajeTab`): la lista de pasos con su imagen y,
 //! a la derecha, el paso elegido con la imagen en grande.
 
-use gpui_kit::{div, prelude::*, px, AnyElement, Context, ObjectFit};
+use gpui_kit::{div, prelude::*, px, AnyElement, Context, Div, ObjectFit};
 use todo_dominio::miniaturas::CajaMiniaturas;
 use todo_ui_kit::superficie::superficie;
 use todo_ui_kit::texto::Texto;
 use todo_ui_kit::Tema;
 
-use super::pasos::{lista, navegacion, numero, Paso, Tipo};
+use super::pasos::{lista, navegacion, numero, Paso, Posicion, Tipo};
 use super::Ficha;
 use crate::pantallas::miniaturas::comun::{imagen, imagen_cubre, BLANCO};
 
-pub(super) fn vista(f: &Ficha, caja: &CajaMiniaturas, tema: &Tema, cx: &mut Context<Ficha>) -> AnyElement {
-    if caja.montaje.is_empty() {
-        return div()
-            .size_full()
-            .flex()
-            .items_center()
-            .justify_center()
-            .child(Texto::new("Esta caja no tiene instrucciones de montaje.", tema.texto_suave))
-            .into_any_element();
-    }
-    let indice = f.paso_montaje;
-    let paso = &caja.montaje[indice];
-    let pasos = caja
-        .montaje
+/// Los pasos de montaje con su imagen pequeña.
+fn pasos(caja: &CajaMiniaturas) -> Vec<Paso> {
+    caja.montaje
         .iter()
         .map(|p| Paso {
             titulo: p.titulo.clone(),
@@ -41,8 +30,13 @@ pub(super) fn vista(f: &Ficha, caja: &CajaMiniaturas, tema: &Tema, cx: &mut Cont
                     .into_any_element(),
             ),
         })
-        .collect();
-    let cabecera = div()
+        .collect()
+}
+
+/// Número, «Paso n de m», título y la ayuda de la imagen.
+fn cabecera(caja: &CajaMiniaturas, indice: usize, tema: &Tema) -> Div {
+    let paso = &caja.montaje[indice];
+    div()
         .flex()
         .items_center()
         .child(numero(indice + 1, paso.hecho))
@@ -56,7 +50,23 @@ pub(super) fn vista(f: &Ficha, caja: &CajaMiniaturas, tema: &Tema, cx: &mut Cont
                 .child(Texto::new(format!("Paso {} de {}", indice + 1, caja.montaje.len()), tema.texto_suave).tam(12.5))
                 .child(Texto::titulo_grande(paso.titulo.clone(), tema.texto_fuerte).peso(800)),
         )
-        .child(Texto::new("Pulsa la imagen para verla en grande", tema.texto_suave).tam(12.0).una_linea());
+        .child(Texto::new("Pulsa la imagen para verla en grande", tema.texto_suave).tam(12.0).una_linea())
+}
+
+pub(super) fn vista(f: &Ficha, caja: &CajaMiniaturas, tema: &Tema, cx: &mut Context<Ficha>) -> AnyElement {
+    if caja.montaje.is_empty() {
+        return div()
+            .size_full()
+            .flex()
+            .items_center()
+            .justify_center()
+            .child(Texto::new("Esta caja no tiene instrucciones de montaje.", tema.texto_suave))
+            .into_any_element();
+    }
+    let indice = f.paso_montaje;
+    let paso = &caja.montaje[indice];
+    let pasos = pasos(caja);
+    let cabecera = cabecera(caja, indice, tema);
     let foto = div()
         .id("imagen-montaje")
         .flex_1()
@@ -71,10 +81,7 @@ pub(super) fn vista(f: &Ficha, caja: &CajaMiniaturas, tema: &Tema, cx: &mut Cont
         tarjeta = tarjeta.child(div().h(px(10.0))).child(Texto::new(paso.descripcion.clone(), tema.texto_fuerte).alto(1.45));
     }
     let tarjeta = tarjeta.child(div().h(px(14.0))).child(foto).child(div().h(px(14.0))).child(navegacion(
-        Tipo::Montaje,
-        indice,
-        caja.montaje.len(),
-        paso.hecho,
+        Posicion { tipo: Tipo::Montaje, indice, total: caja.montaje.len(), hecho: paso.hecho },
         false,
         tema,
         cx,

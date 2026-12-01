@@ -65,7 +65,9 @@ pub fn botones(id: &'static str, opciones: &[&'static str], eleccion: Eleccion, 
     let ancho = opciones.iter().enumerate().map(|(n, texto)| ancho_texto(texto, window) + 24.0 + if n == elegida { 26.0 } else { 0.0 }).fold(0.0, f32::max);
     let segmentos = opciones.iter().enumerate().map(|(n, texto)| {
         let (segmento, tinta) = segmento((id, n), ancho, &eleccion, tema);
-        segmento.when(n == elegida, |d| d.child(Icono::new(iconos::CHECK_ROUNDED, tinta).tam(18.0)).child(div().w(px(8.0)))).child(Texto::boton(*texto, tinta).una_linea())
+        segmento
+            .when(n == elegida, |d| d.child(Icono::new(iconos::CHECK_ROUNDED, tinta).tam(18.0)).child(div().w(px(8.0))))
+            .child(Texto::boton(*texto, tinta).una_linea())
     });
     fila(segmentos, tema)
 }

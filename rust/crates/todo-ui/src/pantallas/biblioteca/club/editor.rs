@@ -165,7 +165,9 @@ impl EditorSesion {
                 .into_iter()
                 .map(|l| {
                     let elegido = l.clone();
-                    fila(format!("sugerencia-libro-{}", l.id), l.titulo.clone(), tema).on_click(cx.listener(move |e, _, _, cx| e.elegir_libro(elegido.clone(), cx))).into_any_element()
+                    fila(format!("sugerencia-libro-{}", l.id), l.titulo.clone(), tema)
+                        .on_click(cx.listener(move |e, _, _, cx| e.elegir_libro(elegido.clone(), cx)))
+                        .into_any_element()
                 })
                 .collect(),
             Lista::Club => espacio
@@ -174,7 +176,9 @@ impl EditorSesion {
                 .filter(|c| normalizar(c).contains(&consulta))
                 .map(|c| {
                     let elegido = c.clone();
-                    fila(format!("sugerencia-club-{c}"), c, tema).on_click(cx.listener(move |e, _, _, cx| e.elegir_club(elegido.clone(), cx))).into_any_element()
+                    fila(format!("sugerencia-club-{c}"), c, tema)
+                        .on_click(cx.listener(move |e, _, _, cx| e.elegir_club(elegido.clone(), cx)))
+                        .into_any_element()
                 })
                 .collect(),
         };
@@ -182,7 +186,16 @@ impl EditorSesion {
             return None;
         }
         let limites = medida.limites();
-        let caja = div().id("sugerencias-club").w(limites.size.width).max_h(px(200.0)).overflow_y_scroll().bg(tema.m3_menu).rounded(px(4.0)).shadow(elevacion_8()).occlude().children(filas);
+        let caja = div()
+            .id("sugerencias-club")
+            .w(limites.size.width)
+            .max_h(px(200.0))
+            .overflow_y_scroll()
+            .bg(tema.m3_menu)
+            .rounded(px(4.0))
+            .shadow(elevacion_8())
+            .occlude()
+            .children(filas);
         let sitio = point(limites.origin.x, limites.origin.y + limites.size.height);
         Some(deferred(anchored().position(sitio).child(caja)).with_priority(PRIORIDAD_EDITOR + 1).into_any_element())
     }
@@ -214,7 +227,8 @@ impl Render for EditorSesion {
         let no = cerrar.clone();
         let cancelar = boton::texto("cancelar-sesion-club", "Cancelar", &tema).on_click(move |_, w, cx| no(w, cx));
         let guardar = if self.valida(cx) {
-            boton::relleno_de_color("guardar-sesion-club", "Guardar", tema.acento, boton::tinta_relleno(&tema)).on_click(cx.listener(|e, _, _, cx| e.guardar(cx)))
+            boton::relleno_de_color("guardar-sesion-club", "Guardar", tema.acento, boton::tinta_relleno(&tema))
+                .on_click(cx.listener(|e, _, _, cx| e.guardar(cx)))
         } else {
             boton::relleno_de_color("guardar-sesion-club", "Guardar", con_alfa(tema.texto_fuerte, 0.12), con_alfa(tema.texto_fuerte, 0.38)).cursor_default()
         };
@@ -223,7 +237,9 @@ impl Render for EditorSesion {
             .w(px(440.0))
             .flex()
             .flex_col()
-            .child(div().relative().child(marco::con_etiqueta(&tema, &self.campo_libro, Some(i::MENU_BOOK_OUTLINED), window, cx)).child(self.medida_libro.capa()))
+            .child(
+                div().relative().child(marco::con_etiqueta(&tema, &self.campo_libro, Some(i::MENU_BOOK_OUTLINED), window, cx)).child(self.medida_libro.capa()),
+            )
             .child(div().h(px(14.0)))
             .child(div().relative().child(marco::con_etiqueta(&tema, &self.campo_club, Some(i::GROUPS_OUTLINED), window, cx)).child(self.medida_club.capa()))
             .child(div().h(px(14.0)))
@@ -240,7 +256,11 @@ impl Render for EditorSesion {
 /// `OutlinedButton.icon` de 48 de alto con el texto a la izquierda.
 fn boton_fecha(fecha: Option<NaiveDate>, tema: &Tema, cx: &Context<EditorSesion>) -> impl IntoElement {
     let texto = fecha.map_or_else(|| "Elegir fecha de la sesión".to_owned(), club::fecha_sesion);
-    boton::contorno_con_icono("fecha-sesion-club", i::EVENT_OUTLINED, texto, tema).w_full().h(px(48.0)).justify_start().on_click(cx.listener(|e, _, window, cx| e.abrir_fecha(window, cx)))
+    boton::contorno_con_icono("fecha-sesion-club", i::EVENT_OUTLINED, texto, tema)
+        .w_full()
+        .h(px(48.0))
+        .justify_start()
+        .on_click(cx.listener(|e, _, window, cx| e.abrir_fecha(window, cx)))
 }
 
 /// `CheckboxListTile` con la casilla delante.

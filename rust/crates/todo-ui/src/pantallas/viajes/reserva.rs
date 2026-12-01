@@ -119,7 +119,10 @@ impl EditorReserva {
     /// «Sin fecha» o la fecha, y «Sin hora» o la hora (solo con fecha).
     fn fecha_y_hora(&self, tema: &Tema, cx: &mut Context<Self>) -> Div {
         let texto_fecha = self.fecha.map_or_else(|| "Sin fecha".to_owned(), formato::fecha_numerica_cero);
-        let fecha = boton::contorno_icono_tinta("reserva-fecha", i::EVENT_ROUNDED, texto_fecha, tema).flex_1().min_w_0().on_click(cx.listener(|e, _, _, cx| e.abrir_fecha(cx)));
+        let fecha = boton::contorno_icono_tinta("reserva-fecha", i::EVENT_ROUNDED, texto_fecha, tema)
+            .flex_1()
+            .min_w_0()
+            .on_click(cx.listener(|e, _, _, cx| e.abrir_fecha(cx)));
         let texto_hora = self.hora.map_or_else(|| "Sin hora".to_owned(), |h| format!("{:02}:{:02}", h.hour(), h.minute()));
         let hora = boton::contorno_icono_tinta("reserva-hora", i::SCHEDULE_ROUNDED, texto_hora, tema).flex_1().min_w_0();
         let hora = if self.fecha.is_some() { hora.on_click(cx.listener(|e, _, _, cx| e.abrir_hora(cx))) } else { hora.opacity(0.38).cursor_default() };
@@ -152,10 +155,12 @@ impl EditorReserva {
 impl Render for EditorReserva {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let tema = Tema::actual(cx);
-        let tipo = desplegable::campo("reserva-tipo", &Opcion::texto(self.tipo.etiqueta()).fuerte(), None, &self.medida, &tema).on_click(cx.listener(|e, _, _, cx| {
-            e.menu_tipo = true;
-            cx.notify();
-        }));
+        let tipo = desplegable::campo("reserva-tipo", &Opcion::texto(self.tipo.etiqueta()).fuerte(), None, &self.medida, &tema).on_click(cx.listener(
+            |e, _, _, cx| {
+                e.menu_tipo = true;
+                cx.notify();
+            },
+        ));
         let contenido = div()
             .id("editor-reserva")
             // La etiqueta flotante del primer campo sube 9 sobre su borde:
@@ -182,7 +187,8 @@ impl Render for EditorReserva {
         });
         let no = cerrar.clone();
         let cancelar = boton::texto("reserva-cancelar", "Cancelar", &tema).on_click(move |_, w, cx| no(w, cx));
-        let guardar = boton::relleno_de_color("reserva-guardar", "Guardar", tema.acento, boton::tinta_relleno(&tema)).on_click(cx.listener(|e, _, _, cx| e.guardar(cx)));
+        let guardar =
+            boton::relleno_de_color("reserva-guardar", "Guardar", tema.acento, boton::tinta_relleno(&tema)).on_click(cx.listener(|e, _, _, cx| e.guardar(cx)));
         let titulo = if self.id.is_none() { "Nueva reserva" } else { "Editar reserva" };
         let dialogo = Dialogo::new(titulo, contenido, move |w, cx| cerrar(w, cx)).accion(cancelar).accion(guardar).prioridad(PRIORIDAD_ENCIMA);
         div().child(dialogo).children(self.menu(cx)).children(self.selector_fecha.clone()).children(self.selector_hora.clone())

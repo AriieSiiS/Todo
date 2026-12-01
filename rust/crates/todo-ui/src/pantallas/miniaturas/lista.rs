@@ -140,50 +140,9 @@ fn sombra(elevacion: f32) -> Vec<BoxShadow> {
 /// el nombre, los colores de la guía y la barra de figuras. Al pasar el
 /// ratón crece un 2 % y se eleva.
 fn tarjeta(caja: &CajaMiniaturas, tam: (f32, f32), tema: &Tema, cx: &mut Context<PantallaMiniaturas>) -> Stateful<Div> {
-    let subtitulo = [caja.faccion.as_str(), caja.juego.as_str()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" · ");
-    let mut colores: Vec<&str> = Vec::new();
-    for p in caja.pinturas.iter().filter(|p| !p.color.is_empty() && p.tipo != "Barniz") {
-        if !colores.contains(&p.color.as_str()) && colores.len() < 9 {
-            colores.push(&p.color);
-        }
-    }
     let total = caja.figuras.len();
     let pintadas = caja.terminadas();
     let valor = if total == 0 { 0.0 } else { pintadas as f32 / total as f32 };
-    // Degradado vertical: transparente hasta el 42 %, CC al 72 % y F2 al final.
-    let tramo = |desde: u32, hasta: u32, parte: f32| {
-        div().w_full().h(gpui_kit::relative(parte)).flex_none().bg(linear_gradient(
-            180.0,
-            linear_color_stop(argb(desde), 0.0),
-            linear_color_stop(argb(hasta), 1.0),
-        ))
-    };
-    let velo = div()
-        .absolute()
-        .top_0()
-        .left_0()
-        .size_full()
-        .flex()
-        .flex_col()
-        .child(div().w_full().h(gpui_kit::relative(0.42)).flex_none())
-        .child(tramo(0x000E_0B09, 0xCC0E_0B09, 0.30))
-        .child(tramo(0xCC0E_0B09, 0xF20E_0B09, 0.28).rounded_b(px(26.0)));
-    let mut texto = div()
-        .absolute()
-        .left(px(18.0))
-        .right(px(18.0))
-        .bottom(px(18.0))
-        .flex()
-        .flex_col()
-        .child(Texto::new(caja.nombre.clone(), BLANCO).tam(21.0).alto(1.1).peso(800).max_lineas(2));
-    if !subtitulo.is_empty() {
-        texto = texto.child(div().h(px(4.0))).child(Texto::new(subtitulo, con_alfa(BLANCO, 0.72)).tam(13.0).una_linea());
-    }
-    if !colores.is_empty() {
-        let fila = div().flex().children(colores.iter().map(|c| div().pr(px(5.0)).child(muestra(color_hex(c), 17.0, false))));
-        texto = texto.child(div().h(px(12.0))).child(fila);
-    }
-    texto = texto.child(div().h(px(12.0))).child(barra_figuras(caja, 6.0, tema));
     let (abrir, menu) = (caja.id.clone(), caja.id.clone());
     let crece = 0.01;
     div()
@@ -204,12 +163,60 @@ fn tarjeta(caja: &CajaMiniaturas, tam: (f32, f32), tema: &Tema, cx: &mut Context
             (0.0, -1.0),
             26.0,
         )))
-        .child(velo)
+        .child(velo())
         .child(div().absolute().top(px(14.0)).left(px(14.0)).child(chip_estado_oscuro(caja.estado(), tema)))
         .child(div().absolute().top(px(10.0)).right(px(12.0)).child(anillo(valor, format!("{pintadas}/{total}"))))
-        .child(texto)
+        .child(textos(caja, tema))
         .on_click(cx.listener(move |p, _, window, cx| p.abrir(&abrir, window, cx)))
         .on_mouse_down(MouseButton::Right, cx.listener(move |p, ev: &MouseDownEvent, _, cx| p.abrir_menu(&menu, ev.position, cx)))
+}
+
+/// Degradado vertical: transparente hasta el 42 %, CC al 72 % y F2 al final.
+fn velo() -> Div {
+    let tramo = |desde: u32, hasta: u32, parte: f32| {
+        div().w_full().h(gpui_kit::relative(parte)).flex_none().bg(linear_gradient(
+            180.0,
+            linear_color_stop(argb(desde), 0.0),
+            linear_color_stop(argb(hasta), 1.0),
+        ))
+    };
+    div()
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
+        .flex()
+        .flex_col()
+        .child(div().w_full().h(gpui_kit::relative(0.42)).flex_none())
+        .child(tramo(0x000E_0B09, 0xCC0E_0B09, 0.30))
+        .child(tramo(0xCC0E_0B09, 0xF20E_0B09, 0.28).rounded_b(px(26.0)))
+}
+
+/// Nombre, facción y juego, los colores de la guía y la barra de figuras.
+fn textos(caja: &CajaMiniaturas, tema: &Tema) -> Div {
+    let subtitulo = [caja.faccion.as_str(), caja.juego.as_str()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" · ");
+    let mut colores: Vec<&str> = Vec::new();
+    for p in caja.pinturas.iter().filter(|p| !p.color.is_empty() && p.tipo != "Barniz") {
+        if !colores.contains(&p.color.as_str()) && colores.len() < 9 {
+            colores.push(&p.color);
+        }
+    }
+    let mut texto = div()
+        .absolute()
+        .left(px(18.0))
+        .right(px(18.0))
+        .bottom(px(18.0))
+        .flex()
+        .flex_col()
+        .child(Texto::new(caja.nombre.clone(), BLANCO).tam(21.0).alto(1.1).peso(800).max_lineas(2));
+    if !subtitulo.is_empty() {
+        texto = texto.child(div().h(px(4.0))).child(Texto::new(subtitulo, con_alfa(BLANCO, 0.72)).tam(13.0).una_linea());
+    }
+    if !colores.is_empty() {
+        let fila = div().flex().children(colores.iter().map(|c| div().pr(px(5.0)).child(muestra(color_hex(c), 17.0, false))));
+        texto = texto.child(div().h(px(12.0))).child(fila);
+    }
+    texto.child(div().h(px(12.0))).child(barra_figuras(caja, 6.0, tema))
 }
 
 /// `_MiniEmpty`.

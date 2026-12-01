@@ -39,7 +39,7 @@ impl Ficha {
     }
 
     /// «Hecho y siguiente»: marca el paso si no lo estaba y pasa al siguiente.
-    fn hecho_y_siguiente(&mut self, tipo: Tipo, indice: usize, total: usize, hecho: bool, cx: &mut Context<Self>) {
+    fn hecho_y_siguiente(&mut self, Posicion { tipo, indice, total, hecho }: Posicion, cx: &mut Context<Self>) {
         if !hecho {
             self.alternar_hecho(tipo, indice, cx);
         }
@@ -47,6 +47,15 @@ impl Ficha {
             self.elegir_paso(tipo, indice + 1, cx);
         }
     }
+}
+
+/// El paso que se ve en su lista: de qué tipo es, cuál, cuántos hay y si está hecho.
+#[derive(Clone, Copy)]
+pub(super) struct Posicion {
+    pub tipo: Tipo,
+    pub indice: usize,
+    pub total: usize,
+    pub hecho: bool,
 }
 
 /// Un paso de la lista.
@@ -70,7 +79,7 @@ pub(super) fn lista(tipo: Tipo, pasos: Vec<Paso>, elegido: usize, tema: &Tema, c
         .child(Texto::new(format!("{hechos} de {total} hechos"), tema.texto_fuerte).peso(700).una_linea())
         .child(div().h(px(8.0)))
         .child(barra);
-    let filas = pasos.into_iter().enumerate().map(|(n, paso)| fila(tipo, n, paso, n == elegido, tema, cx));
+    let filas = pasos.into_iter().enumerate().map(|(n, paso)| fila((tipo, n), paso, n == elegido, tema, cx));
     let id = if tipo == Tipo::Montaje { "lista-montaje" } else { "lista-pintura" };
     superficie(tema)
         .size_full()
@@ -84,7 +93,7 @@ pub(super) fn lista(tipo: Tipo, pasos: Vec<Paso>, elegido: usize, tema: &Tema, c
         .child(div().id(id).flex_1().min_h_0().overflow_y_scroll().children(filas))
 }
 
-fn fila(tipo: Tipo, n: usize, paso: Paso, activo: bool, tema: &Tema, cx: &mut Context<Ficha>) -> impl IntoElement {
+fn fila((tipo, n): (Tipo, usize), paso: Paso, activo: bool, tema: &Tema, cx: &mut Context<Ficha>) -> impl IntoElement {
     let fondo = if activo { con_alfa(tema.acento, 0.14) } else { con_alfa(tema.acento, 0.0) };
     let tinta = tema.texto_fuerte;
     let titulo_color = if paso.hecho { tema.texto_suave } else { tema.texto_fuerte };
@@ -97,27 +106,7 @@ fn fila(tipo: Tipo, n: usize, paso: Paso, activo: bool, tema: &Tema, cx: &mut Co
     if !paso.subtitulo.is_empty() {
         textos = textos.child(Texto::new(paso.subtitulo, tema.texto_suave).tam(12.0));
     }
-    let (icono, color, ayuda) = if paso.hecho {
-        (i::CHECK_CIRCLE_ROUNDED, VERDE, "Marcar como pendiente")
-    } else {
-        (i::RADIO_BUTTON_UNCHECKED_ROUNDED, tema.texto_suave, "Marcar como hecho")
-    };
-    let _ = ayuda;
-    let marcar = div()
-        .id(SharedString::from(format!("marcar-{}-{n}", tipo as u8)))
-        .size(px(32.0))
-        .flex_none()
-        .rounded_full()
-        .flex()
-        .items_center()
-        .justify_center()
-        .cursor_pointer()
-        .hover(move |s| s.bg(con_alfa(color, 0.08)))
-        .child(Icono::new(icono, color))
-        .on_click(cx.listener(move |f, _, _, cx| {
-            cx.stop_propagation();
-            f.alternar_hecho(tipo, n, cx);
-        }));
+    let marcar = marcar((tipo, n), paso.hecho, tema, cx);
     let contenido = div()
         .px(px(8.0))
         .py(px(7.0))
@@ -138,9 +127,53 @@ fn fila(tipo: Tipo, n: usize, paso: Paso, activo: bool, tema: &Tema, cx: &mut Co
     )
 }
 
+/// Círculo para marcar el paso como hecho o pendiente.
+fn marcar((tipo, n): (Tipo, usize), hecho: bool, tema: &Tema, cx: &mut Context<Ficha>) -> impl IntoElement {
+    let (icono, color) = if hecho { (i::CHECK_CIRCLE_ROUNDED, VERDE) } else { (i::RADIO_BUTTON_UNCHECKED_ROUNDED, tema.texto_suave) };
+    div()
+        .id(SharedString::from(format!("marcar-{}-{n}", tipo as u8)))
+        .size(px(32.0))
+        .flex_none()
+        .rounded_full()
+        .flex()
+        .items_center()
+        .justify_center()
+        .cursor_pointer()
+        .hover(move |s| s.bg(con_alfa(color, 0.08)))
+        .child(Icono::new(icono, color))
+        .on_click(cx.listener(move |f, _, _, cx| {
+            cx.stop_propagation();
+            f.alternar_hecho(tipo, n, cx);
+        }))
+}
+
 /// `_MiniStepNav`: «Anterior», «Desmarcar» y «Hecho y siguiente». En un
 /// hueco estrecho (menos de 470) los dos primeros son solo iconos.
-pub(super) fn navegacion(tipo: Tipo, indice: usize, total: usize, hecho: bool, estrecho: bool, tema: &Tema, cx: &mut Context<Ficha>) -> Div {
+pub(super) fn navegacion(pos: Posicion, estrecho: bool, tema: &Tema, cx: &mut Context<Ficha>) -> Div {
+    let Posicion { tipo, indice, total, hecho } = pos;
+    let base = tipo as u8;
+    let anterior = anterior(pos, estrecho, tema, cx);
+    let mut fila = div().flex().items_center().child(anterior).child(div().flex_1());
+    if hecho {
+        fila = fila.child(desmarcar(pos, estrecho, tema, cx));
+    }
+    let ultimo = indice + 1 == total;
+    let (icono, texto) = if hecho {
+        (i::ARROW_FORWARD_ROUNDED, "Siguiente")
+    } else if ultimo {
+        (i::CHECK_ROUNDED, "Hecho")
+    } else {
+        (i::CHECK_ROUNDED, "Hecho y siguiente")
+    };
+    let apagado = hecho && ultimo;
+    let principal = boton::relleno_con_icono(format!("hecho-{base}"), icono, texto, tema)
+        .when(apagado, |d| d.opacity(0.38))
+        .when(!apagado, |d| d.on_click(cx.listener(move |f, _, _, cx| f.hecho_y_siguiente(pos, cx))));
+    fila.child(div().w(px(8.0))).child(principal)
+}
+
+/// «Anterior» (solo el icono si es estrecho), apagado en el primer paso.
+fn anterior(Posicion { tipo, indice, .. }: Posicion, estrecho: bool, tema: &Tema, cx: &mut Context<Ficha>) -> impl IntoElement {
     let hay_anterior = indice > 0;
     let base = tipo as u8;
     let anterior = if estrecho {
@@ -161,42 +194,31 @@ pub(super) fn navegacion(tipo: Tipo, indice: usize, total: usize, hecho: bool, e
             .child(div().w(px(8.0)))
             .child(boton::etiqueta("Anterior", tema.texto_fuerte))
     };
-    let anterior = anterior
+    anterior
         .when(!hay_anterior, |d| d.opacity(0.38))
-        .when(hay_anterior, |d| d.cursor_pointer().on_click(cx.listener(move |f, _, _, cx| f.elegir_paso(tipo, indice - 1, cx))));
-    let mut fila = div().flex().items_center().child(anterior).child(div().flex_1());
-    if hecho {
-        let desmarcar = if estrecho {
-            let color = tema.m3_variante;
-            div()
-                .id(SharedString::from(format!("desmarcar-{base}")))
-                .size(px(40.0))
-                .flex_none()
-                .rounded_full()
-                .flex()
-                .items_center()
-                .justify_center()
-                .cursor_pointer()
-                .hover(move |s| s.bg(con_alfa(color, 0.08)))
-                .child(Icono::new(i::UNDO_ROUNDED, color).tam(18.0))
-        } else {
-            boton::texto_con_icono(format!("desmarcar-{base}"), i::UNDO_ROUNDED, "Desmarcar", tema)
-        };
-        fila = fila.child(desmarcar.on_click(cx.listener(move |f, _, _, cx| f.alternar_hecho(tipo, indice, cx))));
-    }
-    let ultimo = indice + 1 == total;
-    let (icono, texto) = if hecho {
-        (i::ARROW_FORWARD_ROUNDED, "Siguiente")
-    } else if ultimo {
-        (i::CHECK_ROUNDED, "Hecho")
+        .when(hay_anterior, |d| d.cursor_pointer().on_click(cx.listener(move |f, _, _, cx| f.elegir_paso(tipo, indice - 1, cx))))
+}
+
+/// «Desmarcar» (solo el icono si es estrecho).
+fn desmarcar(Posicion { tipo, indice, .. }: Posicion, estrecho: bool, tema: &Tema, cx: &mut Context<Ficha>) -> impl IntoElement {
+    let base = tipo as u8;
+    let desmarcar = if estrecho {
+        let color = tema.m3_variante;
+        div()
+            .id(SharedString::from(format!("desmarcar-{base}")))
+            .size(px(40.0))
+            .flex_none()
+            .rounded_full()
+            .flex()
+            .items_center()
+            .justify_center()
+            .cursor_pointer()
+            .hover(move |s| s.bg(con_alfa(color, 0.08)))
+            .child(Icono::new(i::UNDO_ROUNDED, color).tam(18.0))
     } else {
-        (i::CHECK_ROUNDED, "Hecho y siguiente")
+        boton::texto_con_icono(format!("desmarcar-{base}"), i::UNDO_ROUNDED, "Desmarcar", tema)
     };
-    let apagado = hecho && ultimo;
-    let principal = boton::relleno_con_icono(format!("hecho-{base}"), icono, texto, tema)
-        .when(apagado, |d| d.opacity(0.38))
-        .when(!apagado, |d| d.on_click(cx.listener(move |f, _, _, cx| f.hecho_y_siguiente(tipo, indice, total, hecho, cx))));
-    fila.child(div().w(px(8.0))).child(principal)
+    desmarcar.on_click(cx.listener(move |f, _, _, cx| f.alternar_hecho(tipo, indice, cx)))
 }
 
 /// `_MiniNumero`: círculo de 44, verde con una marca si está hecho y, si no,

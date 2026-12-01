@@ -72,7 +72,9 @@ pub(super) fn nombre(p: &PantallaGastos, tema: &Tema, window: &mut Window, cx: &
     };
     let contenido = div().w(px(ancho)).child(marco::con_etiqueta(tema, campo, None, window, cx));
     let cancelar = boton::texto("nombre-cancelar", "Cancelar", tema).on_click(cx.listener(|p, _, _, cx| p.cerrar_dialogos(cx)));
-    let crear = boton::relleno("nombre-crear", tema).child(boton::etiqueta("Crear", boton::tinta_relleno(tema))).on_click(cx.listener(|p, _, _, cx| p.crear_nombre(cx)));
+    let crear = boton::relleno("nombre-crear", tema)
+        .child(boton::etiqueta("Crear", boton::tinta_relleno(tema)))
+        .on_click(cx.listener(|p, _, _, cx| p.crear_nombre(cx)));
     let dialogo = Dialogo::new(titulo, contenido, cerrar_con(cx.weak_entity())).accion(cancelar).accion(crear).prioridad(PRIORIDAD);
     Some(dialogo.into_any_element())
 }
@@ -83,10 +85,11 @@ pub(super) fn borrar(p: &PantallaGastos, tema: &Tema, cx: &mut Context<PantallaG
     let nombre = p.espacio(cx).pago_fijo(&id)?.nombre.clone();
     let texto = dialogo::texto(format!("Se eliminará «{nombre}». Los gastos ya registrados se conservan."), tema);
     let cancelar = boton::texto("borrar-fijo-cancelar", "Cancelar", tema).on_click(cx.listener(|p, _, _, cx| p.cerrar_dialogos(cx)));
-    let eliminar = boton::relleno("borrar-fijo", tema).child(boton::etiqueta("Eliminar", boton::tinta_relleno(tema))).on_click(cx.listener(move |p, _, _, cx| {
-        p.borrar = None;
-        p.cambiar(cx, |e| e.borrar_pago_fijo(&id));
-    }));
+    let eliminar =
+        boton::relleno("borrar-fijo", tema).child(boton::etiqueta("Eliminar", boton::tinta_relleno(tema))).on_click(cx.listener(move |p, _, _, cx| {
+            p.borrar = None;
+            p.cambiar(cx, |e| e.borrar_pago_fijo(&id));
+        }));
     let dialogo = Dialogo::new("Eliminar pago fijo", texto, cerrar_con(cx.weak_entity())).accion(cancelar).accion(eliminar).prioridad(PRIORIDAD);
     Some(dialogo.into_any_element())
 }

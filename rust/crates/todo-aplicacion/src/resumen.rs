@@ -220,4 +220,5 @@ impl Espacio {
             let destino = if v.destino.is_empty() { String::new() } else { format!(" ({})", v.destino) };
             let _ = writeln!(s, "- {}{destino}: {} – {}", v.nombre, dia(v.ida()), dia(v.vuelta()));
         }
-    }}
+    }
+}

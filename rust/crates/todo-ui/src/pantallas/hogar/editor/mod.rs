@@ -44,20 +44,10 @@ pub struct EditorObjeto {
     datos: Entity<Datos>,
     /// `None` al añadir.
     id: Option<String>,
-    nombre: Entity<Campo>,
-    /// Campo de texto al añadir; al editar se elige de la lista.
-    categoria: Entity<Campo>,
+    campos: Campos,
+    /// Categoría elegida al editar y las de la lista.
     categoria_elegida: String,
     categorias: Vec<String>,
-    marca: Entity<Campo>,
-    modelo: Entity<Campo>,
-    serie: Entity<Campo>,
-    ubicacion: Entity<Campo>,
-    tienda: Entity<Campo>,
-    precio: Entity<Campo>,
-    manual_web: Entity<Campo>,
-    etiquetas: Entity<Campo>,
-    notas: Entity<Campo>,
     compra: Option<NaiveDate>,
     garantia: Option<NaiveDate>,
     selector: Option<(Fecha, Entity<SelectorFecha>)>,
@@ -85,16 +75,27 @@ struct Errores {
     precio: bool,
 }
 
-impl EventEmitter<Cerrar> for EditorObjeto {}
-impl EventEmitter<Aviso> for EditorObjeto {}
+/// Los campos de texto del editor.
+struct Campos {
+    nombre: Entity<Campo>,
+    /// Campo de texto al añadir; al editar se elige de la lista.
+    categoria: Entity<Campo>,
+    marca: Entity<Campo>,
+    modelo: Entity<Campo>,
+    serie: Entity<Campo>,
+    ubicacion: Entity<Campo>,
+    tienda: Entity<Campo>,
+    precio: Entity<Campo>,
+    manual_web: Entity<Campo>,
+    etiquetas: Entity<Campo>,
+    notas: Entity<Campo>,
+}
 
-impl EditorObjeto {
-    pub fn new(datos: Entity<Datos>, id: Option<String>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+impl Campos {
+    fn new(o: Option<&todo_dominio::hogar::ObjetoHogar>, window: &mut Window, cx: &mut Context<EditorObjeto>) -> Self {
         let tema = Tema::actual(cx);
-        let objeto = id.as_deref().and_then(|id| datos.read(cx).espacio.objeto_hogar(id).cloned());
-        let categorias = datos.read(cx).espacio.categorias_editor_hogar(objeto.as_ref().map(|o| o.categoria.as_str()));
-        let o = objeto.as_ref();
-        let mut campo = |texto: &str, etiqueta: &'static str, pista: Option<&'static str>, cx: &mut Context<Self>| {
+        let texto = |f: fn(&todo_dominio::hogar::ObjetoHogar) -> String| o.map(f).unwrap_or_default();
+        let mut campo = |texto: &str, etiqueta: &'static str, pista: Option<&'static str>, cx: &mut Context<EditorObjeto>| {
             let entidad = cx.new(|cx| {
                 let c = Campo::new(texto, Estilo::campo(&tema), window, cx).etiqueta(etiqueta);
                 match pista {
@@ -105,7 +106,6 @@ impl EditorObjeto {
             cx.subscribe(&entidad, |_, _, _: &EventoCampo, cx| cx.notify()).detach();
             entidad
         };
-        let texto = |f: fn(&todo_dominio::hogar::ObjetoHogar) -> String| o.map(f).unwrap_or_default();
         let nombre = campo(&texto(|o| o.nombre.clone()), "Nombre", None, cx);
         let categoria = campo(&texto(|o| o.categoria.clone()), "Categoría", None, cx);
         let marca = campo(&texto(|o| o.marca.clone()), "Marca", None, cx);
@@ -123,23 +123,27 @@ impl EditorObjeto {
                 .lineas(3, Some(5))
         });
         cx.subscribe(&notas, |_, _, _: &EventoCampo, cx| cx.notify()).detach();
-        nombre.update(cx, |c, cx| c.enfocar(window, cx));
+        Self { nombre, categoria, marca, modelo, serie, ubicacion, tienda, precio, manual_web, etiquetas, notas }
+    }
+}
+
+impl EventEmitter<Cerrar> for EditorObjeto {}
+impl EventEmitter<Aviso> for EditorObjeto {}
+
+impl EditorObjeto {
+    pub fn new(datos: Entity<Datos>, id: Option<String>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let objeto = id.as_deref().and_then(|id| datos.read(cx).espacio.objeto_hogar(id).cloned());
+        let categorias = datos.read(cx).espacio.categorias_editor_hogar(objeto.as_ref().map(|o| o.categoria.as_str()));
+        let o = objeto.as_ref();
+        let texto = |f: fn(&todo_dominio::hogar::ObjetoHogar) -> String| o.map(f).unwrap_or_default();
+        let campos = Campos::new(o, window, cx);
+        campos.nombre.update(cx, |c, cx| c.enfocar(window, cx));
         Self {
             datos,
             id,
-            nombre,
-            categoria,
+            campos,
             categoria_elegida: texto(|o| o.categoria.clone()),
             categorias,
-            marca,
-            modelo,
-            serie,
-            ubicacion,
-            tienda,
-            precio,
-            manual_web,
-            etiquetas,
-            notas,
             compra: o.and_then(|o| o.compra.as_ref().map(|f| f.dia())),
             garantia: o.and_then(|o| o.garantia.as_ref().map(|f| f.dia())),
             selector: None,
@@ -283,48 +287,28 @@ impl EditorObjeto {
 
     /// `_save`: valida, guarda la ficha y después la imagen y los PDF (en
     /// segundo plano). Si algo de eso falla, la ficha ya está guardada.
-    fn guardar(&mut self, cx: &mut Context<Self>) {
-        let texto_precio = Self::texto(&self.precio, cx).trim().to_owned();
-        let categoria = if self.editando() { self.categoria_elegida.clone() } else { Self::texto(&self.categoria, cx) };
-        self.errores = Errores {
-            nombre: Self::texto(&self.nombre, cx).trim().is_empty(),
-            categoria: categoria.trim().is_empty(),
-            precio: !texto_precio.is_empty() && leer_precio(&texto_precio).is_none(),
-        };
-        if self.errores.nombre || self.errores.categoria || self.errores.precio || self.guardando {
-            cx.notify();
-            return;
-        }
-        let datos = DatosObjeto {
-            nombre: Self::texto(&self.nombre, cx),
+    /// Lo escrito en el formulario, listo para guardar.
+    fn datos_objeto(&self, categoria: String, precio: Option<f64>, cx: &Context<Self>) -> DatosObjeto {
+        DatosObjeto {
+            nombre: Self::texto(&self.campos.nombre, cx),
             categoria,
-            marca: Self::texto(&self.marca, cx),
-            modelo: Self::texto(&self.modelo, cx),
-            serie: Self::texto(&self.serie, cx),
-            ubicacion: Self::texto(&self.ubicacion, cx),
-            tienda: Self::texto(&self.tienda, cx),
-            precio: leer_precio(&texto_precio),
+            marca: Self::texto(&self.campos.marca, cx),
+            modelo: Self::texto(&self.campos.modelo, cx),
+            serie: Self::texto(&self.campos.serie, cx),
+            ubicacion: Self::texto(&self.campos.ubicacion, cx),
+            tienda: Self::texto(&self.campos.tienda, cx),
+            precio,
             compra: self.compra,
             garantia: self.garantia,
-            manual_web: Self::texto(&self.manual_web, cx),
-            etiquetas: leer_etiquetas(&Self::texto(&self.etiquetas, cx)),
-            notas: Self::texto(&self.notas, cx),
-        };
-        let mut id = self.id.clone().unwrap_or_default();
-        self.datos.update(cx, |d, cx| {
-            d.cambiar(cx, |e| match &self.id {
-                Some(actual) => e.editar_objeto_hogar(actual, &datos),
-                None => id = e.crear_objeto_hogar(&datos),
-            })
-        });
-        let (nueva, manual, factura) = (self.nueva.clone(), self.manual.clone(), self.factura.clone());
-        if nueva.is_none() && manual.is_none() && factura.is_none() {
-            cx.emit(Cerrar);
-            return;
+            manual_web: Self::texto(&self.campos.manual_web, cx),
+            etiquetas: leer_etiquetas(&Self::texto(&self.campos.etiquetas, cx)),
+            notas: Self::texto(&self.campos.notas, cx),
         }
-        self.id = Some(id.clone());
-        self.guardando = true;
-        cx.notify();
+    }
+
+    /// Copia la foto y los PDF nuevos a la carpeta de Hogar, los enlaza con
+    /// el objeto `id` y cierra el editor.
+    fn importar_archivos(&mut self, id: String, (nueva, manual, factura): (Option<Nueva>, Option<PathBuf>, Option<PathBuf>), cx: &mut Context<Self>) {
         cx.spawn(async move |editor, cx| {
             let clave = id.clone();
             let resultado = cx.background_executor().spawn(async move { importar(&clave, nueva, manual, factura) }).await;
@@ -349,6 +333,37 @@ impl EditorObjeto {
             });
         })
         .detach();
+    }
+
+    fn guardar(&mut self, cx: &mut Context<Self>) {
+        let texto_precio = Self::texto(&self.campos.precio, cx).trim().to_owned();
+        let categoria = if self.editando() { self.categoria_elegida.clone() } else { Self::texto(&self.campos.categoria, cx) };
+        self.errores = Errores {
+            nombre: Self::texto(&self.campos.nombre, cx).trim().is_empty(),
+            categoria: categoria.trim().is_empty(),
+            precio: !texto_precio.is_empty() && leer_precio(&texto_precio).is_none(),
+        };
+        if self.errores.nombre || self.errores.categoria || self.errores.precio || self.guardando {
+            cx.notify();
+            return;
+        }
+        let datos = self.datos_objeto(categoria, leer_precio(&texto_precio), cx);
+        let mut id = self.id.clone().unwrap_or_default();
+        self.datos.update(cx, |d, cx| {
+            d.cambiar(cx, |e| match &self.id {
+                Some(actual) => e.editar_objeto_hogar(actual, &datos),
+                None => id = e.crear_objeto_hogar(&datos),
+            })
+        });
+        let (nueva, manual, factura) = (self.nueva.clone(), self.manual.clone(), self.factura.clone());
+        if nueva.is_none() && manual.is_none() && factura.is_none() {
+            cx.emit(Cerrar);
+            return;
+        }
+        self.id = Some(id.clone());
+        self.guardando = true;
+        cx.notify();
+        self.importar_archivos(id, (nueva, manual, factura), cx);
     }
 }
 

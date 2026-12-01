@@ -56,14 +56,19 @@ fn filas(o: &ObjetoHogar) -> Vec<(&'static str, String)> {
     filas
 }
 
-fn datos(p: &PantallaHogar, o: &ObjetoHogar, tema: &Tema, cx: &Context<PantallaHogar>) -> Div {
+/// Cabecera de la ficha: «Ficha del hogar», más opciones y cerrar.
+fn arriba(p: &PantallaHogar, tema: &Tema, cx: &Context<PantallaHogar>) -> Div {
     let mas = div().relative().child(boton::de_icono("mas-hogar", i::MORE_HORIZ_ROUNDED, tema.m3_variante).on_click(cx.listener(|p, _, _, cx| {
         p.menu_ficha = true;
         cx.notify();
     })));
     let mas = mas.child(p.boton_mas.capa());
     let cerrar = boton::de_icono("cerrar-ficha-hogar", i::CLOSE_ROUNDED, tema.m3_variante).on_click(cx.listener(|p, _, _, cx| p.cerrar_ficha(cx)));
-    let arriba = div().flex().items_center().child(div().flex_1().child(Texto::cuerpo("Ficha del hogar", tema.texto_suave))).child(mas).child(cerrar);
+    div().flex().items_center().child(div().flex_1().child(Texto::cuerpo("Ficha del hogar", tema.texto_suave))).child(mas).child(cerrar)
+}
+
+fn datos(p: &PantallaHogar, o: &ObjetoHogar, tema: &Tema, cx: &Context<PantallaHogar>) -> Div {
+    let arriba = arriba(p, tema, cx);
     let mut lista = div().id("datos-hogar").flex_1().min_h_0().overflow_y_scroll().pb(px(24.0)).flex().flex_col();
     for (etiqueta, valor) in filas(o) {
         let bloque = div()

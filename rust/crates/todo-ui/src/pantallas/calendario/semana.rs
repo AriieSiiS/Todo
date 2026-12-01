@@ -140,7 +140,13 @@ fn celda_dia(p: &PantallaCalendario, dia: NaiveDate, entradas: &[Entrada], tema:
 
 /// Franja de una hora: el chip de lo que empieza en ella y el color del
 /// bloque que la cubre. Doble clic reserva un bloque a esa hora.
-fn franja(p: &PantallaCalendario, (dia, hora, hoy): (NaiveDate, u32, bool), entradas: &[Entrada], tema: &Tema, cx: &Context<PantallaCalendario>) -> impl IntoElement {
+fn franja(
+    p: &PantallaCalendario,
+    (dia, hora, hoy): (NaiveDate, u32, bool),
+    entradas: &[Entrada],
+    tema: &Tema,
+    cx: &Context<PantallaCalendario>,
+) -> impl IntoElement {
     let inicio = dia.and_hms_opt(hora, 0, 0).unwrap_or_default();
     let fin = inicio + Duration::hours(1);
     let con_hora: Vec<&Entrada> = entradas.iter().filter(|e| !e.de_todo_el_dia_en(dia) && !e.todo_el_dia).collect();

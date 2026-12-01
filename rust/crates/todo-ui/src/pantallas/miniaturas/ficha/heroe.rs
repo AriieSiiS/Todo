@@ -47,19 +47,20 @@ fn velo() -> Div {
         .child(tramo(0x330E_0B09, 0x000E_0B09, 0.28).rounded_r(px(RADIO)))
 }
 
-fn contenido(caja: &CajaMiniaturas, tema: &Tema, cx: &mut Context<Ficha>) -> Div {
-    let arriba = div()
+/// Volver, Editar y Eliminar.
+fn arriba(cx: &mut Context<Ficha>) -> Div {
+    div()
         .flex()
         .items_center()
         .child(boton_cristal("mini-volver", i::ARROW_BACK_ROUNDED, "Miniaturas", false).on_click(cx.listener(|_, _, _, cx| cx.emit(EventoFicha::Volver))))
         .child(div().flex_1())
         .child(boton_cristal("mini-editar", i::EDIT_ROUNDED, "Editar", false).on_click(cx.listener(|_, _, _, cx| cx.emit(EventoFicha::Editar))))
         .child(div().w(px(8.0)))
-        .child(
-            boton_cristal("mini-eliminar", i::DELETE_OUTLINE_ROUNDED, "Eliminar", false).on_click(cx.listener(|_, _, _, cx| cx.emit(EventoFicha::Eliminar))),
-        );
-    let subtitulo = [caja.faccion.as_str(), caja.juego.as_str()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" · ");
-    let nombre = Texto::new(caja.nombre.clone(), BLANCO).familia(fuentes::SERIF_TITULAR).tam(38.0).peso(700).alto(1.0).espaciado(0.0).una_linea();
+        .child(boton_cristal("mini-eliminar", i::DELETE_OUTLINE_ROUNDED, "Eliminar", false).on_click(cx.listener(|_, _, _, cx| cx.emit(EventoFicha::Eliminar))))
+}
+
+/// Figuras terminadas y los botones de Montaje y Pintura.
+fn abajo(caja: &CajaMiniaturas, tema: &Tema, cx: &mut Context<Ficha>) -> Div {
     let avance = div()
         .w(px(320.0))
         .flex_none()
@@ -79,6 +80,14 @@ fn contenido(caja: &CajaMiniaturas, tema: &Tema, cx: &mut Context<Ficha>) -> Div
         let texto = if caja.guia_hecha() == 0 { "Empezar a pintar".to_owned() } else { format!("Pintura {}/{}", caja.guia_hecha(), caja.guia.len()) };
         abajo = abajo.child(boton_cristal("mini-ir-pintura", i::BRUSH_ROUNDED, texto, true).on_click(cx.listener(|f, _, _, cx| f.ir(Pestana::Pintura, cx))));
     }
+    abajo
+}
+
+fn contenido(caja: &CajaMiniaturas, tema: &Tema, cx: &mut Context<Ficha>) -> Div {
+    let arriba = arriba(cx);
+    let subtitulo = [caja.faccion.as_str(), caja.juego.as_str()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" · ");
+    let nombre = Texto::new(caja.nombre.clone(), BLANCO).familia(fuentes::SERIF_TITULAR).tam(38.0).peso(700).alto(1.0).espaciado(0.0).una_linea();
+    let abajo = abajo(caja, tema, cx);
     let mut columna = div()
         .absolute()
         .top_0()

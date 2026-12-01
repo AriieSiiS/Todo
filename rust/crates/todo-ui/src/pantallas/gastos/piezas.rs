@@ -25,7 +25,15 @@ pub fn tarjeta(tema: &Tema) -> Div {
 /// `_FinancePanel`: icono en su cuadro, título, la acción a la derecha y
 /// el contenido debajo.
 pub fn panel(titulo: impl Into<SharedString>, icono: char, accion: Option<AnyElement>, contenido: impl IntoElement, tema: &Tema) -> Div {
-    let cuadro = div().size(px(36.0)).flex_none().rounded(px(12.0)).bg(argb(0xFFE8_F0DE)).flex().items_center().justify_center().child(Icono::new(icono, VERDE).tam(19.0));
+    let cuadro = div()
+        .size(px(36.0))
+        .flex_none()
+        .rounded(px(12.0))
+        .bg(argb(0xFFE8_F0DE))
+        .flex()
+        .items_center()
+        .justify_center()
+        .child(Icono::new(icono, VERDE).tam(19.0));
     let cabecera = div()
         .flex()
         .items_center()
@@ -161,7 +169,15 @@ pub fn columna(peso: f32) -> Div {
 pub fn celda_categoria(icono: Icono, nombre: &str, peso: f32) -> Div {
     let texto = Texto::new(nombre.to_owned(), TINTA_TABLA).tam(14.5).peso(800).alto_natural().espaciado(0.0).una_linea();
     columna(peso).child(
-        div().h(px(42.0)).px(px(10.0)).py(px(5.0)).flex().items_center().child(icono).child(div().w(px(8.0)).flex_none()).child(div().flex_1().min_w_0().child(texto)),
+        div()
+            .h(px(42.0))
+            .px(px(10.0))
+            .py(px(5.0))
+            .flex()
+            .items_center()
+            .child(icono)
+            .child(div().w(px(8.0)).flex_none())
+            .child(div().flex_1().min_w_0().child(texto)),
     )
 }
 

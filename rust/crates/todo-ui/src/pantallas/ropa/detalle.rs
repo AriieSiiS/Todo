@@ -54,6 +54,26 @@ fn datos(espacio: &Espacio, prenda: &Prenda, tema: &Tema, cx: &Context<PantallaR
             .child(div().h(px(7.0)))
             .child(div().flex().flex_wrap().gap(px(7.0)).children(chips));
     }
+    let pie = pie(prenda, tema, cx);
+    div()
+        .w(px(ANCHO_DATOS))
+        .flex_none()
+        .h_full()
+        .bg(tema.panel)
+        .rounded_r(px(28.0))
+        .p(px(24.0))
+        .flex()
+        .flex_col()
+        .child(arriba)
+        .child(Texto::titular_pequeno(prenda.nombre.clone(), tema.m3_sobre_menu))
+        .child(div().h(px(16.0)))
+        .child(lista)
+        .child(div().h(px(12.0)))
+        .child(pie)
+}
+
+/// Favorita y «Editar».
+fn pie(prenda: &Prenda, tema: &Tema, cx: &Context<PantallaRopa>) -> Div {
     let id = prenda.id.clone();
     let icono = if prenda.favorita { i::FAVORITE_ROUNDED } else { i::FAVORITE_BORDER_ROUNDED };
     let favorita = div()
@@ -76,22 +96,7 @@ fn datos(espacio: &Espacio, prenda: &Prenda, tema: &Tema, cx: &Context<PantallaR
         p.cerrar_detalle(cx);
         p.abrir_editor(Some(id.clone()), window, cx);
     }));
-    let pie = div().flex().items_center().child(favorita).child(div().flex_1()).child(editar);
-    div()
-        .w(px(ANCHO_DATOS))
-        .flex_none()
-        .h_full()
-        .bg(tema.panel)
-        .rounded_r(px(28.0))
-        .p(px(24.0))
-        .flex()
-        .flex_col()
-        .child(arriba)
-        .child(Texto::titular_pequeno(prenda.nombre.clone(), tema.m3_sobre_menu))
-        .child(div().h(px(16.0)))
-        .child(lista)
-        .child(div().h(px(12.0)))
-        .child(pie)
+    div().flex().items_center().child(favorita).child(div().flex_1()).child(editar)
 }
 
 /// Datos que se muestran, en el orden de Flutter.

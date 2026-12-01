@@ -10,7 +10,7 @@ use todo_ui_kit::texto::Texto;
 use todo_ui_kit::{boton, iconos as i, Tema};
 
 use super::acciones::MenuAbierto;
-use super::pasos::{lista, navegacion, Paso, Tipo};
+use super::pasos::{lista, navegacion, Paso, Posicion, Tipo};
 use super::Ficha;
 use crate::pantallas::miniaturas::comun::{chip_suave, color_hex, colores_hasta, muestra, muestra_de_pintura, VERDE, ZONAS};
 
@@ -59,19 +59,37 @@ fn titulo_seccion(texto: &'static str, tema: &Tema) -> Texto {
     Texto::new(texto, tema.texto_suave).tam(11.0).espaciado(1.1).peso(700)
 }
 
-/// La tarjeta de 380 con el paso elegido.
-fn panel(f: &Ficha, caja: &CajaMiniaturas, indice: usize, tema: &Tema, cx: &mut Context<Ficha>) -> Div {
-    let paso = &caja.guia[indice];
+/// Fase del paso y el menú «más».
+fn arriba(f: &Ficha, paso: &PasoPintura, tema: &Tema, cx: &mut Context<Ficha>) -> Div {
     let mas = div()
         .relative()
         .child(f.boton_paso.capa())
         .child(boton::de_icono("mas-paso", i::MORE_VERT_ROUNDED, tema.m3_variante).on_click(cx.listener(|f, _, _, cx| f.abrir_menu(MenuAbierto::Paso, cx))));
-    let arriba = div()
+    div()
         .flex()
         .items_center()
         .when(!paso.fase.is_empty(), |d| d.child(chip_suave(paso.fase.clone(), None, Some(tema.acento), tema)))
         .child(div().flex_1())
-        .child(mas);
+        .child(mas)
+}
+
+/// Chips de las zonas del paso con el color que llevan hasta él.
+fn zonas(caja: &CajaMiniaturas, indice: usize, tema: &Tema) -> Div {
+    let paso = &caja.guia[indice];
+    let colores = colores_hasta(caja, indice);
+    let chips = paso.zonas.iter().map(|(zona, valor)| {
+        let nombre =
+            if zona == "todo" { "Toda la figura".to_owned() } else { ZONAS.iter().find(|(z, _)| z == zona).map_or(zona.clone(), |(_, n)| (*n).to_owned()) };
+        let color = colores.iter().find(|(z, _)| z == zona).map(|(_, c)| c.as_str()).or(valor.as_str()).unwrap_or_default();
+        chip_suave(nombre, None, Some(color_hex(color)), tema)
+    });
+    div().flex().flex_wrap().gap(px(6.0)).children(chips)
+}
+
+/// La tarjeta de 380 con el paso elegido.
+fn panel(f: &Ficha, caja: &CajaMiniaturas, indice: usize, tema: &Tema, cx: &mut Context<Ficha>) -> Div {
+    let paso = &caja.guia[indice];
+    let arriba = arriba(f, paso, tema, cx);
     let mut lista_ = div().id("detalle-paso").flex_1().min_h_0().overflow_y_scroll().flex().flex_col();
     if !paso.pinturas.is_empty() {
         lista_ = lista_.child(titulo_seccion("PINTURAS", tema)).child(div().h(px(8.0)));
@@ -81,18 +99,7 @@ fn panel(f: &Ficha, caja: &CajaMiniaturas, indice: usize, tema: &Tema, cx: &mut 
         lista_ = lista_.child(div().h(px(10.0)));
     }
     if !paso.zonas.is_empty() {
-        let colores = colores_hasta(caja, indice);
-        let chips = paso.zonas.iter().map(|(zona, valor)| {
-            let nombre =
-                if zona == "todo" { "Toda la figura".to_owned() } else { ZONAS.iter().find(|(z, _)| z == zona).map_or(zona.clone(), |(_, n)| (*n).to_owned()) };
-            let color = colores.iter().find(|(z, _)| z == zona).map(|(_, c)| c.as_str()).or(valor.as_str()).unwrap_or_default();
-            chip_suave(nombre, None, Some(color_hex(color)), tema)
-        });
-        lista_ = lista_
-            .child(titulo_seccion("ZONAS", tema))
-            .child(div().h(px(8.0)))
-            .child(div().flex().flex_wrap().gap(px(6.0)).children(chips))
-            .child(div().h(px(12.0)));
+        lista_ = lista_.child(titulo_seccion("ZONAS", tema)).child(div().h(px(8.0))).child(zonas(caja, indice, tema)).child(div().h(px(12.0)));
     }
     lista_ = lista_.child(Texto::new(paso.descripcion.clone(), tema.texto_fuerte).tam(14.5).alto(1.5));
     superficie(tema)
@@ -107,7 +114,7 @@ fn panel(f: &Ficha, caja: &CajaMiniaturas, indice: usize, tema: &Tema, cx: &mut 
         .child(div().h(px(12.0)))
         .child(lista_)
         .child(div().h(px(12.0)))
-        .child(navegacion(Tipo::Pintura, indice, caja.guia.len(), paso.hecho, true, tema, cx))
+        .child(navegacion(Posicion { tipo: Tipo::Pintura, indice, total: caja.guia.len(), hecho: paso.hecho }, true, tema, cx))
 }
 
 /// `_MiniPaintRow`: muestra, nombre y tipo, y «La tengo» o «Me falta».

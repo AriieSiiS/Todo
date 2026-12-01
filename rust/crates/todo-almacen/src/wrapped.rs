@@ -47,13 +47,7 @@ pub fn datos_steam() -> (HashMap<u64, Value>, HashMap<u64, f64>) {
         }
     }
     let horas = rutas::archivo_de("steam", "horas_familia.json").and_then(|r| leer(&r));
-    let minutos = horas
-        .as_ref()
-        .and_then(Value::as_object)
-        .into_iter()
-        .flatten()
-        .filter_map(|(id, v)| Some((id.parse().ok()?, v.as_f64()?)))
-        .collect();
+    let minutos = horas.as_ref().and_then(Value::as_object).into_iter().flatten().filter_map(|(id, v)| Some((id.parse().ok()?, v.as_f64()?))).collect();
     (logros, minutos)
 }
 

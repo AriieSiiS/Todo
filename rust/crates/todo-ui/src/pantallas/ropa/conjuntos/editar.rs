@@ -190,38 +190,41 @@ fn tira(e: &EditarConjunto, tema: &Tema, cx: &Context<EditarConjunto>) -> AnyEle
     let espacio = &e.datos.read(cx).espacio;
     // En el orden del armario, como `wardrobeItems.where(...)`.
     let elegidas = espacio.estado.prendas.iter().filter(|p| e.elegidas.contains(&p.id));
-    let tarjetas = elegidas.map(|p| {
-        let id = p.id.clone();
-        let quitar = boton::de_icono(format!("quitar-{}", p.id), i::CLOSE_ROUNDED, tema.m3_variante).on_click(cx.listener(move |e, _, _, cx| {
-            e.elegidas.retain(|x| *x != id);
-            cx.notify();
-        }));
-        let textos = div()
-            .flex_1()
-            .min_w_0()
-            .flex()
-            .flex_col()
-            .child(Texto::new(p.nombre.clone(), tema.m3_sobre_menu).tam(16.0).max_lineas(2))
-            .child(Texto::cuerpo(p.categoria.clone(), tema.m3_variante).una_linea());
-        div()
-            .relative()
-            .w(px(224.0))
-            .h_full()
-            .flex_none()
-            .flex()
-            .items_center()
-            .pl(px(8.0))
-            .pr(px(2.0))
-            .py(px(6.0))
-            .rounded(px(18.0))
-            .bg(tema.panel)
-            .child(miniatura(p, tema))
-            .child(div().w(px(16.0)))
-            .child(textos)
-            .child(quitar)
-            .child(borde_de_color(tema.borde_panel, 18.0))
-    });
+    let tarjetas = elegidas.map(|p| tarjeta(p, tema, cx));
     div().id("tira-conjunto").h(px(104.0)).flex_none().flex().gap(px(8.0)).overflow_x_scroll().children(tarjetas).into_any_element()
+}
+
+/// Tarjeta de 224 de una prenda elegida, con su botón para quitarla.
+fn tarjeta(p: &Prenda, tema: &Tema, cx: &Context<EditarConjunto>) -> Div {
+    let id = p.id.clone();
+    let quitar = boton::de_icono(format!("quitar-{}", p.id), i::CLOSE_ROUNDED, tema.m3_variante).on_click(cx.listener(move |e, _, _, cx| {
+        e.elegidas.retain(|x| *x != id);
+        cx.notify();
+    }));
+    let textos = div()
+        .flex_1()
+        .min_w_0()
+        .flex()
+        .flex_col()
+        .child(Texto::new(p.nombre.clone(), tema.m3_sobre_menu).tam(16.0).max_lineas(2))
+        .child(Texto::cuerpo(p.categoria.clone(), tema.m3_variante).una_linea());
+    div()
+        .relative()
+        .w(px(224.0))
+        .h_full()
+        .flex_none()
+        .flex()
+        .items_center()
+        .pl(px(8.0))
+        .pr(px(2.0))
+        .py(px(6.0))
+        .rounded(px(18.0))
+        .bg(tema.panel)
+        .child(miniatura(p, tema))
+        .child(div().w(px(16.0)))
+        .child(textos)
+        .child(quitar)
+        .child(borde_de_color(tema.borde_panel, 18.0))
 }
 
 /// `_OutfitPickerImage`: 48 × 58.

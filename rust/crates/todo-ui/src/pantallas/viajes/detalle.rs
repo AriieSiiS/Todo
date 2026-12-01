@@ -4,7 +4,7 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{div, prelude::*, px, App, AppContext, Context, Entity, EventEmitter, PathPromptOptions, Window};
+use gpui_kit::{div, prelude::*, px, App, AppContext, Context, Div, Entity, EventEmitter, PathPromptOptions, Stateful, Window};
 use todo_almacen::imagenes;
 use todo_almacen::rutas::archivo_de;
 use todo_ui_kit::dialogo::{self, Accion, Dialogo};
@@ -100,7 +100,9 @@ impl DetalleViaje {
             let copia = cx
                 .background_executor()
                 .spawn(async move {
-                    std::fs::read(&ruta).map_err(|_| "No se encuentra el documento.".to_owned()).and_then(|b| imagenes::importar_pdf(SECCION, &clave, "documents", &b))
+                    std::fs::read(&ruta)
+                        .map_err(|_| "No se encuentra el documento.".to_owned())
+                        .and_then(|b| imagenes::importar_pdf(SECCION, &clave, "documents", &b))
                 })
                 .await;
             let _ = detalle.update(cx, |d, cx| match copia {
@@ -153,7 +155,8 @@ impl DetalleViaje {
             let no = no.clone();
             boton::texto("viaje-cancelar-borrar", "Cancelar", tema).on_click(move |_, w, cx| no(w, cx))
         };
-        let eliminar = boton::relleno_de_color("viaje-confirmar-borrar", "Eliminar", tema.acento, boton::tinta_relleno(tema)).on_click(cx.listener(|d, _, _, cx| d.eliminar(cx)));
+        let eliminar = boton::relleno_de_color("viaje-confirmar-borrar", "Eliminar", tema.acento, boton::tinta_relleno(tema))
+            .on_click(cx.listener(|d, _, _, cx| d.eliminar(cx)));
         let texto = dialogo::texto(format!("Se borrará «{nombre}» con sus reservas y documentos. La maleta de Ropa se conserva."), tema);
         Some(Dialogo::new("Eliminar viaje", texto, move |w, cx| no(w, cx)).accion(cancelar).accion(eliminar).prioridad(PRIORIDAD_CONFIRMAR))
     }
@@ -178,16 +181,7 @@ impl Render for DetalleViaje {
             .flex()
             .flex_col()
             .children(secciones::cuerpo(self, &viaje, &tema, cx));
-        let editar = boton::de_icono("viaje-editar", i::EDIT_ROUNDED, tema.m3_icono).tooltip(globo::de("Editar viaje")).on_click(cx.listener(|d, _, window, cx| d.editar(window, cx)));
-        let eliminar = boton::texto_de_color("viaje-eliminar", "Eliminar", tema.peligro).on_click(cx.listener(|d, _, _, cx| {
-            d.confirmar = true;
-            cx.notify();
-        }));
-        let archivado = viaje.archivado;
-        let archivar = boton::texto("viaje-archivar", if archivado { "Desarchivar" } else { "Archivar" }, &tema).on_click(cx.listener(move |d, _, _, cx| {
-            let id = d.id.clone();
-            d.cambiar(cx, |e| e.archivar_viaje(&id, !archivado));
-        }));
+        let [editar, eliminar, archivar] = botones(viaje.archivado, &tema, cx);
         let no = cerrar.clone();
         let cerrar_boton = boton::relleno_de_color("viaje-cerrar", "Cerrar", tema.acento, boton::tinta_relleno(&tema)).on_click(move |_, w, cx| no(w, cx));
         let marco = Dialogo::new(viaje.nombre.clone(), contenido, move |w, cx| cerrar(w, cx))
@@ -205,4 +199,20 @@ impl Render for DetalleViaje {
             .children(self.enlace.clone())
             .children(self.confirmacion(&viaje.nombre, &tema, cx))
     }
+}
+
+/// Editar (junto al título), Eliminar y Archivar o Desarchivar.
+fn botones(archivado: bool, tema: &Tema, cx: &mut Context<DetalleViaje>) -> [Stateful<Div>; 3] {
+    let editar = boton::de_icono("viaje-editar", i::EDIT_ROUNDED, tema.m3_icono)
+        .tooltip(globo::de("Editar viaje"))
+        .on_click(cx.listener(|d, _, window, cx| d.editar(window, cx)));
+    let eliminar = boton::texto_de_color("viaje-eliminar", "Eliminar", tema.peligro).on_click(cx.listener(|d, _, _, cx| {
+        d.confirmar = true;
+        cx.notify();
+    }));
+    let archivar = boton::texto("viaje-archivar", if archivado { "Desarchivar" } else { "Archivar" }, tema).on_click(cx.listener(move |d, _, _, cx| {
+        let id = d.id.clone();
+        d.cambiar(cx, |e| e.archivar_viaje(&id, !archivado));
+    }));
+    [editar, eliminar, archivar]
 }

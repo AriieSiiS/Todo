@@ -35,5 +35,14 @@ pub fn elevacion_14() -> Vec<BoxShadow> {
 
 /// Sombras propias `(color ARGB, difuminado, desplazamiento vertical)`.
 pub fn sombras(capas: &[(u32, f32, f32)]) -> Vec<BoxShadow> {
-    capas.iter().map(|&(color, difuminado, y)| BoxShadow { color: hsla(argb(color)), offset: point(px(0.0), px(y)), blur_radius: px(difuminado), spread_radius: px(0.0), inset: false }).collect()
+    capas
+        .iter()
+        .map(|&(color, difuminado, y)| BoxShadow {
+            color: hsla(argb(color)),
+            offset: point(px(0.0), px(y)),
+            blur_radius: px(difuminado),
+            spread_radius: px(0.0),
+            inset: false,
+        })
+        .collect()
 }

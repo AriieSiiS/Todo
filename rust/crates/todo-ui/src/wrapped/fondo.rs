@@ -9,7 +9,7 @@ use std::sync::{Arc, LazyLock, Mutex};
 use gpui_kit::{canvas, fill, point, prelude::*, px, size, Bounds, Canvas, ContentMask, Corners, Pixels, RenderImage, Rgba};
 use image::{Rgba as Pixel, RgbaImage};
 
-use super::lienzo::{color, ANCHO, ALTO};
+use super::lienzo::{color, ALTO, ANCHO};
 use super::piezas::Paleta;
 
 const LADO_MANCHA: u32 = 128;

@@ -109,7 +109,11 @@ impl PantallaViajes {
                 cx.notify();
             }))
         };
-        div().flex().flex_none().child(pastilla("viajes-activos", "Activos", false)).child(div().w(px(7.0))).child(pastilla("viajes-archivados", "Archivados", true))
+        div().flex().flex_none().child(pastilla("viajes-activos", "Activos", false)).child(div().w(px(7.0))).child(pastilla(
+            "viajes-archivados",
+            "Archivados",
+            true,
+        ))
     }
 }
 

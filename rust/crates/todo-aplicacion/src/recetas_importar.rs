@@ -10,9 +10,8 @@ use todo_dominio::recetas::{IngredienteReceta, Receta};
 
 use crate::recetas::{DatosReceta, SIN_CATEGORIA};
 
-static GUIONES: LazyLock<Option<Regex>> = LazyLock::new(|| {
-    RegexBuilder::new(r#"<script[^>]*type\s*=\s*["']application/ld\+json["'][^>]*>([\s\S]*?)</script>"#).case_insensitive(true).build().ok()
-});
+static GUIONES: LazyLock<Option<Regex>> =
+    LazyLock::new(|| RegexBuilder::new(r#"<script[^>]*type\s*=\s*["']application/ld\+json["'][^>]*>([\s\S]*?)</script>"#).case_insensitive(true).build().ok());
 static ETIQUETA: LazyLock<Option<Regex>> = LazyLock::new(|| Regex::new(r"<[^>]+>").ok());
 static ESPACIOS: LazyLock<Option<Regex>> = LazyLock::new(|| Regex::new(r"\s+").ok());
 static DURACION: LazyLock<Option<Regex>> = LazyLock::new(|| Regex::new(r"^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?").ok());
@@ -221,7 +220,13 @@ fn plano(t: &str) -> String {
 }
 
 fn decodificar(t: &str) -> String {
-    t.replace("&quot;", "\"").replace("&#39;", "'").replace("&apos;", "'").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&nbsp;", " ")
+    t.replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&apos;", "'")
+        .replace("&amp;", "&")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&nbsp;", " ")
 }
 
 #[cfg(test)]

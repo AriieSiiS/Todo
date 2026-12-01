@@ -68,11 +68,11 @@ impl Render for BarraLateral {
         let tema = Tema::actual(cx);
         let espacio = &self.datos.read(cx).espacio;
         let (menu, actual, oscuro) = (espacio.menu(), espacio.seccion(), espacio.estado.modo_oscuro);
-        let entradas = menu.iter().enumerate().map(|(i, s)| entrada(&self.datos, i, *s, *s == actual, &tema, cx)).collect();
+        let entradas = menu.iter().enumerate().map(|(i, s)| entrada(&self.datos, (i, *s), *s == actual, &tema, cx)).collect();
         let lista = self.lista.dibujar(entradas, window);
         let copia = self.lista.flotante().and_then(|i| {
             let s = *menu.get(i)?;
-            self.lista.copia(entrada(&self.datos, i, s, s == actual, &tema, cx))
+            self.lista.copia(entrada(&self.datos, (i, s), s == actual, &tema, cx))
         });
         let capa = lista_ordenable::capa(self, copia, cx);
         div().w(px(230.0)).h_full().flex_none().pt(px(18.0)).pb(px(18.0)).pl(px(18.0)).child(
@@ -141,7 +141,7 @@ fn boton_ventana(id: &'static str, icono: char) -> Stateful<Div> {
         .child(Icono::new(icono, barra::ICONO).tam(20.0))
 }
 
-fn entrada(datos: &Entity<Datos>, indice: usize, seccion: Seccion, elegida: bool, tema: &Tema, cx: &Context<BarraLateral>) -> AnyElement {
+fn entrada(datos: &Entity<Datos>, (indice, seccion): (usize, Seccion), elegida: bool, tema: &Tema, cx: &Context<BarraLateral>) -> AnyElement {
     let (icono, etiqueta) = destino(seccion);
     let (color_icono, color_texto, color_asa) =
         if elegida { (barra::BLANCO, barra::BLANCO, con_alfa(barra::BLANCO, 0.72)) } else { (barra::ICONO, barra::ETIQUETA, con_alfa(barra::LEMA, 0.58)) };

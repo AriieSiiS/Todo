@@ -60,10 +60,12 @@ fn pildoras(p: &PantallaPlantas, ubicaciones: Vec<String>, tema: &Tema, cx: &Con
         }))
     });
     let seguridades = SEGURIDADES.into_iter().map(|s| {
-        pastilla::filtro(format!("plantas-seguridad-{s:?}"), etiqueta_seguridad(s), None, p.seguridad == Some(s), tema).on_click(cx.listener(move |p, _, _, cx| {
-            p.seguridad = if p.seguridad == Some(s) { None } else { Some(s) };
-            cx.notify();
-        }))
+        pastilla::filtro(format!("plantas-seguridad-{s:?}"), etiqueta_seguridad(s), None, p.seguridad == Some(s), tema).on_click(cx.listener(
+            move |p, _, _, cx| {
+                p.seguridad = if p.seguridad == Some(s) { None } else { Some(s) };
+                cx.notify();
+            },
+        ))
     });
     div().id("filtros-plantas").h(px(40.0)).flex_none().flex().items_center().gap(px(7.0)).overflow_x_scroll().children(lugares).children(seguridades)
 }
@@ -111,34 +113,7 @@ fn rejilla(p: &PantallaPlantas, window: &mut Window, cx: &mut Context<PantallaPl
 /// (o el común), la ubicación y el próximo cuidado.
 fn tarjeta(planta: &Planta, proximo: Option<chrono::NaiveDate>, (ancho, alto): (f32, f32), tema: &Tema, cx: &Context<PantallaPlantas>) -> Stateful<Div> {
     let foto = div().relative().flex_1().min_h_0().rounded_t(px(RADIO)).overflow_hidden().child(imagen::cubierta(planta.ruta_miniatura()));
-    let nombre = div()
-        .flex()
-        .items_center()
-        .child(div().flex_1().min_w_0().child(Texto::titulo_medio(planta.nombre.clone(), tema.texto_fuerte).una_linea()))
-        .child(div().w(px(8.0)).flex_none())
-        .child(insignia(planta.seguridad, true));
-    let cientifico = !planta.nombre_cientifico.is_empty();
-    let especie = if cientifico { planta.nombre_cientifico.clone() } else { planta.nombre_comun.clone() };
-    let especie = Texto::new(especie, tema.texto_suave).una_linea();
-    let especie = if cientifico { especie.cursiva() } else { especie };
-    let ubicacion = (!planta.ubicacion.is_empty()).then(|| linea(i::LOCATION_ON_OUTLINED, planta.ubicacion.clone(), tema));
-    let cuidado = match proximo {
-        Some(dia) => format!("Próximo: {}", dia.format("%d/%m/%Y")),
-        None => "Sin cuidados pendientes".to_owned(),
-    };
-    let textos = div()
-        .flex_none()
-        .pt(px(14.0))
-        .px(px(16.0))
-        .pb(px(16.0))
-        .flex()
-        .flex_col()
-        .child(nombre)
-        .child(div().h(px(3.0)))
-        .child(especie)
-        .child(div().h(px(10.0)))
-        .children(ubicacion)
-        .child(linea(i::EVENT_AVAILABLE_ROUNDED, cuidado, tema));
+    let textos = textos(planta, proximo, tema);
     let velo_raton = tema.velo_raton();
     let grupo: SharedString = format!("tarjeta-planta-{}", planta.id).into();
     let id = planta.id.clone();
@@ -158,6 +133,38 @@ fn tarjeta(planta: &Planta, proximo: Option<chrono::NaiveDate>, (ancho, alto): (
         .child(textos)
         .child(div().absolute().top_0().left_0().size_full().rounded(px(RADIO)).group_hover(grupo, move |s| s.bg(velo_raton)))
         .on_click(cx.listener(move |p, _, window, cx| p.abrir(id.clone(), window, cx)))
+}
+
+/// Nombre con su seguridad, especie, ubicación y próximo cuidado.
+fn textos(planta: &Planta, proximo: Option<chrono::NaiveDate>, tema: &Tema) -> Div {
+    let nombre = div()
+        .flex()
+        .items_center()
+        .child(div().flex_1().min_w_0().child(Texto::titulo_medio(planta.nombre.clone(), tema.texto_fuerte).una_linea()))
+        .child(div().w(px(8.0)).flex_none())
+        .child(insignia(planta.seguridad, true));
+    let cientifico = !planta.nombre_cientifico.is_empty();
+    let especie = if cientifico { planta.nombre_cientifico.clone() } else { planta.nombre_comun.clone() };
+    let especie = Texto::new(especie, tema.texto_suave).una_linea();
+    let especie = if cientifico { especie.cursiva() } else { especie };
+    let ubicacion = (!planta.ubicacion.is_empty()).then(|| linea(i::LOCATION_ON_OUTLINED, planta.ubicacion.clone(), tema));
+    let cuidado = match proximo {
+        Some(dia) => format!("Próximo: {}", dia.format("%d/%m/%Y")),
+        None => "Sin cuidados pendientes".to_owned(),
+    };
+    div()
+        .flex_none()
+        .pt(px(14.0))
+        .px(px(16.0))
+        .pb(px(16.0))
+        .flex()
+        .flex_col()
+        .child(nombre)
+        .child(div().h(px(3.0)))
+        .child(especie)
+        .child(div().h(px(10.0)))
+        .children(ubicacion)
+        .child(linea(i::EVENT_AVAILABLE_ROUNDED, cuidado, tema))
 }
 
 /// `_PlantMetaLine`: icono de 15 y texto de 12, con 5 encima.
