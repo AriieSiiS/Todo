@@ -24,6 +24,10 @@ pub mod notas;
 pub mod notas_cambios;
 #[cfg(test)]
 mod notas_pruebas;
+pub mod plantas;
+pub mod plantas_tareas;
+#[cfg(test)]
+mod plantas_pruebas;
 pub mod proyectos;
 pub mod resumen;
 pub mod ropa;

@@ -5,7 +5,7 @@ use todo_dominio::enumerados::Seccion;
 use crate::Espacio;
 
 /// Secciones que ya existen en la app en Rust (el resto sigue en Flutter).
-pub const MIGRADAS: [Seccion; 13] = [
+pub const MIGRADAS: [Seccion; 14] = [
     Seccion::Hoy,
     Seccion::Notas,
     Seccion::Proyectos,
@@ -18,6 +18,7 @@ pub const MIGRADAS: [Seccion; 13] = [
     Seccion::Completadas,
     Seccion::Diario,
     Seccion::Viajes,
+    Seccion::Plantas,
     Seccion::Ajustes,
 ];
 

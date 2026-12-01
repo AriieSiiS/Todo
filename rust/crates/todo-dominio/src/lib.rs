@@ -15,6 +15,7 @@ pub mod fecha;
 pub mod hogar;
 pub mod miniaturas;
 pub mod organizacion;
+pub mod plantas;
 pub mod ropa;
 pub mod tarea;
 pub mod viajes;

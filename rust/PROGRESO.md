@@ -191,6 +191,14 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
       documentos (PDF o enlace), maleta asociada, archivar y eliminar. Los
       PDF nuevos van a `Documents\Todo-rust\trips`. El calendario y el
       resumen leen ya los viajes tipados (antes un viaje salía un solo día).
+- [x] Plantas: rejilla con búsqueda y píldoras de ubicación y seguridad
+      para gatos, ficha (cuidados, rutinas, fuentes y notas), historial
+      visual con comparación de dos fotos, editor con imagen y rutinas que
+      crean y mantienen sus tareas en la categoría «Plantas», archivar y
+      eliminar (con sus tareas). Las imágenes nuevas van a
+      `Documents\Todo-rust\plants`. Como en Flutter, los botones de imagen
+      del editor apenas se ven en modo oscuro (fondo claro fijo y tinta del
+      tema).
 - [x] Comprobar pantallas sin tocar la de verdad: `TODO_RUST_DATOS=<copia>
       todo-rust --comprobar <carpeta> seccion:journal clic:x,y foto:nombre…`
       abre la app en una ventana oculta, simula ratón y teclas y guarda

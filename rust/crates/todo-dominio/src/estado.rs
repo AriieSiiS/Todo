@@ -9,6 +9,7 @@ use serde_json::Value;
 use crate::biblioteca::{ElementoBiblioteca, PropositoBiblioteca};
 use crate::calendario::EventoCalendario;
 use crate::diario::EntradaDiario;
+use crate::plantas::Planta;
 use crate::viajes::Viaje;
 use crate::enumerados::{OrdenHoy, Seccion};
 use crate::fecha::FechaHora;
@@ -78,6 +79,8 @@ pub struct Estado {
     pub diario: Vec<EntradaDiario>,
     #[serde(rename = "trips", default)]
     pub viajes: Vec<Viaje>,
+    #[serde(rename = "plants", default)]
+    pub plantas: Vec<Planta>,
     #[serde(rename = "daySettings", default)]
     pub ajustes_dia: AjustesDia,
     #[serde(rename = "visibilitySettings", default)]

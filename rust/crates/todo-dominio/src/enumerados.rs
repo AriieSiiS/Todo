@@ -73,6 +73,19 @@ enumerado_texto!(OrigenTarea por_defecto Manual {
     Calendario = "calendar", Nota = "note", Planta = "plant", ListaCompra = "shoppingList",
 });
 
+enumerado_texto!(
+    /// Seguridad de una planta para gatos (`PlantCatSafety`).
+    SeguridadGatos por_defecto SinVerificar {
+    NoToxica = "nonToxic", Precaucion = "caution", Toxica = "toxic", SinVerificar = "unknown",
+});
+
+enumerado_texto!(
+    /// Tipo de una rutina de cuidado (`PlantCareType`).
+    TipoCuidado por_defecto Personalizada {
+    Riego = "watering", Abonado = "fertilizing", Revision = "inspection", Trasplante = "repotting",
+    Poda = "pruning", Limpieza = "cleaning", Pulverizacion = "misting", Personalizada = "custom",
+});
+
 enumerado_texto!(TipoRecurrencia por_defecto Ninguna {
     Ninguna = "none", Diaria = "daily", CadaXDias = "everyXDays",
     Semanal = "weekly", Mensual = "monthly", Anual = "yearly",
