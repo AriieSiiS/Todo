@@ -1,4 +1,4 @@
-# Instala Todo en Rust como la app de diario: compila la versión final, copia
+﻿# Instala Todo en Rust como la app de diario: compila la versión final, copia
 # todo-rust.exe a su carpeta y hace que los accesos de la barra de tareas, el
 # menú Inicio y el escritorio abran Rust. La app Flutter no se borra: sus
 # accesos originales se guardan la primera vez en %LOCALAPPDATA%\Todo\accesos_flutter
@@ -6,7 +6,9 @@
 # Los recursos (fuentes, catálogo, guiones de copia) se leen del repositorio.
 param(
     [string]$InstallDirectory = "$env:LOCALAPPDATA\Programs\Todo-rust",
-    [switch]$SinCompilar
+    [switch]$SinCompilar,
+    # Vuelve a abrir Todo al terminar.
+    [switch]$Abrir
 )
 
 $ErrorActionPreference = 'Stop'
@@ -24,8 +26,12 @@ if (-not (Test-Path -LiteralPath $origen -PathType Leaf)) { throw 'No está targ
 # Las dos apps escriben los mismos datos: ninguna puede quedar abierta.
 foreach ($nombre in 'todo-rust', 'todo') {
     foreach ($proceso in @(Get-Process -Name $nombre -ErrorAction SilentlyContinue)) {
-        Stop-Process -Id $proceso.Id -Force
-        $proceso.WaitForExit()
+        # Primero se le pide cerrar, para que termine de guardar.
+        [void]$proceso.CloseMainWindow()
+        if (-not $proceso.WaitForExit(8000)) {
+            Stop-Process -Id $proceso.Id -Force
+            $proceso.WaitForExit()
+        }
     }
 }
 
@@ -77,3 +83,4 @@ if (Test-Path -LiteralPath $flutter) {
 Start-Process -FilePath "$env:SystemRoot\System32\ie4uinit.exe" -ArgumentList '-show' -WindowStyle Hidden -Wait -ErrorAction SilentlyContinue
 $version = (Get-Item -LiteralPath $destino).VersionInfo.ProductVersion
 Write-Output "Todo $version instalado en $destino; accesos actualizados: $cambiados."
+if ($Abrir) { Start-Process -FilePath (Join-Path $InstallDirectory 'todo-rust.exe') }
