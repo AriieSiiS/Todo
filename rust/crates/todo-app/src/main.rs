@@ -101,7 +101,7 @@ fn opciones_ventana(cx: &App) -> WindowOptions {
     let limites = Bounds::centered(None, size(px(1600.0), px(960.0)), cx);
     WindowOptions {
         window_bounds: Some(WindowBounds::Maximized(limites)),
-        titlebar: Some(TitlebarOptions { title: Some("todo".into()), ..Default::default() }),
+        titlebar: Some(TitlebarOptions { title: Some("Todo".into()), ..Default::default() }),
         ..Default::default()
     }
 }
