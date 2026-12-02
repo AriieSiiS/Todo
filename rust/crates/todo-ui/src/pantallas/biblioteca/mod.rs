@@ -29,6 +29,7 @@ mod lateral;
 mod lista_tipo;
 mod portadas;
 mod steam;
+mod wiki;
 mod wrapped;
 
 use std::collections::HashMap;
@@ -142,6 +143,8 @@ pub struct PantallaBiblioteca {
     medida_rejilla: Medida,
     /// Logros de Steam actualizándose.
     actualizando: Option<steam::Actualizando>,
+    /// Elegir la wiki de Obsidian de la ficha abierta.
+    elegir_wiki: Option<Entity<wiki::ElegirWiki>>,
 }
 
 /// Filtros de Biblioteca y Propósitos y el área, como se dejaron.
@@ -194,6 +197,7 @@ impl PantallaBiblioteca {
             medida_barra: Medida::default(),
             medida_rejilla: Medida::default(),
             actualizando: None,
+            elegir_wiki: None,
         }
     }
 
@@ -395,6 +399,7 @@ impl Render for PantallaBiblioteca {
             .children(wrapped::capas(self, window, cx))
             .children(ficha_ui::capas(self, window, cx))
             .children(acciones::capas(self, window, cx))
+            .children(self.elegir_wiki.clone())
             .children(self.editor.clone())
             .children(self.dibujar_aviso(cx))
     }

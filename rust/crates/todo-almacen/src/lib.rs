@@ -12,6 +12,7 @@
 //! - `ropa_lotes`: lotes de ropa que se importan desde una carpeta.
 //! - `sistema`: copias, conexión Kindle y Steam, solo para consultarlos.
 //! - `steam`: logros de Steam guardados por Flutter (solo lectura).
+//! - `wikis`: wikis de Obsidian de las obras de Biblioteca.
 
 pub mod archivo;
 pub mod candado;
@@ -30,6 +31,7 @@ pub mod rutas;
 pub mod sistema;
 pub mod steam;
 pub mod steam_red;
+pub mod wikis;
 pub mod wrapped;
 
 use std::path::PathBuf;

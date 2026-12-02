@@ -123,7 +123,7 @@ fn cabecera(completa: bool) -> impl IntoElement {
         .flex_col()
         .child(fila)
         .child(div().h(px(10.0)))
-        .child(Texto::cuerpo("Un lugar, todo en orden. R", barra::LEMA).tam(14.0).peso(500).espaciado(0.0))
+        .child(Texto::cuerpo("Un lugar, todo en orden.", barra::LEMA).tam(14.0).peso(500).espaciado(0.0))
 }
 
 /// `_SidebarWindowButton`: `IconButton` de 30 con icono de 20.

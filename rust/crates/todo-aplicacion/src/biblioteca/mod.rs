@@ -14,6 +14,7 @@ pub mod orden;
 pub mod progreso;
 pub mod steam;
 pub mod textos;
+pub mod wikis;
 
 pub use consulta::Filtros;
 pub use orden::Orden;

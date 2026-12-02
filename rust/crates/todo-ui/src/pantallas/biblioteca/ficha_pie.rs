@@ -1,7 +1,7 @@
-//! Pie de la ficha: Cerrar, Abrir páginas, el enlace externo, la guía de
+//! Pie de la ficha: Cerrar, Wiki (Obsidian), el enlace externo, la guía de
 //! Platino, Anterior / Siguiente y Editar.
 
-use gpui_kit::{div, prelude::*, px, Context, Div, SharedString, Stateful};
+use gpui_kit::{div, prelude::*, px, Context, Div, MouseButton, SharedString, Stateful};
 use todo_aplicacion::biblioteca::ficha;
 use todo_dominio::biblioteca::ElementoBiblioteca;
 use todo_dominio::enumerados::TipoBiblioteca;
@@ -20,8 +20,11 @@ type ConIcono = Option<(char, f32)>;
 pub fn pie(f: &Ficha, e: &ElementoBiblioteca, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div {
     let mut fila = div().pl(px(28.0)).pr(px(28.0)).pt(px(16.0)).pb(px(18.0)).flex().items_center().gap(px(10.0));
     fila = fila.child(secundario("ficha-cerrar", (None, None), "Cerrar", tema).on_click(cx.listener(|p, _, _, cx| p.cerrar_ficha(cx))));
-    let paginas = secundario("ficha-paginas", (Some((i::DESCRIPTION_OUTLINED, 18.0)), None), "Abrir páginas", tema);
-    fila = fila.child(paginas.on_click(cx.listener(|p, _, _, cx| p.avisar("Las páginas siguen en la app de siempre.", cx))));
+    // Clic: abre la wiki (o deja elegirla); botón derecho: cambiarla.
+    let wiki = secundario("ficha-wiki", (Some((i::AUTO_STORIES_OUTLINED, 18.0)), None), "Wiki", tema)
+        .on_click(cx.listener(|p, _, window, cx| p.wiki(false, window, cx)))
+        .on_mouse_down(MouseButton::Right, cx.listener(|p, _, window, cx| p.wiki(true, window, cx)));
+    fila = fila.child(wiki);
     if let Some(enlace) = ficha::enlace_externo(e.enlace.as_deref()) {
         let texto = format!("Abrir en {}", ficha::nombre_ficha_externa(e.tipo));
         fila = fila.child(secundario("ficha-enlace", (Some((i::OPEN_IN_NEW_ROUNDED, 18.0)), None), texto, tema).on_click(move |_, _, cx| cx.open_url(&enlace)));

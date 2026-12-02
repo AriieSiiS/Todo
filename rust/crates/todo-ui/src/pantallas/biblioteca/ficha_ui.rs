@@ -33,6 +33,8 @@ pub struct Ficha {
     /// Guía de Platino y horas de Steam del juego actual.
     pub guia: Option<PathBuf>,
     pub horas: Option<String>,
+    /// Nota de Obsidian con la wiki de la obra.
+    pub wiki: Option<String>,
     pub menu_estado: Option<Ancla>,
     pub notas: bool,
     pub citas: super::ficha_citas::EstadoCitas,
@@ -52,6 +54,7 @@ impl Ficha {
             pestana: 0,
             guia: None,
             horas: None,
+            wiki: None,
             menu_estado: None,
             notas: false,
             citas: Default::default(),
@@ -67,8 +70,9 @@ impl Ficha {
         &self.ids[self.indice.min(self.ids.len().saturating_sub(1))]
     }
 
-    /// Lee la guía y las horas del juego (archivos locales, sin red).
+    /// Lee la wiki y la guía y las horas del juego (archivos locales, sin red).
     pub(super) fn cargar(&mut self, espacio: &Espacio) {
+        self.wiki = super::wiki::de_obra(self.id());
         let enlace = espacio.obra(self.id()).filter(|e| e.tipo == TipoBiblioteca::Juego).and_then(|e| e.enlace.clone());
         self.guia = enlace.as_deref().and_then(todo_almacen::steam::guia_platino);
         self.horas = enlace.as_deref().and_then(todo_almacen::steam::minutos_jugados).map(ficha::horas);
