@@ -1,0 +1,14 @@
+{
+  "name": "todo-gemelo",
+  "private": true,
+  "version": "2.0.0",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --format=esm --minify --loader:.bin=binary --loader:.webp=dataurl --outfile=../../assets/home_twin_web/scene.js && node -e \"require('fs').copyFileSync('index.html','../../assets/home_twin_web/index.html')\""
+  },
+  "dependencies": {
+    "three": "0.186.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10"
+  }
+}
