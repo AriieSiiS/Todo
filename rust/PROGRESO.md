@@ -268,9 +268,17 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
   lectura de KOReader, tareas y notas del MCP) con recibos por `request_id`.
   Steam por el MCP sigue pendiente. Probado en real: agenda, libros y Hoy.
 
+- Kindle y Steam (2026-12-02): botones de Kindle en Ajustes (activar con
+  Todo cerrado, revocar, instalar el complemento). Steam desde Rust con la
+  misma conexión guardada por Flutter: guardar y comprobar, ver juegos y
+  logros, desconectar, limpiar la lista de deseados (token de sesión),
+  actualizar logros de la vista y de la ficha en Biblioteca, y las órdenes
+  de Steam del MCP por el puente (en segundo plano). Campo de texto con
+  clave oculta.
+
 ## Pendiente
 
-- Ajustes: botones de Kindle y Steam; sincronización con Google Calendar.
+- Sincronización con Google Calendar.
 - Pruebas de rendimiento y comparativa con Flutter.
 - Mejorar (pedido por Ale, 2026-12-02): `todo_lan_agent.exe` (el agente del
   Kindle, escrito en Dart) ocupa más memoria que toda la app en Rust. Pasarlo
