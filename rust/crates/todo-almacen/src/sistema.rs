@@ -90,7 +90,8 @@ pub fn carpeta_agente() -> PathBuf {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Kindle {
     pub con_todo_cerrado: bool,
-    pub dispositivos: Vec<String>,
+    /// Kindle emparejados: (id, nombre).
+    pub dispositivos: Vec<(String, String)>,
 }
 
 pub fn kindle(carpeta: &Path) -> Kindle {
@@ -100,7 +101,10 @@ pub fn kindle(carpeta: &Path) -> Kindle {
         .iter()
         .filter(|d| d.get("id").and_then(Value::as_str).is_some_and(|id| !id.is_empty()))
         .filter(|d| d.get("profile").and_then(Value::as_str) == Some("kindle"))
-        .map(|d| d.get("name").and_then(Value::as_str).unwrap_or("Android").to_owned())
+        .map(|d| {
+            let texto = |clave: &str, defecto: &str| d.get(clave).and_then(Value::as_str).unwrap_or(defecto).to_owned();
+            (texto("id", ""), texto("name", "Android"))
+        })
         .collect();
     Kindle { con_todo_cerrado: carpeta.join("kindle_enabled").exists(), dispositivos }
 }
@@ -165,7 +169,7 @@ mod pruebas {
         )
         .unwrap();
         let k = kindle(dir.path());
-        assert_eq!(k.dispositivos, vec!["Kindle KT5"]);
+        assert_eq!(k.dispositivos, vec![("a".to_owned(), "Kindle KT5".to_owned())]);
         assert!(!k.con_todo_cerrado);
     }
 }

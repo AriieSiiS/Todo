@@ -20,6 +20,7 @@ pub mod copia;
 pub mod escritor;
 pub mod gemelo;
 pub mod imagenes;
+pub mod kindle;
 pub mod puente;
 pub mod recetas;
 pub mod ropa_imagenes;

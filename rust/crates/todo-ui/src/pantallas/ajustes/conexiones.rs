@@ -1,6 +1,5 @@
-//! Conexión Kindle, Google Calendar y Steam. La versión en Rust solo
-//! enseña su estado: el agente Kindle y Steam se siguen gestionando desde la
-//! app actual y Google Calendar no se sincroniza.
+//! Conexión Kindle, Google Calendar y Steam. Google Calendar y Steam
+//! todavía solo enseñan su estado.
 
 use gpui_kit::{div, prelude::*, px, AnyElement, Context, Div};
 use todo_ui_kit::icono::Icono;
@@ -12,7 +11,6 @@ use todo_ui_kit::{boton, iconos as i, marco, Tema};
 use super::tarjeta::titulo_fila;
 use super::PantallaAjustes;
 
-const SOLO_CONSULTA_KINDLE: &str = "La conexión Kindle se sigue cambiando desde la app actual.";
 const SIN_GOOGLE: &str = "La versión nueva no se sincroniza con Google Calendar.";
 const SIN_STEAM: &str = "Steam todavía no está en la versión nueva.";
 
@@ -35,19 +33,21 @@ fn fila_lista(icono: char, titulo: String, final_: impl IntoElement, tema: &Tema
 }
 
 pub fn kindle(p: &PantallaAjustes, tema: &Tema, cx: &mut Context<PantallaAjustes>) -> AnyElement {
-    let interruptor = interruptor("kindle-cerrado", p.kindle.con_todo_cerrado, tema).on_click(avisar(SOLO_CONSULTA_KINDLE, cx));
+    let interruptor = interruptor("kindle-cerrado", p.kindle.con_todo_cerrado, tema).on_click(cx.listener(|p, _, _, cx| p.alternar_kindle(cx)));
     let cabecera = div()
         .min_h(px(48.0))
         .flex()
         .items_center()
         .child(div().flex_1().min_w_0().child(Texto::new("Conexión Kindle con Todo cerrado", tema.texto_fuerte).tam(16.0)))
         .child(interruptor);
-    let dispositivos = p.kindle.dispositivos.iter().enumerate().map(|(n, nombre)| {
-        let revocar = boton::de_icono(format!("revocar-kindle-{n}"), i::LINK_OFF_ROUNDED, tema.m3_variante).on_click(avisar(SOLO_CONSULTA_KINDLE, cx));
+    let dispositivos = p.kindle.dispositivos.iter().enumerate().map(|(n, (id, nombre))| {
+        let (id, nombre_aviso) = (id.clone(), nombre.clone());
+        let revocar = boton::de_icono(format!("revocar-kindle-{n}"), i::LINK_OFF_ROUNDED, tema.m3_variante)
+            .on_click(cx.listener(move |p, _, _, cx| p.revocar_kindle(&id, &nombre_aviso, cx)));
         fila_lista(i::MENU_BOOK_ROUNDED, nombre.clone(), revocar, tema)
     });
-    let instalar =
-        boton::contorno_con_icono("instalar-kindle", i::USB_ROUNDED, "Instalar o actualizar por USB", tema).on_click(avisar(SOLO_CONSULTA_KINDLE, cx));
+    let instalar = boton::contorno_con_icono("instalar-kindle", i::USB_ROUNDED, "Instalar o actualizar por USB", tema)
+        .on_click(cx.listener(|p, _, _, cx| p.instalar_kindle(cx)));
     div()
         .flex()
         .flex_col()

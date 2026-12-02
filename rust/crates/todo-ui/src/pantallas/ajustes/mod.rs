@@ -7,14 +7,14 @@
 //! - `lateral`: Ropa, «Secciones y pestañas», Categorías y Completadas.
 //! - `secciones`: el diálogo «Secciones y pestañas».
 //!
-//! La versión en Rust no toca nada de fuera de su copia de datos: Google
-//! Calendar no se sincroniza, la conexión Kindle y Steam solo se consultan,
-//! y las copias completas y los recordatorios solo se hacen cuando use los
-//! datos reales (las pruebas de avisos sí funcionan). «Conexión
+//! Google Calendar todavía no se sincroniza y Steam solo se consulta. Las
+//! copias completas y los recordatorios solo se hacen con los datos reales
+//! (con una carpeta de pruebas, las pruebas de avisos sí funcionan). «Conexión
 //! Android» no está porque la app de Android se retira.
 
 mod conexiones;
 mod dia;
+mod kindle;
 mod lateral;
 mod secciones;
 mod sistema;
@@ -58,6 +58,8 @@ pub struct PantallaAjustes {
     pestanas_abiertas: HashSet<Seccion>,
     copias: Option<ResumenCopias>,
     kindle: Kindle,
+    /// Instalando el complemento por USB (`_lanSyncBusy`).
+    kindle_ocupado: bool,
     /// SteamID guardado por la app Flutter (se lee en segundo plano).
     steam: Option<String>,
     steam_leido: bool,
@@ -84,6 +86,7 @@ impl PantallaAjustes {
             pestanas_abiertas: HashSet::new(),
             copias: None,
             kindle: externo::kindle(&externo::carpeta_agente()),
+            kindle_ocupado: false,
             steam: None,
             steam_leido: false,
             aviso: None,
