@@ -16,7 +16,7 @@ $raiz = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 if (-not $SinCompilar) {
     Push-Location $raiz
     try {
-        cargo build --release -p todo-app
+        cargo build --release -p todo-app -p todo-agente
         if ($LASTEXITCODE -ne 0) { throw 'No se pudo compilar la versión final.' }
     } finally { Pop-Location }
 }
@@ -78,6 +78,20 @@ if (-not (Test-Path -LiteralPath $inicio)) {
 if (Test-Path -LiteralPath $flutter) {
     $acceso = $shell.CreateShortcut("$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Todo Flutter (respaldo).lnk")
     $acceso.TargetPath = $flutter; $acceso.WorkingDirectory = (Split-Path $flutter); $acceso.IconLocation = "$flutter,0"; $acceso.Save()
+}
+# El agente del Kindle va en la carpeta de Flutter: la tarea programada y la
+# regla del cortafuegos apuntan a esa ruta. El de Dart queda como respaldo.
+$agente = Join-Path $raiz 'target\release\todo_lan_agent.exe'
+$destinoAgente = "$env:LOCALAPPDATA\Programs\Todo\todo_lan_agent.exe"
+if ((Test-Path -LiteralPath $agente) -and (Test-Path -LiteralPath (Split-Path $destinoAgente))) {
+    Stop-Process -Name 'todo_lan_agent' -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 500
+    $agenteDart = "$env:LOCALAPPDATA\Programs\Todo\todo_lan_agent.dart.exe"
+    if ((Test-Path -LiteralPath $destinoAgente) -and -not (Test-Path -LiteralPath $agenteDart)) {
+        Move-Item -LiteralPath $destinoAgente -Destination $agenteDart
+    }
+    Copy-Item -LiteralPath $agente -Destination $destinoAgente -Force
+    Start-Process -FilePath $destinoAgente -WindowStyle Hidden
 }
 # Que el explorador vuelva a leer los iconos de los accesos.
 Start-Process -FilePath "$env:SystemRoot\System32\ie4uinit.exe" -ArgumentList '-show' -WindowStyle Hidden -Wait -ErrorAction SilentlyContinue

@@ -94,7 +94,7 @@ fn sesion_activa(sesion: &Path) -> bool {
 /// En Windows, conectar a un puerto local cerrado tarda unos 2 s en fallar
 /// (y la sesión de un Todo cerrado suele quedar en el archivo). Un Todo
 /// abierto acepta la conexión al momento.
-fn escucha(puerto: u64) -> bool {
+pub fn escucha(puerto: u64) -> bool {
     let Ok(puerto) = u16::try_from(puerto) else { return false };
     let direccion = std::net::SocketAddr::from((std::net::Ipv4Addr::LOCALHOST, puerto));
     std::net::TcpStream::connect_timeout(&direccion, Duration::from_millis(50)).is_ok()

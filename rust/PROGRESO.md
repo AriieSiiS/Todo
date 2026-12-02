@@ -296,9 +296,21 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
   invalida la ventana en cada refresco de pantalla; no compensa parchearlo.
   `TODO_RUST_TIEMPOS=<archivo>` apunta los tiempos de cada paso al abrir.
 
+- Agente del Kindle en Rust (2026-12-02, crate `todo-agente`, binario
+  `todo_lan_agent.exe` con el icono de Todo): sustituye al de Dart (65 MB de
+  memoria) y usa ~2 MB. Solo Kindle: agenda, libros, marcas, lectura, lore
+  (diccionarios StarDict desde Obsidian) y `/v1/health`; Android retirado.
+  Mismo certificado y huella, mismo puerto 47832, mismos archivos de
+  `%LOCALAPPDATA%\Todo\lan_sync`. Con Todo abierto pasa las órdenes al
+  puente; con Todo cerrado las hace él si la marca `kindle_enabled` existe.
+  La app Rust toma el candado de escritor (`todo_state.json.lock`) mientras
+  está abierta, como Flutter. Se instala en
+  `%LOCALAPPDATA%\Programs\Todo\todo_lan_agent.exe` (la carpeta de Flutter:
+  la tarea «Todo - Android local» y la regla del cortafuegos apuntan ahí);
+  el de Dart queda como `todo_lan_agent.dart.exe`. `tooling/instalar.ps1` lo
+  compila e instala. OJO: al borrar Flutter hay que conservar ese exe (o
+  mover tarea y regla del cortafuegos, que pide administrador).
+
 ## Pendiente
 
-- Mejorar (pedido por Ale, 2026-12-02): `todo_lan_agent.exe` (el agente del
-  Kindle, escrito en Dart) ocupa más memoria que toda la app en Rust. Pasarlo
-  a Rust o hacerlo más ligero; explicarle a Ale qué hace y qué se gana.
 - Notas: separación de los títulos de bloque.

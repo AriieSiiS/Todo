@@ -36,6 +36,9 @@ fn main() {
         return;
     };
     tiempos::marcar("instancia");
+    // Como Flutter: mientras Todo está abierto, el agente del Kindle no
+    // escribe los datos por su cuenta (se los pasa por el puente).
+    let _candado = todo_almacen::candado::Candado::tomar(&rutas::carpeta_runtime(), std::time::Duration::from_secs(1)).ok();
     let preparado = arranque::preparar();
     tiempos::marcar("datos leídos");
     gpui_kit::application().run(move |cx: &mut App| abrir(preparado, &enlace, enlaces, cx));
