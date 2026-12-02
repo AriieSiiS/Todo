@@ -7,6 +7,7 @@
 pub mod agente;
 mod api;
 mod conexion;
+pub mod deseados;
 mod logros;
 pub mod vista;
 

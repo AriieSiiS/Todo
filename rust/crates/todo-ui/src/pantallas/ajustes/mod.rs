@@ -13,6 +13,7 @@
 //! Android» no está porque la app de Android se retira.
 
 mod conexiones;
+mod deseados_steam;
 mod dia;
 mod juegos_steam;
 mod kindle;
@@ -254,6 +255,7 @@ impl Render for PantallaAjustes {
             .children(self.secciones.then(|| secciones::dialogo(self, &tema, window, cx)))
             .children(self.copia_pedida.then(|| sistema::dialogo_copia(&tema, cx)))
             .children(self.steam.juegos.clone())
+            .children(self.steam.deseados.clone())
             .children(self.aviso.as_ref().map(|(t, _)| Aviso::new(t.clone())))
     }
 }

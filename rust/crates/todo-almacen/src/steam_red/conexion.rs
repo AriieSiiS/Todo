@@ -71,6 +71,17 @@ fn guardar_almacen(mapa: &Map<String, Value>) -> Result<(), String> {
     std::fs::rename(&temporal, &ruta).map_err(|_| error())
 }
 
+/// Otro secreto del almacén (p. ej. el token de sesión), si lo hay.
+pub(super) fn secreto(clave: &str) -> Result<Option<String>, String> {
+    Ok(almacen()?.get(clave).and_then(Value::as_str).map(str::to_owned))
+}
+
+pub(super) fn poner_secreto(clave: &str, valor: &str) -> Result<(), String> {
+    let mut mapa = almacen()?;
+    mapa.insert(clave.into(), Value::String(valor.to_owned()));
+    guardar_almacen(&mapa)
+}
+
 /// La conexión guardada, si la hay.
 pub(super) fn leer() -> Result<Option<Value>, String> {
     let Some(texto) = almacen()?.get(CLAVE).and_then(Value::as_str).map(str::to_owned) else { return Ok(None) };

@@ -145,6 +145,7 @@ fn fila(juego: &Juego, tema: &Tema, cx: &mut Context<JuegosSteam>) -> gpui_kit::
         .child(Texto::new(juego.horas(), tema.m3_variante).tam(14.0).una_linea());
     div()
         .id(SharedString::from(format!("juego-steam-{app}")))
+        .w_full()
         .h(px(72.0))
         .px(px(16.0))
         .flex()

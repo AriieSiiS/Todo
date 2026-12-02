@@ -7,7 +7,8 @@ use todo_almacen::steam_red;
 use todo_ui_kit::campo::{Campo, Estilo, EventoCampo};
 use todo_ui_kit::Tema;
 
-use super::juegos_steam::JuegosSteam;
+use super::deseados_steam::DeseadosSteam;
+use super::juegos_steam::{Cerrar, JuegosSteam};
 use super::PantallaAjustes;
 
 /// Lo que enseña la tarjeta.
@@ -21,11 +22,12 @@ pub struct EstadoSteam {
     /// Perfil y clave; se crean al dibujar la tarjeta (hace falta la ventana).
     pub campos: Option<(Entity<Campo>, Entity<Campo>)>,
     pub juegos: Option<Entity<JuegosSteam>>,
+    pub deseados: Option<Entity<DeseadosSteam>>,
 }
 
 impl Default for EstadoSteam {
     fn default() -> Self {
-        Self { configurado: false, ocupado: true, mensaje: String::new(), perfil: None, campos: None, juegos: None }
+        Self { configurado: false, ocupado: true, mensaje: String::new(), perfil: None, campos: None, juegos: None, deseados: None }
     }
 }
 
@@ -134,12 +136,26 @@ impl PantallaAjustes {
             return;
         }
         let juegos = cx.new(|cx| JuegosSteam::new(window, cx));
-        cx.subscribe(&juegos, |p, _, _: &super::juegos_steam::Cerrar, cx| {
+        cx.subscribe(&juegos, |p, _, _: &Cerrar, cx| {
             p.steam.juegos = None;
             cx.notify();
         })
         .detach();
         self.steam.juegos = Some(juegos);
+        cx.notify();
+    }
+
+    pub(super) fn limpiar_deseados(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.steam.ocupado {
+            return;
+        }
+        let deseados = cx.new(|cx| DeseadosSteam::new(window, cx));
+        cx.subscribe(&deseados, |p, _, _: &Cerrar, cx| {
+            p.steam.deseados = None;
+            cx.notify();
+        })
+        .detach();
+        self.steam.deseados = Some(deseados);
         cx.notify();
     }
 }

@@ -12,7 +12,6 @@ use super::tarjeta::titulo_fila;
 use super::PantallaAjustes;
 
 const SIN_GOOGLE: &str = "La versión nueva no se sincroniza con Google Calendar.";
-const SIN_DESEADOS: &str = "Limpiar la lista de deseados todavía no está en la versión nueva.";
 
 type AlPulsar = Box<dyn Fn(&gpui_kit::ClickEvent, &mut gpui_kit::Window, &mut gpui_kit::App)>;
 
@@ -140,7 +139,7 @@ fn botones_steam(p: &PantallaAjustes, tema: &Tema, cx: &mut Context<PantallaAjus
                     .on_click(cx.listener(|p, _, window, cx| p.ver_juegos_steam(window, cx))),
             )
             .child(
-                boton::contorno("steam-deseados", tema).child(boton::etiqueta("Limpiar lista de deseados", tema.texto_fuerte)).on_click(avisar(SIN_DESEADOS, cx)),
+                boton::contorno("steam-deseados", tema).child(boton::etiqueta("Limpiar lista de deseados", tema.texto_fuerte)).on_click(cx.listener(|p, _, window, cx| p.limpiar_deseados(window, cx))),
             )
             .child(boton::texto("steam-desconectar", "Desconectar", tema).on_click(cx.listener(|p, _, _, cx| p.desconectar_steam(cx))));
     }
