@@ -9,6 +9,7 @@
 mod arranque;
 mod fallos;
 mod instancia;
+mod tiempos;
 
 use std::path::PathBuf;
 use std::sync::mpsc::Receiver;
@@ -21,6 +22,7 @@ use todo_ui::datos::Datos;
 use todo_ui::Raiz;
 
 fn main() {
+    tiempos::empezar();
     fallos::registrar();
     let argumentos: Vec<String> = std::env::args().collect();
     match argumentos.get(1).map(String::as_str) {
@@ -33,17 +35,21 @@ fn main() {
     let Some(enlaces) = instancia::reclamar(&enlace) else {
         return;
     };
+    tiempos::marcar("instancia");
     let preparado = arranque::preparar();
+    tiempos::marcar("datos leídos");
     gpui_kit::application().run(move |cx: &mut App| abrir(preparado, &enlace, enlaces, cx));
 }
 
 /// Carga fuentes, datos y avisos y abre la ventana principal.
 fn abrir(preparado: Result<(Espacio, PathBuf), String>, enlace: &str, enlaces: Receiver<String>, cx: &mut App) {
+    tiempos::marcar("gpui");
     gpui_kit::init(cx);
     todo_ui_kit::campo::registrar_teclas(cx);
     if let Err(error) = todo_ui_kit::fuentes::cargar(cx) {
         eprintln!("No se pudieron cargar las fuentes: {error}");
     }
+    tiempos::marcar("fuentes");
     let (espacio, ruta) = match preparado {
         Ok(listo) => listo,
         Err(error) => {
@@ -53,14 +59,21 @@ fn abrir(preparado: Result<(Espacio, PathBuf), String>, enlace: &str, enlaces: R
         }
     };
     let avisos = todo_avisos::Avisos::iniciar(rutas::usa_datos_reales(), rutas::recurso("assets/branding/todo_logo.png"));
+    tiempos::marcar("avisos");
     let datos = Datos::crear(espacio, ruta, avisos, cx);
+    tiempos::marcar("espacio");
     escuchar_puente(datos.clone(), cx);
     todo_ui::google::iniciar(&datos, cx);
     let portadas = [rutas::carpeta_rust("library_covers"), rutas::carpeta_flutter("library_covers"), rutas::recurso("assets/colecciones/portadas")];
     todo_ui_kit::imagen::preparar_medianas(portadas.into());
     let raiz = datos.clone();
+    tiempos::marcar("abriendo ventana");
     match cx.open_window(opciones_ventana(cx), |_, cx| cx.new(|cx| Raiz::new(raiz, cx))) {
-        Ok(ventana) => escuchar_enlaces(ventana, datos.clone(), enlaces, cx),
+        Ok(ventana) => {
+            tiempos::marcar("ventana creada");
+            let _ = ventana.update(cx, |_, window, _| window.on_next_frame(|_, _| tiempos::marcar("primer fotograma")));
+            escuchar_enlaces(ventana, datos.clone(), enlaces, cx);
+        }
         Err(error) => {
             eprintln!("No se pudo abrir la ventana: {error}");
             cx.quit();

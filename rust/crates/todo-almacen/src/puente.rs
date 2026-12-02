@@ -84,8 +84,20 @@ fn token() -> Result<String, String> {
 fn sesion_activa(sesion: &Path) -> bool {
     let Some(datos) = std::fs::read_to_string(sesion).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) else { return false };
     let (Some(puerto), Some(token)) = (datos.get("port").and_then(Value::as_u64), datos.get("token").and_then(Value::as_str)) else { return false };
+    if !escucha(puerto) {
+        return false;
+    }
     let peticion = ureq::get(&format!("http://127.0.0.1:{puerto}/health")).timeout(Duration::from_secs(1)).set("Authorization", &format!("Bearer {token}"));
     peticion.call().is_ok_and(|r| r.status() == 200)
+}
+
+/// En Windows, conectar a un puerto local cerrado tarda unos 2 s en fallar
+/// (y la sesión de un Todo cerrado suele quedar en el archivo). Un Todo
+/// abierto acepta la conexión al momento.
+fn escucha(puerto: u64) -> bool {
+    let Ok(puerto) = u16::try_from(puerto) else { return false };
+    let direccion = std::net::SocketAddr::from((std::net::Ipv4Addr::LOCALHOST, puerto));
+    std::net::TcpStream::connect_timeout(&direccion, Duration::from_millis(50)).is_ok()
 }
 
 fn cabecera(nombre: &str, valor: &str) -> Option<Header> {
