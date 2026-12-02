@@ -284,9 +284,20 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
   ahora». La sesión guardada caducó el 16/11 (la app OAuth está en modo de
   prueba: los permisos duran 7 días); hay que desconectar y conectar.
 
+- Rendimiento (2026-12-02, `target/medida/medir.ps1`, 3 arranques de cada
+  una con la misma copia de datos): Rust usa 110 MB al abrir frente a 195 de
+  Flutter, 165 MB privados tras 33 cambios de sección frente a 470, y 45 ms
+  de CPU por cambio de sección frente a 120. Instalada ocupa 49 MB frente a
+  489. La ventana tardaba 2,3 s: al abrir se comprobaba la sesión vieja del
+  puente llamando a un puerto cerrado, que en Windows tarda 2 s en fallar.
+  Arreglado: ahora sale con todo dibujado en ~0,5 s (Flutter enseña la
+  ventana vacía a los 0,4 s y la rellena después). En reposo Rust gasta
+  ~1,8 % de un núcleo frente a 0,8: es el hilo de vsync de GPUI, que
+  invalida la ventana en cada refresco de pantalla; no compensa parchearlo.
+  `TODO_RUST_TIEMPOS=<archivo>` apunta los tiempos de cada paso al abrir.
+
 ## Pendiente
 
-- Pruebas de rendimiento y comparativa con Flutter.
 - Mejorar (pedido por Ale, 2026-12-02): `todo_lan_agent.exe` (el agente del
   Kindle, escrito en Dart) ocupa más memoria que toda la app en Rust. Pasarlo
   a Rust o hacerlo más ligero; explicarle a Ale qué hace y qué se gana.
