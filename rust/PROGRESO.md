@@ -276,9 +276,16 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
   de Steam del MCP por el puente (en segundo plano). Campo de texto con
   clave oculta.
 
+- Google Calendar (2026-12-02): conexión OAuth (PKCE, servidor local en
+  127.0.0.1, `todo_almacen::google`) con la misma sesión y ajustes que
+  Flutter; lectura incremental con `syncToken` (completa cada 60 días o si
+  Google lo pide), subida y borrado de eventos y de tareas enlazadas.
+  Sincroniza al abrir, cada 5 minutos, tras cada cambio y con «Sincronizar
+  ahora». La sesión guardada caducó el 16/11 (la app OAuth está en modo de
+  prueba: los permisos duran 7 días); hay que desconectar y conectar.
+
 ## Pendiente
 
-- Sincronización con Google Calendar.
 - Pruebas de rendimiento y comparativa con Flutter.
 - Mejorar (pedido por Ale, 2026-12-02): `todo_lan_agent.exe` (el agente del
   Kindle, escrito en Dart) ocupa más memoria que toda la app en Rust. Pasarlo
