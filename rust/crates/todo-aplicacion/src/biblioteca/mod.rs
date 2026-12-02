@@ -12,6 +12,7 @@ pub mod estadisticas;
 pub mod ficha;
 pub mod orden;
 pub mod progreso;
+pub mod steam;
 pub mod textos;
 
 pub use consulta::Filtros;

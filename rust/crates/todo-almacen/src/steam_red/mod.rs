@@ -132,6 +132,13 @@ fn vinculo_de(config: &Value, ficha: &str) -> Value {
     json!({"item_id": ficha, "appid": app, "name": nombre, "link_version": version})
 }
 
+/// Fichas enlazadas con un juego de Steam en la conexión guardada.
+pub fn enlaces_guardados() -> Result<Vec<(String, u64)>, String> {
+    let config = conexion::leer()?;
+    let enlaces = config.as_ref().and_then(|c| c.get("links")?.as_object().cloned()).unwrap_or_default();
+    Ok(enlaces.into_iter().filter_map(|(ficha, app)| Some((ficha, app.as_u64()?))).collect())
+}
+
 /// Enlace de una ficha con su juego (`binding`).
 pub fn vinculo(ficha: &str) -> Result<Value, String> {
     Ok(vinculo_de(&requerida()?, ficha))

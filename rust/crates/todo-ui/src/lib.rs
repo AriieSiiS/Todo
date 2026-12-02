@@ -15,7 +15,7 @@ pub mod editores;
 pub mod google;
 pub mod oculta;
 pub mod pantallas;
-mod puente_steam;
+pub mod puente_steam;
 pub mod shell;
 pub mod wrapped;
 

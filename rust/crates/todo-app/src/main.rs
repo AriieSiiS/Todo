@@ -62,10 +62,7 @@ fn abrir(preparado: Result<(Espacio, PathBuf), String>, enlace: &str, enlaces: R
     tiempos::marcar("avisos");
     let datos = Datos::crear(espacio, ruta, avisos, cx);
     tiempos::marcar("espacio");
-    escuchar_puente(datos.clone(), cx);
-    todo_ui::google::iniciar(&datos, cx);
-    let portadas = [rutas::carpeta_rust("library_covers"), rutas::carpeta_flutter("library_covers"), rutas::recurso("assets/colecciones/portadas")];
-    todo_ui_kit::imagen::preparar_medianas(portadas.into());
+    en_segundo_plano(&datos, cx);
     let raiz = datos.clone();
     tiempos::marcar("abriendo ventana");
     match cx.open_window(opciones_ventana(cx), |_, cx| cx.new(|cx| Raiz::new(raiz, cx))) {
@@ -83,6 +80,16 @@ fn abrir(preparado: Result<(Espacio, PathBuf), String>, enlace: &str, enlaces: R
         datos.update(cx, |d, cx| d.abrir_enlace(enlace, cx));
     }
     cx.activate(true);
+}
+
+/// Lo que sigue funcionando con la ventana abierta: el puente local, Google
+/// Calendar, los enlaces de Steam y las portadas medianas.
+fn en_segundo_plano(datos: &Entity<Datos>, cx: &mut App) {
+    escuchar_puente(datos.clone(), cx);
+    todo_ui::google::iniciar(datos, cx);
+    todo_ui::puente_steam::completar_enlaces(datos, cx);
+    let portadas = [rutas::carpeta_rust("library_covers"), rutas::carpeta_flutter("library_covers"), rutas::recurso("assets/colecciones/portadas")];
+    todo_ui_kit::imagen::preparar_medianas(portadas.into());
 }
 
 /// Maximizada; al restaurarla queda centrada a 1600×960.

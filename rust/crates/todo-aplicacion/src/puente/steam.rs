@@ -33,6 +33,7 @@ pub struct Enlace {
 impl Enlace {
     /// Guarda el recibo con el vínculo nuevo.
     pub fn terminar(self, espacio: &mut Espacio, vinculo: Value) -> Respuesta {
+        espacio.completar_enlaces_steam(&[(self.ficha.clone(), self.app)]);
         recibos::terminar(espacio, self.operacion, json!({"link": vinculo}))
     }
 }

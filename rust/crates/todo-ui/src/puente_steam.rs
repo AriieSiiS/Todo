@@ -1,7 +1,7 @@
 //! Órdenes de Steam del puente (MCP): van a la red, así que se atienden en
 //! segundo plano y la interfaz no se para mientras Steam contesta.
 
-use gpui_kit::Context;
+use gpui_kit::{App, Context, Entity};
 use serde_json::{json, Value};
 use todo_almacen::puente::{Peticion, Salida};
 use todo_almacen::steam_red;
@@ -22,6 +22,22 @@ fn en_segundo_plano(respuesta: Respuesta, trabajo: impl FnOnce() -> Result<Value
             let _ = respuesta.send(salida(trabajo()));
         })
         .detach();
+}
+
+/// Al abrir: los juegos enlazados con Steam solo en la conexión (como los
+/// dejaba Flutter) reciben el enlace a la tienda, para que se vean sus logros.
+pub fn completar_enlaces(datos: &Entity<Datos>, cx: &mut App) {
+    let datos = datos.downgrade();
+    cx.spawn(async move |cx| {
+        let enlaces = cx.background_executor().spawn(async { steam_red::enlaces_guardados() }).await;
+        let Ok(enlaces) = enlaces else { return };
+        let _ = datos.update(cx, |d, cx| {
+            if d.espacio.completar_enlaces_steam(&enlaces) > 0 {
+                d.persistir(cx);
+            }
+        });
+    })
+    .detach();
 }
 
 impl Datos {
