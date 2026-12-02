@@ -1,5 +1,12 @@
 # AGENTS
 
+## Rust es la app
+
+Desde diciembre de 2026 la app es la de Rust (`rust/`, ver `README.md` y
+`rust/PROGRESO.md`). El código de Flutter, el agente en Dart y Android están en
+la rama `flutter`, solo de respaldo: no se desarrollan. Las lecciones de abajo
+siguen valiendo para la app de Rust salvo las que hablan de Flutter.
+
 ## Lecciones
 
 - Cuando se genere el diccionario de lore desde Obsidian, publicar el contenido que el usuario tiene en sus fichas. Usar la ficha del libro para identificar el diccionario y no usar el capítulo ni el progreso como filtro. Cuando se muestre una ficha de lore, evitar repetir el nombre y mostrar el texto con el alto disponible, sin la fila de Wikipedia, Buscar y Cerrar.
