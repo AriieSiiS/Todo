@@ -29,6 +29,7 @@ struct Datos {
     min: usize,
     max: Option<usize>,
     recorte: bool,
+    oculto: bool,
     /// Se ve la etiqueta dentro (vacío y sin foco): en un campo de varias
     /// líneas va centrada en vertical (`alignLabelWithHint: false`).
     etiqueta_dentro: bool,
@@ -45,13 +46,18 @@ impl Datos {
             min: campo.min_lineas,
             max: campo.max_lineas,
             recorte: campo.recorte,
+            oculto: campo.oculto,
             etiqueta_dentro: !campo.etiqueta.is_empty() && !campo.etiqueta_arriba(window),
         }
     }
 
     fn medir(&self, ancho: f32, window: &mut Window) -> (Forma, Option<Forma>) {
         let corte = (self.max != Some(1)).then_some(ancho);
-        let forma = forma::medir(&self.texto, &self.estilo, &self.tramos, corte, window);
+        let forma = if self.oculto {
+            forma::medir_oculto(&self.texto, &self.estilo, corte, window)
+        } else {
+            forma::medir(&self.texto, &self.estilo, &self.tramos, corte, window)
+        };
         let pista = (self.texto.is_empty() && !self.pista.is_empty()).then(|| forma::medir(&self.pista, &self.estilo.de_pista(), &[], corte, window));
         (forma, pista)
     }

@@ -36,6 +36,8 @@ pub struct EstadoLogros {
     menu: Option<(String, Ancla)>,
     /// «Nuevo grupo de logros» para ese logro.
     nuevo: Option<(String, Entity<Campo>)>,
+    /// Se están pidiendo a Steam.
+    pub actualizando: bool,
 }
 
 impl EstadoLogros {
@@ -56,7 +58,7 @@ impl EstadoLogros {
 
 /// `_compare`: desbloqueados del más reciente al más antiguo; después los
 /// pendientes, de los más comunes a los más raros.
-fn ordenar(lista: &mut [&Logro]) {
+pub(crate) fn ordenar(lista: &mut [&Logro]) {
     lista.sort_by(|a, b| {
         let (sa, sb) = (a.desbloqueado == Some(true), b.desbloqueado == Some(true));
         if sa != sb {
@@ -69,7 +71,7 @@ fn ordenar(lista: &mut [&Logro]) {
     });
 }
 
-fn decimal(valor: f64) -> String {
+pub(crate) fn decimal(valor: f64) -> String {
     format!("{valor:.1}").replace('.', ",")
 }
 
@@ -77,7 +79,8 @@ pub fn panel(estado: &EstadoLogros, ancho: f32, cx: &Context<PantallaBiblioteca>
     let tema = Tema::actual(cx);
     let Some(datos) = &estado.datos else {
         let texto = Texto::cuerpo("Este juego aún no tiene logros guardados.", tema.texto_suave);
-        return div().size_full().flex().items_center().justify_center().child(texto).into_any_element();
+        let actualizar = super::steam::boton_actualizar("actualizar-logros-ficha", super::steam::ICONO_FICHA, estado.actualizando, &tema, cx);
+        return div().size_full().flex().flex_col().gap(px(8.0)).items_center().justify_center().child(texto).child(actualizar).into_any_element();
     };
     let mut visibles: Vec<&Logro> = datos
         .lista
@@ -96,14 +99,7 @@ pub fn panel(estado: &EstadoLogros, ancho: f32, cx: &Context<PantallaBiblioteca>
     } else {
         lista(estado, &visibles, ancho, &tema, cx).into_any_element()
     };
-    let fraccion = if datos.total == 0 { 0.0 } else { datos.desbloqueados as f32 / datos.total as f32 };
-    let barra = div()
-        .h(px(8.0))
-        .flex_none()
-        .rounded(px(6.0))
-        .overflow_hidden()
-        .bg(tema.m3_contenedor_maximo)
-        .child(div().h_full().w(gpui_kit::relative(fraccion.clamp(0.0, 1.0))).bg(tema.m3_primario));
+    let barra = barra_logros(datos, &tema);
     div()
         .size_full()
         .flex()
@@ -114,6 +110,18 @@ pub fn panel(estado: &EstadoLogros, ancho: f32, cx: &Context<PantallaBiblioteca>
         .child(div().h(px(14.0)).flex_none())
         .child(div().flex_1().min_h_0().child(cuerpo))
         .into_any_element()
+}
+
+/// `LinearProgressIndicator` de 8 con lo desbloqueado.
+pub(crate) fn barra_logros(datos: &Logros, tema: &Tema) -> Div {
+    let fraccion = if datos.total == 0 { 0.0 } else { datos.desbloqueados as f32 / datos.total as f32 };
+    div()
+        .h(px(8.0))
+        .flex_none()
+        .rounded(px(6.0))
+        .overflow_hidden()
+        .bg(tema.m3_contenedor_maximo)
+        .child(div().h_full().w(gpui_kit::relative(fraccion.clamp(0.0, 1.0))).bg(tema.m3_primario))
 }
 
 fn centrado(texto: &'static str, tema: &Tema) -> AnyElement {
@@ -129,8 +137,7 @@ fn resumen(estado: &EstadoLogros, datos: &Logros, tema: &Tema, cx: &Context<Pant
         .child(Texto::new(format!(" de {} logros", datos.total), tema.texto_fuerte).tam(16.0).peso(600));
     let detalle = datos.porcentaje.map_or(String::new(), |p| format!("{} % completado", decimal(p)));
     let textos = div().flex_1().min_w_0().flex().flex_col().child(cifras).child(div().h(px(2.0))).child(Texto::new(detalle, tema.m3_variante).tam(13.0));
-    let actualizar = boton::de_icono("actualizar-logros", i::REFRESH_ROUNDED, tema.m3_variante)
-        .on_click(cx.listener(|p, _, _, cx| p.avisar("Los logros de Steam se actualizan en la app de siempre.", cx)));
+    let actualizar = super::steam::boton_actualizar("actualizar-logros-ficha", super::steam::ICONO_FICHA, estado.actualizando, tema, cx);
     div().flex().items_center().child(textos).child(div().w(px(12.0))).child(filtros(estado.filtro, tema, cx)).child(actualizar)
 }
 
@@ -276,13 +283,24 @@ fn textos_logro(l: &Logro, hecho: bool, tema: &Tema) -> Div {
         .child(Texto::new(pie(l), if hecho { argb(VERDE) } else { tema.m3_variante }).tam(11.0).peso(600).una_linea())
 }
 
-/// `_AchievementTile`.
+/// `_AchievementTile` con el menú del botón derecho (grupos).
 fn tarjeta(l: &Logro, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> impl IntoElement {
+    let id = l.id.clone();
+    tarjeta_logro(l, tema).on_mouse_down(
+        MouseButton::Right,
+        cx.listener(move |p, ev: &MouseDownEvent, _, cx| {
+            let menu = (id.clone(), Ancla::Raton(ev.position));
+            p.con_logros(cx, move |l| l.menu = Some(menu));
+        }),
+    )
+}
+
+/// `_AchievementTile`.
+pub(crate) fn tarjeta_logro(l: &Logro, tema: &Tema) -> Div {
     let hecho = l.desbloqueado == Some(true);
     let verde = argb(VERDE);
     let (icono, textos) = (icono_logro(l, hecho, tema), textos_logro(l, hecho, tema));
     let borde = if hecho { borde_de_color(verde, 12.0).border(px(1.6)) } else { borde_de_color(tema.m3_divisor, 12.0) };
-    let id = l.id.clone();
     div()
         .relative()
         .h(px(112.0))
@@ -295,13 +313,6 @@ fn tarjeta(l: &Logro, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> impl Int
         .child(icono)
         .child(div().w(px(12.0)).flex_none())
         .child(textos)
-        .on_mouse_down(
-            MouseButton::Right,
-            cx.listener(move |p, ev: &MouseDownEvent, _, cx| {
-                let menu = (id.clone(), Ancla::Raton(ev.position));
-                p.con_logros(cx, move |l| l.menu = Some(menu));
-            }),
-        )
 }
 
 /// Fecha, «Estado no disponible» y rareza.

@@ -138,12 +138,6 @@ pub fn secreto_flutter(clave: &str) -> Option<String> {
     mapa.get(clave)?.as_str().map(str::to_owned)
 }
 
-/// SteamID guardado por la app Flutter (`todo.steam.connection.v1`).
-pub fn perfil_steam() -> Option<String> {
-    let conexion: Value = serde_json::from_str(&secreto_flutter("todo.steam.connection.v1")?).ok()?;
-    conexion.get("steamid")?.as_str().map(str::to_owned)
-}
-
 #[cfg(test)]
 mod pruebas {
     use super::*;

@@ -68,7 +68,7 @@ impl Ficha {
     }
 
     /// Lee la guía y las horas del juego (archivos locales, sin red).
-    fn cargar(&mut self, espacio: &Espacio) {
+    pub(super) fn cargar(&mut self, espacio: &Espacio) {
         let enlace = espacio.obra(self.id()).filter(|e| e.tipo == TipoBiblioteca::Juego).and_then(|e| e.enlace.clone());
         self.guia = enlace.as_deref().and_then(todo_almacen::steam::guia_platino);
         self.horas = enlace.as_deref().and_then(todo_almacen::steam::minutos_jugados).map(ficha::horas);

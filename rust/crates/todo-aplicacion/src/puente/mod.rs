@@ -11,6 +11,7 @@ mod kindle;
 mod lectura;
 mod notas;
 mod recibos;
+pub mod steam;
 mod tareas;
 
 use serde_json::{Map, Value};
@@ -51,10 +52,11 @@ impl Respuesta {
 
 pub type Resultado = Result<Respuesta, Rechazo>;
 
-const SIN_STEAM: &str = "Steam todavía no está disponible en la versión nueva de Todo.";
-const ID_MCP: &str = "request_id debe tener entre 8 y 128 letras, cifras, guiones o guiones bajos.";
+/// Las órdenes de Steam se preparan con [`steam::preparar`] y no llegan aquí.
+const SIN_STEAM: &str = "Steam se atiende aparte en la versión nueva de Todo.";
+pub(super) const ID_MCP: &str = "request_id debe tener entre 8 y 128 letras, cifras, guiones o guiones bajos.";
 
-/// Ejecuta una orden del agente Kindle o del MCP.
+/// Ejecuta una orden del agente Kindle o del MCP (salvo las de Steam).
 pub fn ejecutar(espacio: &mut Espacio, nombre: &str, argumentos: &Argumentos) -> Resultado {
     if nombre == "get_steam_games" || nombre == "get_steam_achievements" {
         return Err(Rechazo::new(SIN_STEAM));
@@ -79,7 +81,7 @@ pub fn ejecutar(espacio: &mut Espacio, nombre: &str, argumentos: &Argumentos) ->
     tareas::ejecutar(espacio, nombre, argumentos, operacion)
 }
 
-fn no_permitida() -> Rechazo {
+pub(super) fn no_permitida() -> Rechazo {
     Rechazo::new("La herramienta o alguno de sus campos no está permitido.")
 }
 

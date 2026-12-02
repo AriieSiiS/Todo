@@ -10,7 +10,7 @@ const CLAVE: &str = "agentOperationReceipts";
 const MAXIMO: usize = 10_000;
 
 /// Orden nueva, con lo que se guardará en su recibo.
-pub(super) struct Operacion {
+pub struct Operacion {
     id: String,
     huella: String,
 }

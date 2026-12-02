@@ -21,13 +21,14 @@ mod comun;
 mod editor;
 mod ficha_citas;
 mod ficha_estadisticas;
-mod ficha_logros;
+pub(crate) mod ficha_logros;
 mod ficha_pie;
 mod ficha_ui;
 mod graficas;
 mod lateral;
 mod lista_tipo;
 mod portadas;
+mod steam;
 mod wrapped;
 
 use std::collections::HashMap;
@@ -139,6 +140,8 @@ pub struct PantallaBiblioteca {
     /// Hueco de los controles de la derecha de la barra y de la rejilla.
     medida_barra: Medida,
     medida_rejilla: Medida,
+    /// Logros de Steam actualizándose.
+    actualizando: Option<steam::Actualizando>,
 }
 
 /// Filtros de Biblioteca y Propósitos y el área, como se dejaron.
@@ -190,6 +193,7 @@ impl PantallaBiblioteca {
             foco_ficha: cx.focus_handle(),
             medida_barra: Medida::default(),
             medida_rejilla: Medida::default(),
+            actualizando: None,
         }
     }
 

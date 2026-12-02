@@ -7,17 +7,19 @@
 //! - `lateral`: Ropa, «Secciones y pestañas», Categorías y Completadas.
 //! - `secciones`: el diálogo «Secciones y pestañas».
 //!
-//! Google Calendar todavía no se sincroniza y Steam solo se consulta. Las
+//! Google Calendar todavía no se sincroniza. Las
 //! copias completas y los recordatorios solo se hacen con los datos reales
 //! (con una carpeta de pruebas, las pruebas de avisos sí funcionan). «Conexión
 //! Android» no está porque la app de Android se retira.
 
 mod conexiones;
 mod dia;
+mod juegos_steam;
 mod kindle;
 mod lateral;
 mod secciones;
 mod sistema;
+mod steam;
 mod tarjeta;
 
 use std::collections::HashSet;
@@ -60,9 +62,7 @@ pub struct PantallaAjustes {
     kindle: Kindle,
     /// Instalando el complemento por USB (`_lanSyncBusy`).
     kindle_ocupado: bool,
-    /// SteamID guardado por la app Flutter (se lee en segundo plano).
-    steam: Option<String>,
-    steam_leido: bool,
+    steam: steam::EstadoSteam,
     aviso: Option<(String, u32)>,
     /// Último fallo al mostrar un aviso de prueba (`notificationError`).
     error_avisos: Option<String>,
@@ -87,8 +87,7 @@ impl PantallaAjustes {
             copias: None,
             kindle: externo::kindle(&externo::carpeta_agente()),
             kindle_ocupado: false,
-            steam: None,
-            steam_leido: false,
+            steam: steam::EstadoSteam::default(),
             aviso: None,
             error_avisos: None,
             copia_pedida: false,
@@ -104,18 +103,6 @@ impl PantallaAjustes {
             let resumen = cx.background_executor().spawn(async { externo::resumen_copias(&externo::carpeta_copias()) }).await;
             let _ = p.update(cx, |p, cx| {
                 p.copias = Some(resumen);
-                cx.notify();
-            });
-        })
-        .detach();
-    }
-
-    fn cargar_steam(&self, cx: &mut Context<Self>) {
-        cx.spawn(async move |p, cx| {
-            let perfil = cx.background_executor().spawn(async { externo::perfil_steam() }).await;
-            let _ = p.update(cx, |p, cx| {
-                p.steam = perfil;
-                p.steam_leido = true;
                 cx.notify();
             });
         })
@@ -213,13 +200,13 @@ impl PantallaAjustes {
     }
 
     /// Tarjeta plegable con su contenido si está abierta.
-    fn tarjeta(&self, t: Tarjeta, tema: &Tema, cx: &mut Context<Self>) -> AnyElement {
+    fn tarjeta(&self, t: Tarjeta, tema: &Tema, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let contenido = self.abiertas.contains(&t).then(|| match t {
             Tarjeta::Dia => dia::regla(self, tema, cx),
             Tarjeta::Avisos => dia::avisos(self, tema, cx),
             Tarjeta::Kindle => conexiones::kindle(self, tema, cx),
             Tarjeta::Google => conexiones::google(self, tema, cx),
-            Tarjeta::Steam => conexiones::steam(self, tema, cx),
+            Tarjeta::Steam => conexiones::steam(self, tema, window, cx),
             Tarjeta::Copias => sistema::copias(self, tema, cx),
             Tarjeta::Ropa => lateral::ropa(self, tema, cx),
             Tarjeta::Secciones => lateral::secciones(tema, cx),
@@ -231,9 +218,10 @@ impl PantallaAjustes {
         tarjeta::tarjeta(t, contenido, tema, cx).into_any_element()
     }
 
-    fn columna(&self, id: &'static str, tarjetas: &[Tarjeta], tema: &Tema, cx: &mut Context<Self>) -> Div {
+    fn columna(&self, id: &'static str, tarjetas: &[Tarjeta], window: &Window, cx: &mut Context<Self>) -> Div {
+        let tema = &Tema::actual(cx);
         let lista = div().id(id).size_full().overflow_y_scroll().flex().flex_col().gap(px(16.0));
-        let lista = tarjetas.iter().fold(lista, |l, &t| l.child(self.tarjeta(t, tema, cx)));
+        let lista = tarjetas.iter().fold(lista, |l, &t| l.child(self.tarjeta(t, tema, window, cx)));
         div().h_full().min_h_0().child(lista)
     }
 }
@@ -241,12 +229,15 @@ impl PantallaAjustes {
 impl Render for PantallaAjustes {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let tema = Tema::actual(cx);
+        if self.abiertas.contains(&Tarjeta::Steam) {
+            self.preparar_steam(window, cx);
+        }
         let ancho = f32::from(window.viewport_size().width) - FUERA_DEL_CONTENIDO;
         let cuerpo = if ancho < ANCHO_DOS_COLUMNAS {
-            self.columna("ajustes", &Tarjeta::UNA_COLUMNA, &tema, cx).w_full()
+            self.columna("ajustes", &Tarjeta::UNA_COLUMNA, window, cx).w_full()
         } else {
-            let izquierda = self.columna("ajustes-izquierda", &Tarjeta::IZQUIERDA, &tema, cx).flex_1().min_w_0();
-            let derecha = self.columna("ajustes-derecha", &Tarjeta::DERECHA, &tema, cx).w(px(360.0)).flex_none();
+            let izquierda = self.columna("ajustes-izquierda", &Tarjeta::IZQUIERDA, window, cx).flex_1().min_w_0();
+            let derecha = self.columna("ajustes-derecha", &Tarjeta::DERECHA, window, cx).w(px(360.0)).flex_none();
             div().size_full().flex().child(izquierda).child(div().w(px(18.0)).flex_none()).child(derecha)
         };
         div()
@@ -262,6 +253,7 @@ impl Render for PantallaAjustes {
             .children(dia::menu(self, cx))
             .children(self.secciones.then(|| secciones::dialogo(self, &tema, window, cx)))
             .children(self.copia_pedida.then(|| sistema::dialogo_copia(&tema, cx)))
+            .children(self.steam.juegos.clone())
             .children(self.aviso.as_ref().map(|(t, _)| Aviso::new(t.clone())))
     }
 }

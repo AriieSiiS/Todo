@@ -22,7 +22,10 @@ pub fn logros(enlace: &str) -> Option<(usize, usize)> {
 }
 
 fn guardado(enlace: &str) -> Option<Value> {
-    let app = app_de(enlace)?;
+    guardado_de_app(app_de(enlace)?)
+}
+
+fn guardado_de_app(app: u64) -> Option<Value> {
     let ruta = rutas::carpeta_flutter("steam_icons").join(app.to_string()).join("logros.json");
     serde_json::from_str(&std::fs::read_to_string(ruta).ok()?).ok()
 }
@@ -76,11 +79,16 @@ impl Logro {
 
 /// Logros guardados del juego con ese enlace (`savedAchievements`).
 pub fn logros_de(enlace: &str) -> Option<Logros> {
-    let datos = guardado(enlace)?;
+    logros_de_app(app_de(enlace)?)
+}
+
+/// Logros guardados de una app de Steam.
+pub fn logros_de_app(app: u64) -> Option<Logros> {
+    let datos = guardado_de_app(app)?;
     let lista = datos.get("achievements")?.as_array()?.iter().map(Logro::de).collect();
     let numero = |clave| datos.get(clave).and_then(Value::as_f64).map_or(0, |n| n as i64);
     Some(Logros {
-        app: app_de(enlace)?,
+        app,
         desbloqueados: numero("unlocked"),
         total: numero("total"),
         porcentaje: datos.get("completion_percent").and_then(Value::as_f64),

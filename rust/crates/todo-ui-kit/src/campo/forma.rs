@@ -203,3 +203,21 @@ fn corridas(estilo: &Estilo, tramos: &[Tramo], inicio: usize, largo: usize) -> V
     }
     salida
 }
+
+/// Puntos en lugar de letras (`obscureText`), con los índices del texto real
+/// para que el cursor y la selección sigan funcionando igual.
+pub fn medir_oculto(texto: &str, estilo: &Estilo, corte: Option<f32>, window: &mut Window) -> Forma {
+    const PUNTO: char = '•';
+    let puntos: String = std::iter::repeat_n(PUNTO, texto.chars().count()).collect();
+    let mut forma = medir(&puntos, estilo, &[], corte, window);
+    let indices: Vec<usize> = texto.char_indices().map(|(i, _)| i).chain(std::iter::once(texto.len())).collect();
+    let real = |i: usize| indices.get(i / PUNTO.len_utf8()).copied().unwrap_or(texto.len());
+    for linea in &mut forma.lineas {
+        linea.inicio = real(linea.inicio);
+        linea.fin = real(linea.fin);
+        for letra in &mut linea.letras {
+            letra.indice = real(letra.indice);
+        }
+    }
+    forma
+}

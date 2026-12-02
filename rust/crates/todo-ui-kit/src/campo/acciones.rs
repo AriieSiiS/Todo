@@ -326,7 +326,7 @@ impl Campo {
     }
 
     fn copiar(&self, cx: &mut Context<Self>) {
-        if !self.seleccion.is_empty() {
+        if !self.seleccion.is_empty() && !self.oculto {
             cx.write_to_clipboard(ClipboardItem::new_string(self.texto[self.seleccion.clone()].to_owned()));
         }
     }

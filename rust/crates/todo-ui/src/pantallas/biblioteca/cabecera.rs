@@ -14,7 +14,8 @@ pub fn cabecera(p: &PantallaBiblioteca, tema: &Tema, cx: &Context<PantallaBiblio
     let mut acciones = div().flex().flex_wrap().justify_end().items_start().gap(px(12.0));
     let tipo = (p.area != Area::Colecciones).then_some(f.tipo).flatten();
     if tipo == Some(TipoBiblioteca::Juego) {
-        acciones = acciones.child(icono("actualizar-logros", i::SYNC_ROUNDED, "Actualizar logros sigue en la app de siempre.", tema, cx));
+        let ocupado = p.actualizando == Some(super::steam::Actualizando::Vista);
+        acciones = acciones.child(super::steam::boton_actualizar("actualizar-logros", super::steam::ICONO_VISTA, ocupado, tema, cx));
     }
     acciones = acciones
         .child(boton::de_icono("wrapped-biblioteca", i::AUTO_AWESOME_ROUNDED, tema.m3_icono).on_click(cx.listener(|p, _, _, cx| p.abrir_centro_wrapped(cx))));
@@ -37,10 +38,6 @@ pub fn cabecera(p: &PantallaBiblioteca, tema: &Tema, cx: &Context<PantallaBiblio
         p.anadir(None, estado, window, cx);
     }));
     pagina::cabecera("Biblioteca", acciones.child(anadir), tema)
-}
-
-fn icono(id: &'static str, icono: char, aviso: &'static str, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> impl IntoElement {
-    boton::de_icono(id, icono, tema.m3_icono).on_click(cx.listener(move |p, _, _, cx| p.avisar(aviso, cx)))
 }
 
 /// Años uno al lado del otro, de menor a mayor (`_LibraryGoalYearButton`).

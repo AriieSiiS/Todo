@@ -1,7 +1,7 @@
-//! Conexión Kindle, Google Calendar y Steam. Google Calendar y Steam
-//! todavía solo enseñan su estado.
+//! Conexión Kindle, Google Calendar y Steam. Google Calendar todavía solo
+//! enseña su estado.
 
-use gpui_kit::{div, prelude::*, px, AnyElement, Context, Div};
+use gpui_kit::{div, prelude::*, px, AnyElement, Context, Div, Window};
 use todo_ui_kit::icono::Icono;
 use todo_ui_kit::interruptor::interruptor;
 use todo_ui_kit::tema::argb;
@@ -12,7 +12,7 @@ use super::tarjeta::titulo_fila;
 use super::PantallaAjustes;
 
 const SIN_GOOGLE: &str = "La versión nueva no se sincroniza con Google Calendar.";
-const SIN_STEAM: &str = "Steam todavía no está en la versión nueva.";
+const SIN_DESEADOS: &str = "Limpiar la lista de deseados todavía no está en la versión nueva.";
 
 type AlPulsar = Box<dyn Fn(&gpui_kit::ClickEvent, &mut gpui_kit::Window, &mut gpui_kit::App)>;
 
@@ -123,35 +123,48 @@ fn campo_fijo(etiqueta: &'static str, valor: Option<String>, tema: &Tema) -> Div
     }
 }
 
-pub fn steam(p: &PantallaAjustes, tema: &Tema, cx: &mut Context<PantallaAjustes>) -> AnyElement {
-    let configurado = p.steam.is_some();
-    let ayuda = if configurado { "Déjala vacía para conservar la clave guardada." } else { "Introduce aquí la clave; no la envíes por chat." };
-    let etiqueta = if p.steam_leido { "Guardar y comprobar" } else { "Comprobando…" };
+/// «Guardar y comprobar» y, con la conexión hecha, el resto de acciones.
+fn botones_steam(p: &PantallaAjustes, tema: &Tema, cx: &mut Context<PantallaAjustes>) -> Div {
+    let etiqueta = if p.steam.ocupado { "Comprobando…" } else { "Guardar y comprobar" };
     let mut botones = div()
         .flex()
         .flex_wrap()
         .gap_x(px(10.0))
         .gap_y(px(8.0))
-        .child(boton::relleno_con_icono("steam-guardar", i::LINK, etiqueta, tema).on_click(avisar(SIN_STEAM, cx)));
-    if configurado {
+        .child(boton::relleno_con_icono("steam-guardar", i::LINK, etiqueta, tema).on_click(cx.listener(|p, _, _, cx| p.guardar_steam(cx))));
+    if p.steam.configurado {
         botones = botones
-            .child(boton::contorno("steam-juegos", tema).child(boton::etiqueta("Ver juegos", tema.texto_fuerte)).on_click(avisar(SIN_STEAM, cx)))
             .child(
-                boton::contorno("steam-deseados", tema).child(boton::etiqueta("Limpiar lista de deseados", tema.texto_fuerte)).on_click(avisar(SIN_STEAM, cx)),
+                boton::contorno("steam-juegos", tema)
+                    .child(boton::etiqueta("Ver juegos", tema.texto_fuerte))
+                    .on_click(cx.listener(|p, _, window, cx| p.ver_juegos_steam(window, cx))),
             )
-            .child(boton::texto("steam-desconectar", "Desconectar", tema).on_click(avisar(SIN_STEAM, cx)));
+            .child(
+                boton::contorno("steam-deseados", tema).child(boton::etiqueta("Limpiar lista de deseados", tema.texto_fuerte)).on_click(avisar(SIN_DESEADOS, cx)),
+            )
+            .child(boton::texto("steam-desconectar", "Desconectar", tema).on_click(cx.listener(|p, _, _, cx| p.desconectar_steam(cx))));
     }
-    botones = botones
+    botones
         .child(boton::texto("steam-clave", "Obtener clave", tema).on_click(|_, _, cx| cx.open_url("https://steamcommunity.com/dev/apikey")))
-        .child(boton::texto("steam-privacidad", "Privacidad de Steam", tema).on_click(|_, _, cx| cx.open_url("https://steamcommunity.com/my/edit/settings/")));
-    let mensaje =
-        configurado.then(|| div().pt(px(10.0)).child(Texto::cuerpo("Conexión guardada. Comprueba el acceso a Steam cuando quieras.", tema.texto_fuerte)));
+        .child(boton::texto("steam-privacidad", "Privacidad de Steam", tema).on_click(|_, _, cx| cx.open_url("https://steamcommunity.com/my/edit/settings/")))
+}
+
+pub fn steam(p: &PantallaAjustes, tema: &Tema, window: &Window, cx: &mut Context<PantallaAjustes>) -> AnyElement {
+    let s = &p.steam;
+    let ayuda = if s.configurado { "Déjala vacía para conservar la clave guardada." } else { "Introduce aquí la clave; no la envíes por chat." };
+    let botones = botones_steam(p, tema, cx);
+    let mensaje = (!s.mensaje.is_empty()).then(|| div().pt(px(10.0)).child(Texto::cuerpo(s.mensaje.clone(), tema.texto_fuerte)));
+    let campo = |entidad: Option<&gpui_kit::Entity<todo_ui_kit::campo::Campo>>, etiqueta: &'static str| match entidad {
+        Some(e) => marco::con_etiqueta(tema, e, None, window, cx),
+        None => campo_fijo(etiqueta, None, tema),
+    };
+    let (perfil, clave) = (s.campos.as_ref().map(|c| &c.0), s.campos.as_ref().map(|c| &c.1));
     div()
         .flex()
         .flex_col()
-        .child(campo_fijo("SteamID o enlace del perfil", p.steam.clone(), tema))
+        .child(campo(perfil, "SteamID o enlace del perfil"))
         .child(div().h(px(12.0)))
-        .child(campo_fijo("Clave de la API de Steam", None, tema))
+        .child(campo(clave, "Clave de la API de Steam"))
         .child(div().pt(px(4.0)).pl(px(20.0)).child(Texto::new(ayuda, tema.m3_variante).tam(12.0).alto(1.45).espaciado(0.4)))
         .child(div().h(px(12.0)))
         .child(botones)

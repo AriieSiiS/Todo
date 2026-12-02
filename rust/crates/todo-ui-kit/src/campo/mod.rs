@@ -153,6 +153,8 @@ pub struct Campo {
     recorte: bool,
     /// Lo que sube el texto por el recorte (se calcula al dibujar).
     ajuste_y: f32,
+    /// Puntos en lugar de letras y sin copiar (`obscureText`).
+    oculto: bool,
 }
 
 impl EventEmitter<EventoCampo> for Campo {}
@@ -203,6 +205,7 @@ impl Campo {
             bloque: false,
             recorte: false,
             ajuste_y: 0.0,
+            oculto: false,
         }
     }
 
@@ -210,6 +213,12 @@ impl Campo {
     pub fn en_bloque(mut self) -> Self {
         self.bloque = true;
         self.max_lineas = None;
+        self
+    }
+
+    /// Para claves: se ven puntos y no se puede copiar.
+    pub fn oculto(mut self) -> Self {
+        self.oculto = true;
         self
     }
 

@@ -55,6 +55,15 @@ impl Datos {
     /// Atiende una orden del Kindle o del MCP. Si cambia datos, se guardan
     /// antes de contestar, para que el agente sepa que ya está a salvo.
     pub fn atender_puente(&mut self, peticion: Peticion, cx: &mut Context<Self>) {
+        if let Some(preparada) = todo_aplicacion::puente::steam::preparar(&self.espacio, &peticion.nombre, &peticion.argumentos) {
+            match preparada {
+                Ok(trabajo) => self.atender_steam(trabajo, peticion, cx),
+                Err(rechazo) => {
+                    let _ = peticion.respuesta.send(Salida::Rechazo(rechazo.0));
+                }
+            }
+            return;
+        }
         let salida = match todo_aplicacion::puente::ejecutar(&mut self.espacio, &peticion.nombre, &peticion.argumentos) {
             Ok(respuesta) => {
                 if respuesta.guardar {
