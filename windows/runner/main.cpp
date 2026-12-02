@@ -32,7 +32,7 @@ constexpr wchar_t kTodoNotificationClsid[] =
 constexpr wchar_t kTodoSingleInstanceMutex[] =
     L"Local\\AlejandroAfonso.Todo.SingleInstance";
 constexpr wchar_t kTodoWindowClass[] = L"FLUTTER_RUNNER_WIN32_WINDOW";
-constexpr wchar_t kTodoWindowTitle[] = L"todo";
+constexpr wchar_t kTodoWindowTitle[] = L"FLUTTER (respaldo)";
 
 struct JumpTaskDefinition {
   const wchar_t* title;

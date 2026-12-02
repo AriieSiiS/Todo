@@ -671,6 +671,24 @@ class _Sidebar extends StatelessWidget {
                           letterSpacing: 0,
                         ),
                       ),
+                      // Versión de respaldo: que no se confunda con la de Rust.
+                      Container(
+                        key: const ValueKey('marca-flutter'),
+                        margin: const EdgeInsets.only(top: 10),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFD32F2F),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Text(
+                          'FLUTTER · respaldo',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
