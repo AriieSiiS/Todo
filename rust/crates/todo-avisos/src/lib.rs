@@ -13,6 +13,8 @@ mod sistema;
 mod sistema;
 mod xml;
 
+pub use sistema::identificar_proceso;
+
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::time::Duration;

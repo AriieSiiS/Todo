@@ -21,3 +21,6 @@ impl Sistema {
         Err(NO_DISPONIBLE.into())
     }
 }
+
+/// Sin Windows no hay identidad de proceso que poner.
+pub fn identificar_proceso() {}

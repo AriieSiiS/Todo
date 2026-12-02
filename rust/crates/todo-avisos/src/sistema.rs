@@ -72,6 +72,14 @@ impl Sistema {
     }
 }
 
+/// Da al proceso la misma identidad que los avisos y los accesos directos,
+/// para que la ventana se agrupe en su icono anclado de la barra de tareas.
+#[allow(unsafe_code)]
+pub fn identificar_proceso() {
+    // SAFETY: solo pasa una cadena válida que Windows copia.
+    let _ = unsafe { windows::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID(&HSTRING::from(IDENTIDAD)) };
+}
+
 #[allow(unsafe_code)]
 fn iniciar_winrt() {
     // SAFETY: se llama una sola vez, al empezar el hilo de avisos, antes de

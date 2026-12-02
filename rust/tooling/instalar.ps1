@@ -1,8 +1,6 @@
 ﻿# Instala Todo en Rust como la app de diario: compila la versión final, copia
 # todo-rust.exe a su carpeta y hace que los accesos de la barra de tareas, el
-# menú Inicio y el escritorio abran Rust. La app Flutter no se borra: sus
-# accesos originales se guardan la primera vez en %LOCALAPPDATA%\Todo\accesos_flutter
-# y queda un acceso «Todo Flutter (respaldo)» en el menú Inicio.
+# menú Inicio y el escritorio abran Rust (accesos.ps1). La app Flutter no se borra.
 # Los recursos (fuentes, catálogo, guiones de copia) se leen del repositorio.
 param(
     [string]$InstallDirectory = "$env:LOCALAPPDATA\Programs\Todo-rust",
@@ -42,43 +40,15 @@ if ((Get-FileHash -LiteralPath $origen).Hash -ne (Get-FileHash -LiteralPath $des
     throw 'Falló la verificación de todo-rust.exe.'
 }
 
-$flutter = "$env:LOCALAPPDATA\Programs\Todo\todo.exe"
-$respaldo = "$env:LOCALAPPDATA\Todo\accesos_flutter"
-$shell = New-Object -ComObject WScript.Shell
-$carpetas = @(
-    "$env:APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar",
-    "$env:APPDATA\Microsoft\Windows\Start Menu\Programs",
-    [Environment]::GetFolderPath('Desktop')
-)
-$accesos = foreach ($carpeta in $carpetas) {
-    Get-ChildItem -LiteralPath $carpeta -Filter '*.lnk' -Recurse -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -notlike '*respaldo*' -and $shell.CreateShortcut($_.FullName).TargetPath -in @($flutter, $destino) }
-}
-$cambiados = 0
-foreach ($archivo in $accesos) {
-    if (-not (Test-Path -LiteralPath $respaldo)) { New-Item -ItemType Directory -Path $respaldo -Force | Out-Null }
-    $copia = Join-Path $respaldo (($archivo.FullName -replace '[:\\]', '_'))
-    if (-not (Test-Path -LiteralPath $copia)) { Copy-Item -LiteralPath $archivo.FullName -Destination $copia }
-    $acceso = $shell.CreateShortcut($archivo.FullName)
-    $acceso.TargetPath = $destino
-    $acceso.WorkingDirectory = $InstallDirectory
-    $acceso.IconLocation = "$destino,0"
-    $acceso.Arguments = ''
-    $acceso.Description = 'Todo'
-    $acceso.Save()
-    $cambiados++
-}
-# Siempre hay un acceso en el menú Inicio (búsqueda de Windows).
-$inicio = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Todo.lnk"
-if (-not (Test-Path -LiteralPath $inicio)) {
-    $acceso = $shell.CreateShortcut($inicio)
-    $acceso.TargetPath = $destino; $acceso.WorkingDirectory = $InstallDirectory; $acceso.IconLocation = "$destino,0"; $acceso.Save()
-    $cambiados++
-}
-if (Test-Path -LiteralPath $flutter) {
-    $acceso = $shell.CreateShortcut("$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Todo Flutter (respaldo).lnk")
-    $acceso.TargetPath = $flutter; $acceso.WorkingDirectory = (Split-Path $flutter); $acceso.IconLocation = "$flutter,0"; $acceso.Save()
-}
+# Accesos con una tarea programada (ver accesos.ps1).
+$registro = "$env:LOCALAPPDATA\Todo\accesos.log"
+$guion = Join-Path $PSScriptRoot 'accesos.ps1'
+$accion = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -Command `"& '$guion' -InstallDirectory '$InstallDirectory' *> '$registro'`""
+Register-ScheduledTask -TaskName 'Todo - accesos' -Action $accion -Force | Out-Null
+Start-ScheduledTask -TaskName 'Todo - accesos'
+do { Start-Sleep -Milliseconds 500 } while ((Get-ScheduledTask -TaskName 'Todo - accesos').State -eq 'Running')
+Unregister-ScheduledTask -TaskName 'Todo - accesos' -Confirm:$false
+$cambiados = (Get-Content -LiteralPath $registro -ErrorAction SilentlyContinue) -join ' '
 # El agente del Kindle va en la carpeta de Flutter: la tarea programada y la
 # regla del cortafuegos apuntan a esa ruta. El de Dart queda como respaldo.
 $agente = Join-Path $raiz 'target\release\todo_lan_agent.exe'
@@ -91,10 +61,11 @@ if ((Test-Path -LiteralPath $agente) -and (Test-Path -LiteralPath (Split-Path $d
         Move-Item -LiteralPath $destinoAgente -Destination $agenteDart
     }
     Copy-Item -LiteralPath $agente -Destination $destinoAgente -Force
-    Start-Process -FilePath $destinoAgente -WindowStyle Hidden
+    # Con su tarea programada, para que no dependa de esta consola.
+    Start-ScheduledTask -TaskName 'Todo - Android local' -ErrorAction SilentlyContinue
 }
-# Que el explorador vuelva a leer los iconos de los accesos.
-Start-Process -FilePath "$env:SystemRoot\System32\ie4uinit.exe" -ArgumentList '-show' -WindowStyle Hidden -Wait -ErrorAction SilentlyContinue
 $version = (Get-Item -LiteralPath $destino).VersionInfo.ProductVersion
-Write-Output "Todo $version instalado en $destino; accesos actualizados: $cambiados."
-if ($Abrir) { Start-Process -FilePath (Join-Path $InstallDirectory 'todo-rust.exe') }
+Write-Output "Todo $version instalado en $destino. $cambiados"
+# Por el explorador, como si se abriera desde su acceso (y no como hija de
+# esta consola).
+if ($Abrir) { Start-Process -FilePath 'explorer.exe' -ArgumentList (Join-Path $InstallDirectory 'todo-rust.exe') }
