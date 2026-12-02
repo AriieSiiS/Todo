@@ -7,7 +7,7 @@
 //! - `lateral`: Ropa, «Secciones y pestañas», Categorías y Completadas.
 //! - `secciones`: el diálogo «Secciones y pestañas».
 //!
-//! Google Calendar todavía no se sincroniza. Las
+//! Las
 //! copias completas y los recordatorios solo se hacen con los datos reales
 //! (con una carpeta de pruebas, las pruebas de avisos sí funcionan). «Conexión
 //! Android» no está porque la app de Android se retira.
@@ -15,6 +15,7 @@
 mod conexiones;
 mod deseados_steam;
 mod dia;
+mod google;
 mod juegos_steam;
 mod kindle;
 mod lateral;
@@ -64,6 +65,8 @@ pub struct PantallaAjustes {
     /// Instalando el complemento por USB (`_lanSyncBusy`).
     kindle_ocupado: bool,
     steam: steam::EstadoSteam,
+    /// ID y secreto del cliente OAuth de Google.
+    google_campos: Option<(Entity<todo_ui_kit::campo::Campo>, Entity<todo_ui_kit::campo::Campo>)>,
     aviso: Option<(String, u32)>,
     /// Último fallo al mostrar un aviso de prueba (`notificationError`).
     error_avisos: Option<String>,
@@ -89,6 +92,7 @@ impl PantallaAjustes {
             kindle: externo::kindle(&externo::carpeta_agente()),
             kindle_ocupado: false,
             steam: steam::EstadoSteam::default(),
+            google_campos: None,
             aviso: None,
             error_avisos: None,
             copia_pedida: false,
@@ -206,7 +210,7 @@ impl PantallaAjustes {
             Tarjeta::Dia => dia::regla(self, tema, cx),
             Tarjeta::Avisos => dia::avisos(self, tema, cx),
             Tarjeta::Kindle => conexiones::kindle(self, tema, cx),
-            Tarjeta::Google => conexiones::google(self, tema, cx),
+            Tarjeta::Google => conexiones::google(self, tema, window, cx),
             Tarjeta::Steam => conexiones::steam(self, tema, window, cx),
             Tarjeta::Copias => sistema::copias(self, tema, cx),
             Tarjeta::Ropa => lateral::ropa(self, tema, cx),
@@ -232,6 +236,9 @@ impl Render for PantallaAjustes {
         let tema = Tema::actual(cx);
         if self.abiertas.contains(&Tarjeta::Steam) {
             self.preparar_steam(window, cx);
+        }
+        if self.abiertas.contains(&Tarjeta::Google) {
+            self.preparar_google(window, cx);
         }
         let ancho = f32::from(window.viewport_size().width) - FUERA_DEL_CONTENIDO;
         let cuerpo = if ancho < ANCHO_DOS_COLUMNAS {

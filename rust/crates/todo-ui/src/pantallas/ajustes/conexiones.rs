@@ -1,7 +1,8 @@
-//! Conexión Kindle, Google Calendar y Steam. Google Calendar todavía solo
-//! enseña su estado.
+//! Conexión Kindle, Google Calendar y Steam.
 
-use gpui_kit::{div, prelude::*, px, AnyElement, Context, Div, Window};
+use gpui_kit::{div, prelude::*, px, AnyElement, Context, Div, SharedString, Window};
+
+use crate::pantallas::miniaturas::comun::girando;
 use todo_ui_kit::icono::Icono;
 use todo_ui_kit::interruptor::interruptor;
 use todo_ui_kit::tema::argb;
@@ -10,14 +11,6 @@ use todo_ui_kit::{boton, iconos as i, marco, Tema};
 
 use super::tarjeta::titulo_fila;
 use super::PantallaAjustes;
-
-const SIN_GOOGLE: &str = "La versión nueva no se sincroniza con Google Calendar.";
-
-type AlPulsar = Box<dyn Fn(&gpui_kit::ClickEvent, &mut gpui_kit::Window, &mut gpui_kit::App)>;
-
-fn avisar(texto: &'static str, cx: &Context<PantallaAjustes>) -> AlPulsar {
-    Box::new(cx.listener(move |p, _, _, cx| p.avisar(texto, cx)))
-}
 
 /// Fila de `ListTile` sin relleno: icono, título y una acción al final.
 fn fila_lista(icono: char, titulo: String, final_: impl IntoElement, tema: &Tema) -> Div {
@@ -78,15 +71,25 @@ fn texto_ultima(ultima: Option<chrono::NaiveDateTime>) -> String {
     }
 }
 
-pub fn google(p: &PantallaAjustes, tema: &Tema, cx: &mut Context<PantallaAjustes>) -> AnyElement {
-    let espacio = &p.datos.read(cx).espacio;
-    let error = espacio.estado.extra.get("calendarSettings").and_then(|a| a.get("lastError")).and_then(|v| v.as_str()).unwrap_or_default().to_owned();
+pub fn google(p: &PantallaAjustes, tema: &Tema, window: &Window, cx: &mut Context<PantallaAjustes>) -> AnyElement {
+    let datos = p.datos.read(cx);
+    let error = datos.espacio.google_error();
+    let ocupado = datos.google.ocupado();
+    let conexion = datos.espacio.google_conectado();
     let mut columna = div().flex().flex_col().items_start();
-    columna = match espacio.google_conectado() {
+    columna = match conexion {
         Some((correo, ultima)) => {
-            let ultima = texto_ultima(ultima.map(|f| f.componentes()));
-            let sincronizar = boton::relleno_con_icono("sincronizar-google", i::SYNC_ROUNDED, "Sincronizar ahora", tema).on_click(avisar(SIN_GOOGLE, cx));
-            let desconectar = boton::contorno_con_icono("desconectar-google", i::LINK_OFF_ROUNDED, "Desconectar", tema).on_click(avisar(SIN_GOOGLE, cx));
+            let ultima = texto_ultima(ultima.map(|f| f.en_local()));
+            let sincronizar = if ocupado {
+                boton::relleno(SharedString::from("sincronizar-google"), tema)
+                    .opacity(0.6)
+                    .child(girando(16.0, 2.0, boton::tinta_relleno(tema)))
+                    .child(div().w(px(8.0)))
+                    .child(boton::etiqueta("Sincronizar ahora", boton::tinta_relleno(tema)))
+            } else {
+                boton::relleno_con_icono("sincronizar-google", i::SYNC_ROUNDED, "Sincronizar ahora", tema).on_click(cx.listener(|p, _, _, cx| p.sincronizar_google(cx)))
+            };
+            let desconectar = boton::contorno_con_icono("desconectar-google", i::LINK_OFF_ROUNDED, "Desconectar", tema).on_click(cx.listener(|p, _, _, cx| p.desconectar_google(cx)));
             columna
                 .child(titulo_fila(format!("Conectado como {correo}"), tema))
                 .child(div().h(px(4.0)))
@@ -94,20 +97,31 @@ pub fn google(p: &PantallaAjustes, tema: &Tema, cx: &mut Context<PantallaAjustes
                 .child(div().h(px(12.0)))
                 .child(div().flex().flex_wrap().gap(px(8.0)).child(sincronizar).child(desconectar))
         }
-        None => {
-            let conectar = boton::relleno_con_icono("conectar-google", i::LINK_ROUNDED, "Conectar con Google", tema).on_click(avisar(SIN_GOOGLE, cx));
-            columna
-                .child(texto_suave(
-                    "Crea en Google Cloud un ID de cliente OAuth de tipo «Aplicación de escritorio», activa la API de Google Calendar y pega aquí el ID y el secreto. Solo se sincroniza tu calendario principal.",
-                ))
-                .child(div().h(px(12.0)))
-                .child(conectar)
-        }
+        None => sin_conectar(p, columna, tema, window, cx),
     };
     if !error.is_empty() {
         columna = columna.child(div().h(px(10.0))).child(Texto::new(error, argb(0xFFB0_5A2C)));
     }
     columna.into_any_element()
+}
+
+/// Sin conectar: la explicación, el ID y el secreto, y «Conectar con Google».
+fn sin_conectar(p: &PantallaAjustes, columna: Div, tema: &Tema, window: &Window, cx: &mut Context<PantallaAjustes>) -> Div {
+    let conectar = boton::relleno_con_icono("conectar-google", i::LINK_ROUNDED, "Conectar con Google", tema).on_click(cx.listener(|p, _, _, cx| p.conectar_google(cx)));
+    let columna = columna.child(texto_suave(
+        "Crea en Google Cloud un ID de cliente OAuth de tipo «Aplicación de escritorio», activa la API de Google Calendar y pega aquí el ID y el secreto. Solo se sincroniza tu calendario principal.",
+    ));
+    let campos = p.campos_google().map(|(id, secreto)| {
+        div()
+            .w_full()
+            .pt(px(12.0))
+            .flex()
+            .flex_col()
+            .child(marco::con_etiqueta(tema, id, None, window, cx))
+            .child(div().h(px(10.0)))
+            .child(marco::con_etiqueta(tema, secreto, None, window, cx))
+    });
+    columna.children(campos).child(div().h(px(12.0))).child(conectar)
 }
 
 /// Campo de texto de solo lectura con la etiqueta subida (o dentro si está vacío).

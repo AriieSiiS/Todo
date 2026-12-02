@@ -19,6 +19,7 @@ pub mod comparar;
 pub mod copia;
 pub mod escritor;
 pub mod gemelo;
+pub mod google;
 pub mod imagenes;
 pub mod kindle;
 pub mod puente;

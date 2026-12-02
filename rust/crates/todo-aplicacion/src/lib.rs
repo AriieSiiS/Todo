@@ -10,6 +10,7 @@ pub mod biblioteca;
 pub mod busqueda;
 pub mod calendario;
 pub mod calendario_cambios;
+pub mod calendario_google;
 pub mod categorias;
 pub mod completadas;
 pub mod compras;

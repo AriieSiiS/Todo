@@ -127,6 +127,9 @@ impl Espacio {
             self.estado.tareas[i].subtareas.push(id.clone());
         }
         self.cambiar_subtareas(&id, &datos.subtareas);
+        if datos.sincronizar && calendario_conectado(&self.estado) {
+            self.google_marcar_tarea(&id);
+        }
         id
     }
 
@@ -157,6 +160,9 @@ impl Espacio {
             tarea.enlace_calendario = None;
         }
         self.cambiar_subtareas(id, &datos.subtareas);
+        if datos.sincronizar && calendario_conectado(&self.estado) {
+            self.google_marcar_tarea(id);
+        }
     }
 
     /// Tareas de una planta: solo se guardan la hora y los avisos.

@@ -21,6 +21,8 @@ pub struct Datos {
     /// Tarea que Hoy debe abrir porque se pulsó su aviso
     /// (`takeNotificationTaskToOpen`).
     pub tarea_pedida: Option<String>,
+    /// Sincronización con Google Calendar en marcha.
+    pub google: crate::google::EstadoGoogle,
 }
 
 impl Datos {
@@ -30,7 +32,7 @@ impl Datos {
             let _ = envio.unbounded_send(resultado);
         });
         avisos.programar(espacio.planes_de_aviso());
-        let datos = cx.new(|_| Self { espacio, escritor, guardado: None, ultimo_guardado: None, avisos, tarea_pedida: None });
+        let datos = cx.new(|_| Self { espacio, escritor, guardado: None, ultimo_guardado: None, avisos, tarea_pedida: None, google: Default::default() });
         escuchar_guardados(&datos, recepcion, cx);
         datos
     }
@@ -80,6 +82,13 @@ impl Datos {
     /// Aplica un cambio, lo manda guardar y redibuja.
     pub fn cambiar(&mut self, cx: &mut Context<Self>, cambio: impl FnOnce(&mut Espacio)) {
         cambio(&mut self.espacio);
+        self.persistir(cx);
+        self.tras_cambio_google(cx);
+    }
+
+    /// Manda guardar lo que hay, reprograma los avisos y redibuja (sin
+    /// avisar a la sincronización con Google, que es quien lo usa).
+    pub(crate) fn persistir(&mut self, cx: &mut Context<Self>) {
         self.escritor.guardar(self.espacio.estado.clone());
         self.avisos.programar(self.espacio.planes_de_aviso());
         cx.notify();

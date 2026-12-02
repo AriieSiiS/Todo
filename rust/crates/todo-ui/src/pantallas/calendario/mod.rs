@@ -6,8 +6,8 @@
 //! - `lateral`: el día elegido (en Mes y Semana).
 //! - `dialogos`: «Nuevo evento» o editarlo y «Reservar bloque».
 //!
-//! Los cambios de eventos quedan en los datos de Todo; la sincronización
-//! con Google todavía no está en la versión en Rust.
+//! Los cambios de eventos se envían a Google Calendar si está conectado
+//! (ver `crate::google`).
 
 mod agenda;
 mod dialogos;
@@ -293,7 +293,14 @@ fn fila_modos(p: &PantallaCalendario, modos: &[Modo], tema: &Tema, cx: &Context<
         }));
         div().flex().child(boton).child(div().w(px(10.0)))
     });
-    let sincronizar =
-        conectado.then(|| div().w(px(190.0)).flex().child(boton::secundario_cabecera("sincronizar", i::SYNC_ROUNDED, "Sincronizar ahora", tema).w_full()));
+    let sincronizando = p.datos.read(cx).google.sincronizando;
+    let sincronizar = conectado.then(|| {
+        let texto = if sincronizando { "Sincronizando…" } else { "Sincronizar ahora" };
+        let datos = p.datos.clone();
+        let boton = boton::secundario_cabecera("sincronizar", i::SYNC_ROUNDED, texto, tema)
+            .w_full()
+            .on_click(move |_, _, cx| datos.update(cx, |d, cx| d.sincronizar_google(cx)));
+        div().w(px(190.0)).flex().child(boton)
+    });
     div().h(px(48.0)).flex_none().flex().items_center().child(pestanas).child(div().flex_1()).children(hoy).children(sincronizar)
 }

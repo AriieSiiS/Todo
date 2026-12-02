@@ -55,6 +55,7 @@ fn abrir(preparado: Result<(Espacio, PathBuf), String>, enlace: &str, enlaces: R
     let avisos = todo_avisos::Avisos::iniciar(rutas::usa_datos_reales(), rutas::recurso("assets/branding/todo_logo.png"));
     let datos = Datos::crear(espacio, ruta, avisos, cx);
     escuchar_puente(datos.clone(), cx);
+    todo_ui::google::iniciar(&datos, cx);
     let portadas = [rutas::carpeta_rust("library_covers"), rutas::carpeta_flutter("library_covers"), rutas::recurso("assets/colecciones/portadas")];
     todo_ui_kit::imagen::preparar_medianas(portadas.into());
     let raiz = datos.clone();
