@@ -142,7 +142,7 @@ pub fn dialogo(p: &PantallaBiblioteca, window: &mut Window, cx: &Context<Pantall
             .flex_col()
             .child(cabecera(d, &v, e, cx))
             .child(div().h(px(14.0)))
-            .child(cuerpo(d, &v, e, &p.logros, cx)),
+            .child(cuerpo(d, &v, e, &p.logros, &p.sobre, cx)),
     );
     let yo = cx.weak_entity();
     let cerrar: dialogo::Accion = Rc::new(move |_, cx| {
@@ -258,7 +258,7 @@ fn con_menu_activo(boton: gpui_kit::Stateful<Div>, menu: MenuDetalle, activo: bo
 }
 
 /// Los apartados con su cabecera plegable y sus portadas.
-fn cuerpo(d: &Detalle, v: &Vista, e: &Espacio, logros: &HashMap<String, (usize, usize)>, cx: &Context<PantallaBiblioteca>) -> Div {
+fn cuerpo(d: &Detalle, v: &Vista, e: &Espacio, logros: &HashMap<String, (usize, usize)>, sobre: &(Option<String>, Option<String>), cx: &Context<PantallaBiblioteca>) -> Div {
     let ancho = f32::from(d.medida.limites().size.width) - 12.0;
     let extension = if ancho + 12.0 >= 980.0 {
         194.0
@@ -269,7 +269,7 @@ fn cuerpo(d: &Detalle, v: &Vista, e: &Espacio, logros: &HashMap<String, (usize, 
     };
     let columnas = ((ancho / (extension + 20.0)).ceil() as usize).max(1);
     let lado = ((ancho - 20.0 * (columnas as f32 - 1.0)) / columnas as f32).max(1.0);
-    let x = tarjeta_obra::Contexto { d, v, e, lista: Rc::new(v.en_orden()), logros };
+    let x = tarjeta_obra::Contexto { d, v, e, lista: Rc::new(v.en_orden()), logros, sobre };
     let mut lista = div().id("apartados-coleccion").absolute().top_0().left_0().size_full().overflow_y_scroll().flex().flex_col();
     // Se arrastra para reordenar solo en la vista normal de la saga.
     let arrastrable = !d.por_anio && !d.seleccionando && !v.ver_quitadas;
@@ -306,11 +306,12 @@ fn rejilla(
         let tarjetas = fila.iter().enumerate().map(|(j, i)| {
             let obra = &x.v.obras[i];
             let tarjeta = tarjeta_obra::tarjeta(x, obra, (lado, lado / 0.66), cx);
+            let realce = |t: AnyElement| super::super::portadas::realzada(t, &format!("c-{}", obra.id), x.sobre_de(&obra.id));
             if !arrastrable {
-                return tarjeta.into_any_element();
+                return realce(tarjeta.into_any_element());
             }
             let sitio = Sitio { grupo: nombre, indice: desde + j, tam: (lado, lado / 0.66) };
-            arrastre::portada(tarjeta, obra, &sitio, x.d.arrastre.as_ref(), cx)
+            realce(arrastre::portada(tarjeta, obra, &sitio, x.d.arrastre.as_ref(), cx))
         });
         rejilla = rejilla.child(div().flex().gap(px(20.0)).children(tarjetas));
     }

@@ -135,16 +135,34 @@ pub fn franja(e: &ElementoBiblioteca, logros: Option<(usize, usize)>) -> Option<
         return None;
     }
     let en_curso = e.estado == EstadoBiblioteca::EnCurso;
-    let manual = || (actual_efectivo(e) >= 1).then(|| texto_manual(e)).flatten().map(|texto| Franja { texto, fraccion: fraccion_manual(e) });
+    let vacio = en_curso && admite_manual(e) && e.progreso_actual.is_none() && total_manual(e).is_none();
+    let unidad = if e.tipo == TipoBiblioteca::Libro { "capítulos" } else { "episodios" };
+    let manual_real = || (actual_efectivo(e) >= 1).then(|| texto_manual(e)).flatten().map(|texto| Franja { texto, fraccion: fraccion_manual(e) });
+    let manual = || if vacio { Some(Franja { texto: format!("0 / 0 {unidad}"), fraccion: Some(0.0) }) } else { manual_real() };
     match e.tipo {
         TipoBiblioteca::Juego => {
-            let (hechos, total) = logros.filter(|(_, t)| en_curso && *t > 0)?;
-            Some(Franja { texto: format!("{hechos} / {total} logros"), fraccion: Some((hechos as f64 / total as f64).clamp(0.0, 1.0)) })
+            if !en_curso {
+                return None;
+            }
+            // En curso siempre hay franja: sin logros guardados, 0 / 0.
+            let (hechos, total) = logros.filter(|(_, t)| *t > 0).unwrap_or((0, 0));
+            let fraccion = if total > 0 { (hechos as f64 / total as f64).clamp(0.0, 1.0) } else { 0.0 };
+            Some(Franja { texto: format!("{hechos} / {total} logros"), fraccion: Some(fraccion) })
         }
-        TipoBiblioteca::PeliSerie => manual(),
+        TipoBiblioteca::PeliSerie => match manual() {
+            Some(f) => Some(f),
+            // Una serie en curso siempre lleva su franja, aunque sea 0 / 0.
+            None if en_curso && admite_manual(e) => Some(Franja { texto: "0 / 0 episodios".into(), fraccion: Some(0.0) }),
+            None => None,
+        },
         TipoBiblioteca::Libro => match e.lectura().filter(|_| en_curso) {
             Some(l) => Some(Franja { texto: texto_lectura(e, l), fraccion: Some(l.progreso()) }),
-            None => manual(),
+            None => match manual() {
+                Some(f) => Some(f),
+                // Un libro en curso siempre lleva su franja, aunque sea 0 / 0.
+                None if en_curso => Some(Franja { texto: "0 / 0 páginas".into(), fraccion: Some(0.0) }),
+                None => None,
+            },
         },
     }
 }
@@ -152,7 +170,8 @@ pub fn franja(e: &ElementoBiblioteca, logros: Option<(usize, usize)>) -> Option<
 fn texto_lectura(e: &ElementoBiblioteca, l: Lectura<'_>) -> String {
     let pagina = l.pagina().trim();
     if pagina.is_empty() {
-        return "Leyendo".into();
+        let total = paginas_libro(e.ficha.pages.as_deref(), Some(l), false).unwrap_or(0);
+        return format!("0 / {total} {}", nombre_unidad(unidad_efectiva(l), true));
     }
     match paginas_libro(e.ficha.pages.as_deref(), Some(l), false) {
         Some(total) => format!("{pagina} / {total} {}", nombre_unidad(unidad_efectiva(l), true)),

@@ -315,7 +315,7 @@ pub(super) fn barra_progreso(franja: Franja) -> Div {
 }
 
 impl PantallaBiblioteca {
-    fn sobre_portada(&self, id: &str) -> Option<bool> {
+    pub(super) fn sobre_portada(&self, id: &str) -> Option<bool> {
         if self.sobre.0.as_deref() == Some(id) {
             Some(true)
         } else if self.sobre.1.as_deref() == Some(id) {
@@ -325,7 +325,7 @@ impl PantallaBiblioteca {
         }
     }
 
-    fn poner_sobre(&mut self, id: &str, entra: bool, cx: &mut Context<Self>) {
+    pub(super) fn poner_sobre(&mut self, id: &str, entra: bool, cx: &mut Context<Self>) {
         if entra {
             if self.sobre.0.as_deref() == Some(id) {
                 return;
@@ -337,5 +337,22 @@ impl PantallaBiblioteca {
             return;
         }
         cx.notify();
+    }
+}
+
+/// Envuelve una portada para que suba con una animación corta mientras el
+/// ratón está encima (`sobre` viene de `sobre_portada`).
+pub(super) fn realzada(tarjeta: impl IntoElement, clave: &str, sobre: Option<bool>) -> AnyElement {
+    let base = div().flex_none().relative().child(tarjeta);
+    match sobre {
+        None => base.into_any_element(),
+        Some(sube) => {
+            let animacion = gpui_kit::Animation::new(std::time::Duration::from_millis(140)).with_easing(gpui_kit::ease_out_quint());
+            base.with_animation(SharedString::from(format!("realce-{clave}-{sube}")), animacion, move |d, t| {
+                let t = if sube { t } else { 1.0 - t };
+                d.top(px(-REALCE * t))
+            })
+            .into_any_element()
+        }
     }
 }

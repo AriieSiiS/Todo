@@ -33,6 +33,21 @@ pub struct Contexto<'a> {
     /// Las obras que se ven, para pasar de una a otra en su ficha.
     pub lista: Rc<Vec<ElementoBiblioteca>>,
     pub logros: &'a HashMap<String, (usize, usize)>,
+    /// Portada bajo el ratón y la última que lo dejó.
+    pub sobre: &'a (Option<String>, Option<String>),
+}
+
+impl Contexto<'_> {
+    pub fn sobre_de(&self, id: &str) -> Option<bool> {
+        let clave = format!("c-{id}");
+        if self.sobre.0.as_deref() == Some(clave.as_str()) {
+            Some(true)
+        } else if self.sobre.1.as_deref() == Some(clave.as_str()) {
+            Some(false)
+        } else {
+            None
+        }
+    }
 }
 
 fn sombra(alfa: f32, (y, difuminado): (f32, f32)) -> BoxShadow {
@@ -186,5 +201,12 @@ fn acciones(x: &Contexto, obra: &ElementoBiblioteca, tarjeta: Stateful<Div>, sel
         }
     });
     let menu = obra.clone();
-    tarjeta.on_click(clic).on_mouse_down(MouseButton::Right, cx.listener(move |p, ev: &MouseDownEvent, _, cx| p.menu_obra_coleccion(&menu, ev.position, cx)))
+    let clave = format!("c-{}", obra.id);
+    tarjeta
+        .on_hover(cx.listener({
+            let clave = clave.clone();
+            move |p, entra: &bool, _, cx| p.poner_sobre(&clave, *entra, cx)
+        }))
+        .on_click(clic)
+        .on_mouse_down(MouseButton::Right, cx.listener(move |p, ev: &MouseDownEvent, _, cx| p.menu_obra_coleccion(&menu, ev.position, cx)))
 }
