@@ -26,7 +26,7 @@ READ_TOOLS = {
     "list_categories": ("Ver categorías", "Lista las categorías y sus identificadores para filtrar tareas."),
     "list_content_sections": ("Ver colecciones", "Lista las colecciones de contenido disponibles y sus tamaños para navegar por Todo. No abre paneles."),
     "browse_content": ("Buscar en el contenido", "Busca fichas por palabras, estado y tipo en Ropa, conjuntos, usos, planes, maletas, Recetas, menús, Hogar, Compras, Biblioteca, objetivos y notas. Devuelve una página de resúmenes con next_offset; sigue las páginas necesarias antes de afirmar que no hay resultados. Responde solo a lo pedido y consulta get_content_item para detalles."),
-    "get_content_item": ("Consultar ficha", "Consulta todos los datos registrados de una ficha por colección e identificador. Permite responder sobre una camisa, receta, aparato, compra, libro o juego y sus fechas o valoraciones. No lee imágenes ni documentos; no confunde objetivos pendientes con juegos completados."),
+    "get_content_item": ("Consultar ficha", "Consulta todos los datos registrados de una ficha por colección e identificador. Permite responder sobre una camisa, receta, aparato, compra, libro o juego y sus fechas o valoraciones. En Biblioteca devuelve item_version, necesario para editar o borrar la obra. No lee imágenes ni documentos; no confunde objetivos pendientes con juegos completados."),
     "list_notes": ("Buscar notas", "Busca y lista notas de Entrada con filtros y páginas. Usa get_note para leer una nota completa antes de modificarla."),
     "get_note": ("Consultar nota", "Lee una nota completa y su note_version antes de editarla, archivarla o borrarla."),
 }
@@ -48,6 +48,11 @@ STEAM_TOOLS = {
 }
 STEAM_WRITES = {
     'link_steam_game': ('Enlazar juego de Steam', 'Enlaza una ficha existente de Biblioteca con un AppID verificado. Consulta get_steam_link antes y usa su link_version como expected_version. Requiere request_id estable y confirma savedLocally. No modifica el título, las notas, el estado ni las valoraciones.'),
+}
+LIBRARY_WRITES = {
+    "create_library_item": ("Añadir a Biblioteca", "Añade un juego, libro, película o serie a Biblioteca en Todo, con metadatos y portada si se conocen, en castellano. En juegos, platform es donde juega el usuario (PC por defecto). Usa un request_id único y consérvalo para reintentos. Si ya existe la misma obra, se completa la existente (merged_with_existing)."),
+    "update_library_item": ("Editar obra de Biblioteca", "Edita solo los campos indicados de una obra de Biblioteca: estado, fecha de finalización, valoración de 0 a 5, nota, portada, enlace, saga, progreso, página actual de un libro, etc. Consulta antes la ficha con get_content_item (sección biblioteca) y pasa su item_version como expected_version. null o \"\" vacía un campo."),
+    "delete_library_item": ("Borrar obra de Biblioteca", "Borra permanentemente una obra de Biblioteca solo ante una petición explícita de borrar. Consulta antes su item_version y usa confirm: true."),
 }
 _CORE_LOCK = threading.RLock()
 
@@ -88,9 +93,48 @@ def tool_definitions(sandbox: bool = False, live: bool = False) -> list[dict[str
         "delete_note": ({"note_id": string, "confirm": {"type": "boolean", "const": True}}, ["note_id", "confirm"]),
         "delete_task": ({"task_id": string, "confirm": {"type": "boolean", "const": True}}, ["task_id", "confirm"]),
     }
+    nullable = lambda kind, **extra: {"type": [kind, "null"], **extra}
+    library_fields = {
+        "type": {"type": "string", "enum": ["game", "book", "movieSeries"]},
+        "title": string,
+        "status": {"type": "string", "enum": ["pending", "inProgress", "completed"]},
+        "completed_date": nullable("string", description="Fecha de finalización YYYY-MM-DD; marca la obra como completada."),
+        "cover_url": nullable("string", description="URL o ruta de la portada."),
+        "external_url": nullable("string", description="Ficha de Goodreads (libros), Letterboxd (películas) o Steam (juegos)."),
+        "rating": nullable("number", minimum=0, maximum=5),
+        "note": nullable("string", description="Sinopsis, reparto o notas."),
+        "platform": nullable("string", description="Solo juegos: dónde juega el usuario."),
+        "developer": nullable("string", description="Solo juegos."),
+        "author": nullable("string", description="Solo libros."),
+        "media_type": nullable("string", enum=["movie", "series", None], description="Solo movieSeries."),
+        "release_year": nullable("integer", minimum=1, maximum=9999),
+        "creator_or_director": nullable("string", description="Director o creador; en libros, el tipo: Libro, Manga o Cómic."),
+        "genre": nullable("string"),
+        "format": nullable("string", description="En libros, Físico o eBook."),
+        "duration": nullable("string"),
+        "pages": nullable("string", description="Solo libros: páginas de la edición, p. ej. 320."),
+        "current_page": nullable("integer", minimum=0, description="Solo libros: página por la que va el usuario."),
+        "country": nullable("string", description="Solo movieSeries."),
+        "universe_name": nullable("string"),
+        "collection_name": nullable("string", description="Saga."),
+        "collection_number": nullable("integer", minimum=1),
+        "show_collection_number": {"type": "boolean"},
+        "season_count": nullable("integer", minimum=1, description="Solo series."),
+        "next_season_confirmed": {"type": "boolean"},
+        "progress_current": nullable("integer", minimum=0, description="Episodio o capítulo actual (series y mangas)."),
+        "progress_total": nullable("integer", minimum=1),
+        "progress_season": nullable("integer", minimum=1),
+        "publication_status": nullable("string", enum=["ongoing", "finished", None], description="Solo mangas."),
+    }
+    request_id = {"type": "string", "pattern": "^[A-Za-z0-9_-]{8,128}$",
+                  "description": "Identificador único de esta operación. Reutiliza el mismo valor y argumentos al reintentar; usa otro para una operación nueva."}
+    expected = {"type": "string", "pattern": "^[a-f0-9]{64}$", "description": "item_version devuelto al consultar la obra."}
+    custom["create_library_item"] = ({"request_id": request_id, **library_fields}, ["request_id", "type", "title"])
+    custom["update_library_item"] = ({"request_id": request_id, "item_id": string, "expected_version": expected, **library_fields}, ["request_id", "item_id", "expected_version"])
+    custom["delete_library_item"] = ({"request_id": request_id, "item_id": string, "expected_version": expected, "confirm": {"type": "boolean", "const": True}}, ["request_id", "item_id", "expected_version", "confirm"])
     for name, (properties, required) in custom.items():
         definitions[name] = {"name": name, "inputSchema": {"type": "object", "properties": properties, "required": required}}
-    exposed = {**READ_TOOLS, **(STEAM_TOOLS if live else {}), **(WRITE_TOOLS if sandbox or live else {}), **(STEAM_WRITES if live else {})}
+    exposed = {**READ_TOOLS, **(STEAM_TOOLS if live else {}), **(WRITE_TOOLS if sandbox or live else {}), **(STEAM_WRITES if live else {}), **(LIBRARY_WRITES if live else {})}
     result = []
     for name, (title, description) in exposed.items():
         definition = copy.deepcopy(definitions[name])
@@ -142,7 +186,7 @@ def tool_definitions(sandbox: bool = False, live: bool = False) -> list[dict[str
             properties["recurrence_weekdays"]["items"].update(minimum=1, maximum=7)
         definition["annotations"] = {
             "readOnlyHint": name in READ_TOOLS or name in STEAM_TOOLS,
-            "destructiveHint": name in {"delete_task", "delete_note"},
+            "destructiveHint": name in {"delete_task", "delete_note", "delete_library_item"},
             "idempotentHint": name in READ_TOOLS or live,
             "openWorldHint": name in STEAM_TOOLS or name in STEAM_WRITES,
         }
@@ -200,7 +244,7 @@ class LocalBackend:
                 core.remote_enabled = original_remote
 
     def call(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
-        allowed = set(READ_TOOLS) | (set(STEAM_TOOLS) | set(STEAM_WRITES) if self.live else set()) | (set(WRITE_TOOLS) if self.sandbox or self.live else set())
+        allowed = set(READ_TOOLS) | (set(STEAM_TOOLS) | set(STEAM_WRITES) | set(LIBRARY_WRITES) if self.live else set()) | (set(WRITE_TOOLS) if self.sandbox or self.live else set())
         if name not in allowed:
             raise ValueError("La herramienta solicitada no está habilitada en este adaptador.")
         if name in STEAM_TOOLS:
@@ -212,6 +256,11 @@ class LocalBackend:
             result = self._bridge_call(name, arguments)
             if result is None:
                 raise BridgeError('Abre Todo antes de enlazar el juego de Steam. Reintenta con el mismo request_id.', retryable=True)
+            return result
+        if name in LIBRARY_WRITES:
+            result = self._bridge_call(name, arguments)
+            if result is None:
+                raise BridgeError('Abre Todo antes de modificar Biblioteca. Reintenta con el mismo request_id.', retryable=True)
             return result
         if name in {"list_content_sections", "browse_content", "get_content_item", "list_notes", "get_note"}:
             return self._content_call(name, arguments)
@@ -375,14 +424,14 @@ class LocalBackend:
             if response.status != 200:
                 raise BridgeError(data.get("error", "No se pudo completar la operación en Todo."), retryable=response.status >= 500)
             if not isinstance(data, dict):
-                raise BridgeError("La respuesta del puente no es válida. Reintenta la misma operación.", retryable=name in WRITE_TOOLS)
+                raise BridgeError("La respuesta del puente no es válida. Reintenta la misma operación.", retryable=name in WRITE_TOOLS or name in LIBRARY_WRITES)
             return data
         except (OSError, http.client.HTTPException) as error:
             if read_only or name in READ_TOOLS:
                 return None
             raise BridgeError("Abre la instalación actualizada de Todo antes de modificar tareas. Si una petición quedó sin respuesta, reintenta con el mismo request_id y argumentos.", retryable=True) from error
         except (json.JSONDecodeError, UnicodeError, AttributeError) as error:
-            raise BridgeError("La sesión o la respuesta del puente no contiene JSON válido. Reintenta la misma operación.", retryable=name in WRITE_TOOLS) from error
+            raise BridgeError("La sesión o la respuesta del puente no contiene JSON válido. Reintenta la misma operación.", retryable=name in WRITE_TOOLS or name in LIBRARY_WRITES) from error
         finally:
             if connection is not None:
                 connection.close()

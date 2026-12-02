@@ -67,7 +67,7 @@ def browse(items, arguments, *, section, source):
         if not all(token in normalized(values_text(item)) for token in tokens):
             continue
         selected.append(item)
-    fields = ('id', 'name', 'title', 'content', 'note_version', 'type', 'status', 'category', 'subcategory', 'colors', 'tags', 'date', 'completedDate', 'rating', 'platform', 'targetYear', 'itemIds', 'outfitId', 'laundryStatus')
+    fields = ('id', 'name', 'title', 'content', 'note_version', 'item_version', 'type', 'status', 'category', 'subcategory', 'colors', 'tags', 'date', 'completedDate', 'rating', 'platform', 'targetYear', 'itemIds', 'outfitId', 'laundryStatus')
     summaries = [{key: (item[key][:240] if key == 'content' else item[key]) for key in fields if key in item} for item in selected[offset:offset + limit]]
     return {'section': section, 'items': summaries, 'total': len(selected), 'offset': offset,
             'next_offset': offset + limit if offset + limit < len(selected) else None, 'source': source}

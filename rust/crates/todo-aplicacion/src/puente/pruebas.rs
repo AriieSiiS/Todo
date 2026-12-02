@@ -98,3 +98,50 @@ fn el_mcp_crea_completa_y_anota() {
     assert!(orden(&mut e, "create_task", json!({"request_id": "x"})).is_err());
     assert!(orden(&mut e, "list_tasks", json!({"date": "today"})).unwrap().cuerpo["tasks"].as_array().unwrap().len() == 1);
 }
+
+#[test]
+fn el_mcp_anade_edita_y_borra_obras_de_biblioteca() {
+    let mut e = espacio(r#","libraryItems":[]"#);
+    let alta = json!({"request_id": "libro-0001", "type": "book", "title": " Dune ", "author": "Frank Herbert", "pages": "600", "current_page": 120, "status": "inProgress"});
+    let hecho = orden(&mut e, "create_library_item", alta.clone()).unwrap();
+    assert!(hecho.guardar);
+    let creada = &hecho.cuerpo["created"];
+    assert_eq!(creada["title"], "Dune");
+    assert_eq!(creada["author"], "Frank Herbert");
+    assert_eq!(creada["creatorOrDirector"], "Libro");
+    assert_eq!(creada["reading"]["page"], "120");
+    assert_eq!(orden(&mut e, "create_library_item", alta).unwrap().cuerpo, hecho.cuerpo);
+    assert_eq!(e.estado.biblioteca.len(), 1);
+
+    let id = creada["id"].as_str().unwrap().to_owned();
+    let leida = orden(&mut e, "read_content", json!({"section": "biblioteca"})).unwrap().cuerpo;
+    let version = leida["items"][0]["item_version"].clone();
+    let vieja = json!({"request_id": "libro-0002", "item_id": id, "expected_version": "x", "rating": 4.5});
+    assert!(orden(&mut e, "update_library_item", vieja).is_err());
+    let cambio = json!({"request_id": "libro-0003", "item_id": id, "expected_version": version, "status": "completed", "completed_date": "2026-11-20", "rating": 4.5, "note": null});
+    let editada = orden(&mut e, "update_library_item", cambio).unwrap().cuerpo;
+    assert_eq!(editada["item"]["status"], "completed");
+    assert_eq!(editada["item"]["rating"], json!(4.5));
+    assert_eq!(e.estado.biblioteca[0].estado, EstadoBiblioteca::Completado);
+    assert_eq!(e.estado.biblioteca[0].anio(), Some(2026));
+
+    let mala = json!({"request_id": "libro-0004", "item_id": id, "expected_version": editada["item"]["item_version"], "format": "Pergamino"});
+    assert!(orden(&mut e, "update_library_item", mala).is_err());
+    let sin_confirmar = json!({"request_id": "libro-0005", "item_id": id, "expected_version": editada["item"]["item_version"]});
+    assert!(orden(&mut e, "delete_library_item", sin_confirmar).is_err());
+    let borrar = json!({"request_id": "libro-0006", "item_id": id, "expected_version": editada["item"]["item_version"], "confirm": true});
+    assert_eq!(orden(&mut e, "delete_library_item", borrar).unwrap().cuerpo["deleted_titles"][0], "Dune");
+    assert!(e.estado.biblioteca.is_empty());
+}
+
+#[test]
+fn un_juego_nuevo_va_a_pc_y_una_pagina_imposible_no_crea_nada() {
+    let mut e = espacio(r#","libraryItems":[]"#);
+    let juego = orden(&mut e, "create_library_item", json!({"request_id": "juego-0001", "type": "game", "title": "Hades"})).unwrap().cuerpo;
+    assert_eq!(juego["created"]["platform"], "PC");
+    assert_eq!(juego["created"]["status"], "pending");
+    let libro = json!({"request_id": "libro-0007", "type": "book", "title": "Corto", "pages": "50", "current_page": 80});
+    assert!(orden(&mut e, "create_library_item", libro).is_err());
+    assert_eq!(e.estado.biblioteca.len(), 1);
+    assert!(orden(&mut e, "create_library_item", json!({"request_id": "juego-0002", "type": "game", "title": "X", "campo": 1})).is_err());
+}

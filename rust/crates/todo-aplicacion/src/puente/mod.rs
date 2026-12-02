@@ -4,6 +4,7 @@
 //! tocan el archivo de datos: le piden los cambios a la app por el puente y
 //! la app los aplica sobre su `Espacio`, como cualquier otro cambio.
 
+mod biblioteca;
 mod campos;
 mod consultas;
 mod huella;
@@ -77,6 +78,9 @@ pub fn ejecutar(espacio: &mut Espacio, nombre: &str, argumentos: &Argumentos) ->
     };
     if nombre == "link_steam_game" {
         return Err(Rechazo::new(SIN_STEAM));
+    }
+    if biblioteca::campos(nombre).is_some() {
+        return biblioteca::ejecutar(espacio, nombre, argumentos, operacion);
     }
     tareas::ejecutar(espacio, nombre, argumentos, operacion)
 }

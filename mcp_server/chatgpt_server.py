@@ -40,6 +40,7 @@ def create_server(backend: LocalBackend) -> Server:
             "source=snapshot indica los últimos datos guardados, no el estado en memoria. "
             "Antes de borrar, comprueba la ficha y el alcance; solo usa confirm=true ante una petición explícita de borrar. "
             "En modo real, cada modificación necesita request_id único; conserva identificador y argumentos al reintentar. "
+            "Para editar Biblioteca usa create_library_item, update_library_item y delete_library_item; consulta antes la obra con get_content_item y usa su item_version. "
             "Consulta task_version o note_version antes de modificar o borrar. Las tareas del calendario se editan desde Todo. "
             "Nunca confirmes que se guardó una tarea sin savedLocally: true. El modo de prueba no altera datos reales."
         ),

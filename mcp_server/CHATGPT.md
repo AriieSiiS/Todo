@@ -15,7 +15,11 @@ escrituras de ChatGPT pasan por Todo abierto para no sobrescribir sus cambios.
 - Crear, editar, mover, completar y borrar tareas locales mediante Todo abierto.
 - Consultar, crear, editar, archivar y borrar notas de Entrada.
 - Buscar y consultar fichas de Ropa, conjuntos, usos, planes y maletas; Recetas y
-  menús; Hogar; Compras; Biblioteca y sus objetivos. Estas colecciones son de lectura.
+  menús; Hogar; Compras; Biblioteca y sus objetivos. Estas colecciones son de lectura,
+  salvo Biblioteca.
+- Añadir, editar y borrar obras de Biblioteca mediante Todo abierto
+  (`create_library_item`, `update_library_item`, `delete_library_item`). Para editar
+  o borrar hace falta el `item_version` que devuelve `get_content_item`.
 - Abrir el panel **Hoy en Todo** como MCP App, con entradas para la barra lateral
   y el panel de conversación. Permite actualizar, añadir y completar tareas.
 - Probar las herramientas con un estado vacío en memoria, sin datos personales.

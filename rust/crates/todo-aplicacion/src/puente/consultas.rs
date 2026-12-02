@@ -62,7 +62,7 @@ const SECCIONES: [(&str, &str, &str); 12] = [
 ];
 
 pub(super) fn campos(nombre: &str) -> Option<&'static [&'static str]> {
-    CAMPOS.iter().find(|(n, _)| *n == nombre).map(|(_, c)| *c)
+    CAMPOS.iter().find(|(n, _)| *n == nombre).map(|(_, c)| *c).or_else(|| super::biblioteca::campos(nombre))
 }
 
 /// La respuesta si la orden es una consulta; `None` si cambia datos.
@@ -92,6 +92,9 @@ pub(super) fn buscar_tarea<'a>(espacio: &'a Espacio, argumentos: &Argumentos) ->
 
 fn contenido(espacio: &Espacio, seccion: &str) -> Result<Vec<Value>, Rechazo> {
     let clave = SECCIONES.iter().find(|s| s.0 == seccion).map(|s| s.1).ok_or_else(|| Rechazo::new("La colección no está disponible."))?;
+    if seccion == "biblioteca" {
+        return Ok(espacio.estado.biblioteca.iter().map(super::biblioteca::obra_agente).collect());
+    }
     if seccion == "notas" {
         return Ok(espacio.estado.notas.iter().map(|n| nota_agente(&serde_json::to_value(n).unwrap_or_default())).collect());
     }
