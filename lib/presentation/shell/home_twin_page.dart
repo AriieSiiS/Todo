@@ -849,6 +849,7 @@ class _HomeTwinPageState extends State<HomeTwinPage> {
   Map<String, dynamic>? _pendingVisualState;
   bool _sendingVisualState = false;
   bool _viewerReady = false;
+  bool _editing = false;
   Map<String, bool> _windowsOpen = {};
   String? _weatherPreview;
   String? _weatherDetailsKey;
@@ -1214,7 +1215,6 @@ class _HomeTwinPageState extends State<HomeTwinPage> {
       );
     }
     return LayoutBuilder(builder: (context, constraints) {
-      final narrow = constraints.maxWidth < 780;
       final viewer = ClipRRect(
         borderRadius: BorderRadius.circular(18),
         child: _url == null
@@ -1239,6 +1239,18 @@ class _HomeTwinPageState extends State<HomeTwinPage> {
                     callback: (_) => _clearSelectedObject(),
                   );
                   viewer.addJavaScriptHandler(
+                    handlerName: 'modoEdicion',
+                    callback: (arguments) {
+                      final valor = arguments.isNotEmpty &&
+                          (arguments.first == true ||
+                              arguments.first == 'true');
+                      if (mounted && valor != _editing) {
+                        setState(() => _editing = valor);
+                      }
+                      return null;
+                    },
+                  );
+                  viewer.addJavaScriptHandler(
                     handlerName: 'alternarPersiana',
                     callback: (arguments) => _toggleWindow(
                       arguments.isNotEmpty && arguments.first is String
@@ -1255,7 +1267,10 @@ class _HomeTwinPageState extends State<HomeTwinPage> {
                     ),
                   );
                 },
-                onLoadStart: (_, __) => _viewerReady = false,
+                onLoadStart: (_, __) {
+                  _viewerReady = false;
+                  if (_editing && mounted) setState(() => _editing = false);
+                },
                 onLoadStop: (_, __) {
                   _viewerReady = true;
                   unawaited(_sendLightToViewer());
@@ -1265,14 +1280,13 @@ class _HomeTwinPageState extends State<HomeTwinPage> {
                 },
               ),
       );
-      final details = _details(context);
       return Column(
         children: [
           Row(
             children: [
               const Expanded(
                 child: Text(
-                  'Arrastra para girar · rueda para acercar · pulsa la luz o la persiana',
+                  'Arrastra para girar · rueda para acercar',
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -1289,19 +1303,8 @@ class _HomeTwinPageState extends State<HomeTwinPage> {
             ],
           ),
           const SizedBox(height: 8),
-          Expanded(
-            child: narrow
-                ? Column(children: [
-                    Expanded(child: viewer),
-                    const SizedBox(height: 10),
-                    SizedBox(height: 280, child: details),
-                  ])
-                : Row(children: [
-                    Expanded(child: viewer),
-                    const SizedBox(width: 12),
-                    SizedBox(width: 320, child: details),
-                  ]),
-          ),
+          // La maqueta ocupa todo el ancho: el panel lateral de habitaciones se quitó a petición de Ale.
+          Expanded(child: viewer),
         ],
       );
     });

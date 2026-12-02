@@ -1,5 +1,13 @@
 part of 'app_shell.dart';
 
+const _libraryProgressColor = Color(0xFFE8A23B);
+
+Color? _libraryCoverBorderColor(LibraryItemStatus? status) => switch (status) {
+      LibraryItemStatus.completed => const Color(0xFF5F7F49),
+      LibraryItemStatus.inProgress => _libraryProgressColor,
+      LibraryItemStatus.pending || null => null,
+    };
+
 /// Datos de la franja de progreso que se pinta sobre la portada.
 class _LibraryCardProgress {
   const _LibraryCardProgress({
@@ -119,9 +127,9 @@ String _libraryMarkProgressLabel(LibraryItem item) =>
 
 class _LibraryCoverGridCard extends StatefulWidget {
   const _LibraryCoverGridCard({
+    super.key,
     required this.item,
     required this.controller,
-    required this.showStatus,
     required this.onTap,
     required this.onEdit,
     required this.onDelete,
@@ -129,7 +137,6 @@ class _LibraryCoverGridCard extends StatefulWidget {
 
   final LibraryItem item;
   final TodoWorkspace controller;
-  final bool showStatus;
   final VoidCallback onTap;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
@@ -223,6 +230,11 @@ class _LibraryCoverGridCardState extends State<_LibraryCoverGridCard> {
         _achievements != null &&
         _achievements!.$2 > 0 &&
         _achievements!.$1 >= _achievements!.$2;
+    final borderColor = allAchievements
+        ? const Color(0xFFE8F0FD)
+        : _libraryCoverBorderColor(item.status);
+    final date =
+        item.status == LibraryItemStatus.completed ? item.completedDate : null;
     final rewatchCount = _libraryRewatchCount(item);
     final collectionLabels = _libraryCollectionLabels(widget.controller, item);
     return MouseRegion(
@@ -270,18 +282,15 @@ class _LibraryCoverGridCardState extends State<_LibraryCoverGridCard> {
                 ),
               ],
             ),
-            foregroundDecoration:
-                allAchievements || item.status == LibraryItemStatus.completed
-                    ? BoxDecoration(
-                        borderRadius: BorderRadius.circular(7),
-                        border: Border.all(
-                          color: allAchievements
-                              ? const Color(0xFFE8F0FD)
-                              : const Color(0xFF5F7F49),
-                          width: allAchievements ? 2 : 4,
-                        ),
-                      )
-                    : null,
+            foregroundDecoration: borderColor != null
+                ? BoxDecoration(
+                    borderRadius: BorderRadius.circular(7),
+                    border: Border.all(
+                      color: borderColor,
+                      width: allAchievements ? 2 : 4,
+                    ),
+                  )
+                : null,
             clipBehavior: Clip.antiAlias,
             child: Stack(
               fit: StackFit.expand,
@@ -344,7 +353,7 @@ class _LibraryCoverGridCardState extends State<_LibraryCoverGridCard> {
                   right: 12,
                   bottom: progress != null
                       ? (_hovered ? 78 : 66)
-                      : (_hovered ? 50 : 38),
+                      : (_hovered ? 14 : 8),
                   child: IgnorePointer(
                     ignoring: !_hovered,
                     child: AnimatedOpacity(
@@ -382,6 +391,10 @@ class _LibraryCoverGridCardState extends State<_LibraryCoverGridCard> {
                               alignment: WrapAlignment.center,
                             ),
                           ],
+                          if (_hovered && date != null) ...[
+                            const SizedBox(height: 5),
+                            _LibraryCoverDate(label: _libraryDate(date)),
+                          ],
                         ],
                       ),
                     ),
@@ -396,45 +409,6 @@ class _LibraryCoverGridCardState extends State<_LibraryCoverGridCard> {
                       key: ValueKey('library-cover-progress-${item.id}'),
                       progress: progress,
                     ),
-                  )
-                else
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 8,
-                    child: Center(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 13,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xE63B4654),
-                          borderRadius: BorderRadius.circular(4),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.26),
-                              blurRadius: 8,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: Text(
-                          _libraryItemStatusMeta(item),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                if (widget.showStatus)
-                  Positioned(
-                    left: 8,
-                    bottom: progress != null ? 70 : 42,
-                    child: _LibraryStatusBadge(status: item.status),
                   ),
                 Positioned(
                   top: 8,
@@ -451,6 +425,22 @@ class _LibraryCoverGridCardState extends State<_LibraryCoverGridCard> {
       ),
     );
   }
+}
+
+class _LibraryCoverDate extends StatelessWidget {
+  const _LibraryCoverDate({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Text(
+        label,
+        style: const TextStyle(
+          color: Colors.white70,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+      );
 }
 
 /// Franja degradada sobre la parte baja de la portada con el progreso.
@@ -549,7 +539,7 @@ class _LibraryProgressStrip extends StatelessWidget {
                         FractionallySizedBox(
                           alignment: Alignment.centerLeft,
                           widthFactor: fraction,
-                          child: const ColoredBox(color: Color(0xFFE8A23B)),
+                          child: const ColoredBox(color: _libraryProgressColor),
                         ),
                       ],
                     ),

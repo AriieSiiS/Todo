@@ -6,48 +6,138 @@
     <title>Gemelo de la casa</title>
     <style>
       html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
-      body { background: radial-gradient(circle at 45% 35%, #e6d9c4 0%, #d9c8ae 67%, #cbb99e 100%); }
+      body { background: #a3957f; font: 600 13px system-ui, sans-serif; }
       canvas { display: block; width: 100%; height: 100%; outline: none; }
-      #estado { position: absolute; top: 16px; left: 16px; padding: 9px 13px; border-radius: 12px; background: #fffffff0; color: #4b5747; font: 600 13px system-ui, sans-serif; box-shadow: 0 5px 18px #3b46351c; pointer-events: none; }
-      #estado[hidden] { display: none; }
-      #audio-toolbar { position: absolute; z-index: 2; left: 16px; bottom: 16px; display: flex; gap: 8px; }
-      #audio-toolbar button { border: 1px solid #a8a48c; border-radius: 12px; padding: 9px 12px; background: #fffaf0e8; color: #334238; font: 600 13px system-ui, sans-serif; cursor: pointer; box-shadow: 0 5px 18px #3b46351c; }
-      #audio-toolbar button:hover { background: #ffffff; }
-      #audio-toolbar button:focus-visible { outline: 3px solid #729b78; outline-offset: 3px; }
-      #audio-mute { position: relative; min-width: 40px; font-size: 18px !important; line-height: 1; }
-      #audio-mute[aria-pressed="true"] { background: #e4dacf; color: #765a55; }
-      #audio-mute[aria-pressed="true"]::after { content: ''; position: absolute; left: 10px; right: 9px; top: 50%; height: 2px; background: currentColor; transform: rotate(-45deg); }
-      #panel-audio { position: absolute; z-index: 3; left: 16px; bottom: 62px; width: min(360px, calc(100vw - 32px)); max-height: min(650px, calc(100vh - 90px)); overflow-y: auto; box-sizing: border-box; padding: 16px; border: 1px solid #b8ad96; border-radius: 18px; background: #fffaf3f5; box-shadow: 0 16px 45px #343d3260; color: #28382e; font: 13px system-ui, sans-serif; }
-      #panel-audio[hidden] { display: none; }
-      #panel-audio h2 { margin: 0 0 10px; font-size: 15px; }
-      #panel-audio section { border-top: 1px solid #ded5c5; padding-top: 14px; margin-top: 14px; }
-      #panel-audio button, #panel-audio select { border: 1px solid #c7bdab; border-radius: 9px; background: #fffdf8; color: #28382e; font: inherit; cursor: pointer; }
-      #panel-audio button:hover { background: #e8efdf; }
-      #panel-audio button:focus-visible, #panel-audio select:focus-visible, #panel-audio input:focus-visible { outline: 2px solid #6c9871; outline-offset: 2px; }
-      #panel-audio select { width: 100%; padding: 8px; }
-      .audio-heading { display: flex; align-items: center; justify-content: space-between; font-size: 17px; }
-      .audio-heading button { width: 28px; height: 28px; font-size: 19px !important; }
-      .audio-source { color: #657365; margin: 7px 0 0; }
-      .audio-buttons { display: flex; justify-content: center; gap: 8px; margin: 12px 0; }
-      .audio-buttons button { min-width: 42px; height: 36px; font-size: 19px !important; }
-      .audio-buttons button[aria-pressed="true"] { background: #d8e8d4 !important; }
-      .audio-range { display: grid; grid-template-columns: 92px 1fr 40px; gap: 8px; align-items: center; min-height: 33px; }
-      .audio-range input { width: 100%; accent-color: #6c9871; }
-      .audio-range output { text-align: right; color: #607061; font-variant-numeric: tabular-nums; }
-      .audio-auto { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; }
-      .audio-auto input { accent-color: #6c9871; }
-      .audio-effects { display: flex; flex-wrap: wrap; gap: 7px; }
-      .audio-effects button { padding: 7px 9px; }
-      #audio-status { min-height: 18px; color: #647264; margin: 12px 0 0; }
+      .barra { position: absolute; top: 14px; display: flex; flex-wrap: wrap; gap: 6px; }
+      #estancias { left: 14px; right: 250px; }
+      #ambientes { right: 14px; justify-content: flex-end; }
+      .barra button { height: 32px; padding: 0 13px; border: 1px solid #ffffff2e; border-radius: 16px; background: #24201dc7; color: #f3ece0; font: inherit; cursor: pointer; }
+      .barra button:hover { background: #3a332ee0; }
+      .barra button:disabled { opacity: 0.4; cursor: default; }
+      #deshacer, #rehacer { width: 38px; padding: 0; font-size: 17px; }
+      #catalogo li { cursor: grab; user-select: none; }
+      body.arrastrando, body.arrastrando * { cursor: grabbing !important; }
+      .barra button[aria-pressed="true"] { background: #f3ece0; color: #2a2521; border-color: #f3ece0; }
+      #herramientas { right: 14px; top: 54px; justify-content: flex-end; }
+      #panel { position: absolute; right: 14px; top: 96px; width: 280px; max-height: calc(100vh - 120px); display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; padding: 14px; border: 1px solid #ffffff2e; border-radius: 16px; background: #24201de6; color: #f3ece0; }
+      #panel-lista { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 6px; margin-right: -8px; padding-right: 8px; scrollbar-width: thin; scrollbar-color: #f3ece055 transparent; }
+      #panel-lista::-webkit-scrollbar { width: 6px; }
+      #panel-lista::-webkit-scrollbar-thumb { border-radius: 3px; background: #f3ece055; }
+      #panel-lista::-webkit-scrollbar-track { background: transparent; }
+      #ajustes, #distribuciones { border-radius: 10px; background: #ffffff0d; }
+      #ajustes summary, #distribuciones summary { padding: 9px 10px; cursor: pointer; }
+      #distribucion-nueva { display: flex; gap: 6px; padding: 0 10px 10px; }
+      #distribucion-nombre { flex: 1; min-width: 0; height: 30px; box-sizing: border-box; padding: 0 10px; border: 1px solid #ffffff2e; border-radius: 8px; background: #ffffff12; color: #f3ece0; font: inherit; font-weight: 400; }
+      #distribucion-nombre::placeholder { color: #a59c8f; }
+      #distribucion-nombre:focus { outline: 2px solid #ffd9a0; outline-offset: 0; }
+      #distribuciones-lista { list-style: none; margin: 0; padding: 0 10px; display: grid; gap: 6px; }
+      #distribuciones-lista:not(:empty) { padding-bottom: 10px; }
+      #distribuciones-lista li { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 10px; border-radius: 8px; background: #ffffff12; font-weight: 400; }
+      #distribuciones-lista span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #distribuciones-lista button { height: 26px; padding: 0 10px; border-radius: 13px; font-size: 12px; }
+      #ajustes h3 { margin: 4px 10px 8px; font-size: 12px; color: #cfc6b8; }
+      #ver-nombres-caja { display: flex; align-items: center; gap: 8px; padding: 2px 10px 10px; font-weight: 400; cursor: pointer; }
+      #ver-nombres { width: 16px; height: 16px; margin: 0; accent-color: #ffd9a0; }
+      #nombres-salas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0 10px 10px; }
+      #nombres-salas div { display: flex; gap: 4px; min-width: 0; }
+      #nombres-salas input[type="color"] { flex: none; width: 30px; padding: 2px; cursor: pointer; }
+      #panel #colores-originales { display: block; width: calc(100% - 20px); margin: 0 10px 10px; background: transparent; color: #f3ece0; }
+      #nombres-salas input { flex: 1; min-width: 0; height: 30px; box-sizing: border-box; padding: 0 10px; border: 1px solid #ffffff2e; border-radius: 8px; background: #ffffff12; color: #f3ece0; font: inherit; font-weight: 400; }
+      #nombres-salas input::placeholder { color: #a59c8f; }
+      #nombres-salas input:focus { outline: 2px solid #ffd9a0; outline-offset: 0; }
+      #rotulos { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+      #rotulos span { position: absolute; left: 0; top: 0; padding: 4px 10px; border-radius: 12px; background: #24201dc7; color: #f3ece0; white-space: nowrap; }
+      #rotulos[hidden], #rotulos span[hidden], #medida[hidden] { display: none; }
+      #medida { position: absolute; left: 0; top: 0; padding: 4px 10px; border-radius: 12px; background: #ffd27a; color: #2a2521; font-size: 14px; white-space: nowrap; pointer-events: none; }
+      body.midiendo canvas { cursor: crosshair; }
+      #panel[hidden], #seleccion[hidden], #medidas[hidden], #altura[hidden], #aviso[hidden], #catalogo[hidden] { display: none; }
+      #catalogo { display: grid; gap: 6px; }
+      #catalogo details { border-radius: 10px; background: #ffffff0d; }
+      #catalogo summary { padding: 9px 10px; cursor: pointer; }
+      #catalogo ul { list-style: none; margin: 0; padding: 0 8px 8px; display: grid; gap: 6px; }
+      #catalogo li { display: grid; grid-template-columns: 56px 1fr; column-gap: 10px; row-gap: 6px; align-items: center; padding: 8px; border-radius: 8px; background: #ffffff12; font-weight: 400; }
+      #catalogo li.quitado { background: #ffffff08; color: #a59c8f; }
+      #catalogo li img { grid-row: 1 / span 2; width: 56px; height: 56px; border-radius: 8px; background: #f3ece01f; }
+      #catalogo li.quitado img { opacity: 0.45; }
+      #catalogo li div { display: flex; gap: 6px; }
+      #catalogo li button { height: 26px; padding: 0 10px; border-radius: 13px; font-size: 12px; }
+      #panel button, #seleccion button { height: 30px; padding: 0 12px; border: 1px solid #ffffff2e; border-radius: 15px; background: #f3ece0; color: #2a2521; font: inherit; cursor: pointer; }
+      #panel #restablecer { flex: none; width: 100%; background: transparent; color: #f3ece0; }
+      @media (min-width: 900px) {
+        body.editando #panel { top: 14px; bottom: 14px; width: 430px; max-height: none; padding: 16px; }
+        body.editando #ambientes, body.editando #herramientas { right: 458px; }
+        body.editando #estancias { right: 700px; }
+        body.editando #catalogo ul { grid-template-columns: 1fr 1fr; gap: 8px; }
+        body.editando #catalogo li { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 10px 8px; }
+        body.editando #catalogo li img { grid-row: auto; width: 112px; height: 112px; }
+        body.editando #catalogo summary { font-size: 14px; padding: 11px 12px; }
+        body.editando #seleccion, body.editando #aviso, body.editando #medidas { left: calc(50% - 222px); }
+      }
+      #seleccion, #aviso, #medidas { position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 16px; border: 1px solid #ffffff2e; border-radius: 22px; background: #24201de6; color: #f3ece0; }
+      #seleccion { bottom: 18px; white-space: nowrap; }
+      #rotar-caja, #pared-caja, #suelo-caja { display: flex; align-items: center; gap: 8px; }
+      #seleccion.pared .de-mueble, #seleccion.suelo .de-mueble, #seleccion:not(.pared) .de-pared, #seleccion:not(.suelo) .de-suelo { display: none; }
+      #suelo-acabado { height: 30px; padding: 0 8px; border: 1px solid #ffffff2e; border-radius: 8px; background: #3a332e; color: #f3ece0; font: inherit; cursor: pointer; }
+      #pared-color { width: 44px; height: 30px; box-sizing: border-box; padding: 2px; border: 1px solid #ffffff2e; border-radius: 8px; background: #ffffff12; cursor: pointer; }
+      #seleccion button:disabled { opacity: 0.4; cursor: default; }
+      #rotar { width: 150px; accent-color: #ffd9a0; cursor: pointer; }
+      #rotar-grados { width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
+      #aviso { bottom: 122px; padding: 8px 16px; }
+      #medidas { bottom: 70px; white-space: nowrap; }
+      #medidas label { display: flex; align-items: center; gap: 6px; }
+      #medidas input { width: 64px; height: 30px; box-sizing: border-box; padding: 0 8px; border: 1px solid #ffffff2e; border-radius: 8px; background: #ffffff12; color: #f3ece0; font: inherit; }
+      #medidas button { height: 30px; padding: 0 12px; border: 1px solid #ffffff2e; border-radius: 15px; background: #f3ece0; color: #2a2521; font: inherit; cursor: pointer; }
+      #medidas button:disabled { opacity: 0.4; cursor: default; }
+      .barra button:focus-visible { outline: 2px solid #ffd9a0; outline-offset: 2px; }
     </style>
   </head>
   <body>
-    <div id="estado">Cargando maqueta…</div>
-    <div id="audio-toolbar">
-      <button id="sonido" type="button" aria-expanded="false" aria-controls="panel-audio" title="Abrir música y ambientes">♪ Música y ambiente</button>
-      <button id="audio-mute" type="button" aria-pressed="false" aria-label="Silenciar todos los sonidos" title="Silenciar todos los sonidos">♫</button>
+    <div id="estancias" class="barra" aria-label="Estancias"></div>
+    <div id="ambientes" class="barra" aria-label="Ambiente"></div>
+    <div id="herramientas" class="barra" aria-label="Herramientas"></div>
+    <div id="rotulos" hidden></div>
+    <div id="medida" hidden></div>
+    <aside id="panel" hidden aria-label="Edición">
+      <div id="panel-lista">
+        <details id="ajustes">
+          <summary>Ajustes</summary>
+          <label id="ver-nombres-caja"><input id="ver-nombres" type="checkbox"> Mostrar el nombre de cada sala</label>
+          <h3>Nombre y color de pared de cada sala</h3>
+          <div id="nombres-salas"></div>
+          <button id="colores-originales" type="button">Volver a paredes y suelos originales</button>
+        </details>
+        <details id="distribuciones">
+          <summary>Distribuciones</summary>
+          <div id="distribucion-nueva">
+            <input id="distribucion-nombre" type="text" maxlength="30" placeholder="Nombre de esta distribución" aria-label="Nombre de la distribución">
+            <button id="distribucion-guardar" type="button">Guardar</button>
+          </div>
+          <ul id="distribuciones-lista"></ul>
+        </details>
+        <div id="catalogo"></div>
+      </div>
+      <button id="restablecer" type="button">Restablecer colocación</button>
+    </aside>
+    <div id="seleccion" hidden>
+      <span id="seleccion-nombre"></span>
+      <label id="suelo-caja" class="de-suelo">Acabado <select id="suelo-acabado" aria-label="Acabado del suelo"></select></label>
+      <label id="pared-caja" class="de-pared">Color <input id="pared-color" type="color" aria-label="Color de esta pared"></label>
+      <button id="pared-quitar" class="de-pared" type="button">Como el resto de la sala</button>
+      <button id="girar" class="de-mueble" type="button">Girar</button>
+      <label id="rotar-caja" class="de-mueble">Rotar <input id="rotar" type="range" min="0" max="359" step="1" value="0" aria-label="Rotar el mueble"> <span id="rotar-grados">0°</span></label>
+      <button id="altura" class="de-mueble" type="button" hidden>Altura</button>
+      <button id="ver-medidas" class="de-mueble" type="button">Medidas</button>
+      <button id="duplicar" class="de-mueble" type="button">Duplicar</button>
+      <button id="quitar" class="de-mueble" type="button">Quitar</button>
     </div>
-    <aside id="panel-audio" hidden aria-label="Música y ambiente"></aside>
+    <div id="medidas" hidden>
+      <label>Ancho <input id="medida-ancho" type="number" min="1" max="1000" step="0.5"></label>
+      <label>Fondo <input id="medida-fondo" type="number" min="1" max="1000" step="0.5"></label>
+      <label>Alto <input id="medida-alto" type="number" min="1" max="1000" step="0.5"></label>
+      <span>cm</span>
+      <button id="medidas-originales" type="button">Originales</button>
+    </div>
+    <div id="aviso" hidden role="status"></div>
     <script type="module" src="/scene.js"></script>
   </body>
 </html>

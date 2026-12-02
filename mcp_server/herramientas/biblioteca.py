@@ -12,6 +12,7 @@ import re
 import shutil
 import struct
 import sys
+import tempfile
 import unicodedata
 import zlib
 import urllib.error
@@ -28,6 +29,70 @@ except ImportError:  # La importación PNG básica sigue disponible sin Pillow.
 
 
 import server
+
+
+def set_library_collection_cover_impl(arguments: dict[str, Any]) -> dict[str, Any]:
+    """Importa una imagen local como portada de la tarjeta de una colección."""
+    if server.remote_enabled():
+        raise ValueError("La portada de una colección se guarda con el MCP en modo local.")
+    collection_id = arguments["collection_id"].strip()
+    catalog_path = Path(__file__).resolve().parents[2] / "assets/colecciones/colecciones.json"
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    if not any(collection["id"] == collection_id for collection in catalog["colecciones"]):
+        raise ValueError(f"No existe la colección «{collection_id}».")
+
+    limit = 20 * 1024 * 1024
+    try:
+        with Path(arguments["image_path"]).open("rb") as source:
+            content = source.read(limit + 1)
+    except OSError as error:
+        raise ValueError("No se puede leer el archivo de imagen local.") from error
+    if len(content) > limit:
+        raise ValueError("La imagen supera el límite de 20 MiB.")
+    if Image is None:
+        raise RuntimeError("Instala Pillow para importar la imagen.")
+    try:
+        with Image.open(io.BytesIO(content)) as image:
+            extension = {"PNG": ".png", "JPEG": ".jpg", "WEBP": ".webp"}.get(image.format)
+            if extension is None or image.width * image.height > 40_000_000:
+                raise ValueError("La imagen debe ser PNG, JPEG o WebP y tener como máximo 40 megapíxeles.")
+            image.load()
+    except (OSError, Image.DecompressionBombError) as error:
+        raise ValueError("La imagen no es válida o está dañada.") from error
+
+    root = server.STATE_PATH.parent
+    if root.name.lower() == "runtime":
+        root = root.parent
+    directory = (root / "library_covers").resolve()
+    directory.mkdir(parents=True, exist_ok=True)
+    fingerprint = hashlib.sha256(content).hexdigest()
+    target = directory / f"coleccion_{fingerprint}{extension}"
+    if not target.exists():
+        with tempfile.NamedTemporaryFile(dir=directory, delete=False) as temporary:
+            pending = Path(temporary.name)
+        try:
+            pending.write_bytes(content)
+            pending.replace(target)
+        finally:
+            pending.unlink(missing_ok=True)
+
+    state = server.read_local_state()
+    edits = state.setdefault("visibilitySettings", {}).setdefault("collectionWorkEdits", {})
+    key = f"{collection_id}/portada"
+    change = {"coverUrl": str(target)}
+    if edits.get(key) != change:
+        edits[key] = change
+        server.save_state(state)
+    return {"collection_id": collection_id, "cover_url": str(target), "savedLocally": True}
+
+
+def normalizar_valoracion(valor):
+    """Las valoraciones van de 0 a 5; rechaza cualquier otro valor."""
+    if valor is None:
+        return None
+    if isinstance(valor, bool) or not isinstance(valor, (int, float)) or not 0 <= valor <= 5:
+        raise ValueError("La valoración debe ser un número entre 0 y 5.")
+    return valor
 
 
 def _entero_positivo(valor: Any) -> int | None:
@@ -167,7 +232,7 @@ def library_item_from_args(arguments: dict[str, Any]) -> dict[str, Any]:
         ),
         "coverUrl": (arguments.get("cover_url") or "").strip() or None,
         "externalUrl": normalize_external_url(arguments.get("external_url")),
-        "rating": arguments.get("rating"),
+        "rating": normalizar_valoracion(arguments.get("rating")),
         "note": (arguments.get("note") or "").strip() or None,
         "platform": (arguments.get("platform") or "").strip() or None,
         "developer": (arguments.get("developer") or "").strip() or None,
@@ -208,9 +273,37 @@ def library_item_from_args(arguments: dict[str, Any]) -> dict[str, Any]:
         "publicationStatus": (arguments.get("publication_status") or "").strip()
         or None,
         "linkedGoalId": arguments.get("linked_goal_id") or None,
+        "activityAt": now,
         "createdAt": now,
         "updatedAt": now,
     }
+
+
+def actualizar_actividad_biblioteca(
+    anterior: dict[str, Any], nuevo: dict[str, Any]
+) -> None:
+    estado = nuevo.get("status", "completed")
+    if estado != anterior.get("status", "completed") or (
+        estado == "inProgress"
+        and any(anterior.get(campo) != nuevo.get(campo)
+                for campo in ("progressCurrent", "progressSeason"))
+    ):
+        nuevo["activityAt"] = nuevo["updatedAt"]
+        return
+    if anterior.get("activityAt"):
+        nuevo["activityAt"] = anterior["activityAt"]
+        return
+
+    fecha = server.parse_datetime(anterior.get("completedDate"))
+    cambio = server.parse_datetime(anterior.get("updatedAt"))
+    actividad = anterior.get("completedDate") or anterior.get("createdAt")
+    if fecha and cambio:
+        fecha = fecha.astimezone()
+        cambio = cambio.astimezone()
+        if fecha.time() == dt.time() and fecha.date() == cambio.date():
+            actividad = anterior["updatedAt"]
+    if actividad:
+        nuevo["activityAt"] = actividad
 
 
 def apply_library_item_updates(item: dict[str, Any], arguments: dict[str, Any]) -> dict[str, Any]:
@@ -238,7 +331,7 @@ def apply_library_item_updates(item: dict[str, Any], arguments: dict[str, Any]) 
     if arguments.get("clear_external_url"):
         updated["externalUrl"] = None
     if "rating" in arguments:
-        updated["rating"] = arguments.get("rating")
+        updated["rating"] = normalizar_valoracion(arguments.get("rating"))
     if arguments.get("clear_rating"):
         updated["rating"] = None
     if "note" in arguments:
@@ -338,6 +431,7 @@ def apply_library_item_updates(item: dict[str, Any], arguments: dict[str, Any]) 
     if arguments.get("clear_linked_goal_id"):
         updated["linkedGoalId"] = None
     updated["updatedAt"] = server.now_iso()
+    actualizar_actividad_biblioteca(item, updated)
     return updated
 
 
@@ -759,6 +853,7 @@ def delete_library_item_impl(arguments: dict[str, Any]) -> dict[str, Any]:
 def library_item_from_goal(
     goal: dict[str, Any], *, status: str | None = None
 ) -> dict[str, Any]:
+    now = server.now_iso()
     item_status = status or (
         "completed" if goal.get("status") == "completed" else "pending"
     )
@@ -767,7 +862,7 @@ def library_item_from_goal(
         "type": goal.get("type"),
         "title": goal.get("title"),
         "status": item_status,
-        "completedDate": server.now_iso() if item_status == "completed" else None,
+        "completedDate": now if item_status == "completed" else None,
         "coverUrl": goal.get("coverUrl"),
         "rating": None,
         "note": goal.get("note"),
@@ -783,8 +878,9 @@ def library_item_from_goal(
         "pages": goal.get("pages"),
         "country": goal.get("country"),
         "linkedGoalId": goal.get("id"),
-        "createdAt": server.now_iso(),
-        "updatedAt": server.now_iso(),
+        "activityAt": now,
+        "createdAt": now,
+        "updatedAt": now,
     }
 
 
@@ -871,6 +967,7 @@ def merge_library_items(keeper: dict[str, Any], incoming: dict[str, Any]) -> dic
         incoming.get("createdAt", server.now_iso()),
     )
     merged["updatedAt"] = server.now_iso()
+    actualizar_actividad_biblioteca(keeper, merged)
     return merged
 
 
@@ -903,6 +1000,7 @@ def sync_completed_goal_to_item(
                     else "inProgress"
                 )
                 updated["completedDate"] = None
+            actualizar_actividad_biblioteca(item, updated)
             state["libraryItems"][index] = updated
             goal["linkedLibraryItemId"] = updated["id"]
             return updated
@@ -933,6 +1031,7 @@ def sync_completed_goal_to_item(
                     else "inProgress"
                 )
                 updated["completedDate"] = None
+            actualizar_actividad_biblioteca(item, updated)
             state["libraryItems"][index] = updated
             goal["linkedLibraryItemId"] = updated["id"]
             return updated
@@ -1041,6 +1140,7 @@ def toggle_library_goal_favorite_impl(arguments: dict[str, Any]) -> dict[str, An
 
 
 __all__ = [
+    "set_library_collection_cover_impl",
     "ensure_library_goal_lists",
     "library_title_key",
     "normalize_library_type",

@@ -55,7 +55,6 @@ part 'library_page.dart';
 part 'library_colecciones.dart';
 part 'library_tarjetas.dart';
 part 'library_panel_lateral.dart';
-part 'library_propositos.dart';
 part 'library_dialogos.dart';
 part 'library_editor.dart';
 part 'library_club_lectura.dart';

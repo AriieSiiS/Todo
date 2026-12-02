@@ -51,7 +51,7 @@ class _SteamPrueba extends SteamService {
     final result = results[appId] = {
       'total': 4,
       'unlocked': 2,
-      'achievements': List.generate(4, (i) => {'unlocked': i < 2}),
+      'achievements': List.generate(4, (i) => {'id': '$i', 'unlocked': i < 2}),
     };
     achievementsRevision.value++;
     return result;
@@ -105,6 +105,13 @@ void main() {
 
   testWidgets('actualiza solo los juegos de la búsqueda y el estado actuales',
       (tester) async {
+    steam.links['bruma'] = 1;
+    steam.results[1] = {
+      'achievements': [
+        {'id': '0', 'unlocked': true},
+        {'id': '1', 'unlocked': false},
+      ]
+    };
     await open(tester);
     await tester.enterText(find.byType(TextField).first, 'Bruma');
     await tester.pumpAndSettle();
@@ -112,7 +119,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(steam.queried, [1]);
     expect(steam.links['bruma'], 1);
-    expect(find.textContaining('Actualizados: 1'), findsOneWidget);
+    expect(find.text('Actualizados: 1 · Logros nuevos: 1'), findsOneWidget);
     expect(find.text('2 / 4 logros'), findsOneWidget);
     expect(find.text('50 % · En curso'), findsOneWidget);
   });
@@ -181,9 +188,6 @@ void main() {
       controller
           .updateLibraryItem(book.copyWith(reading: reading, updatedAt: now));
     }
-    final pendingGame =
-        controller.libraryItems.firstWhere((i) => i.id == 'antiguo');
-    controller.updateLibraryItem(pendingGame.copyWith(updatedAt: now));
     steam.links['antiguo'] = 3;
     steam.results[3] = {
       'achievements': [
@@ -191,6 +195,8 @@ void main() {
       ]
     };
     await open(tester);
+    await tester.tap(find.text('Ver todos los recientes'));
+    await tester.pumpAndSettle();
     expect(find.text('39 % · En curso'), findsOneWidget);
     expect(find.textContaining('39 % · Pendiente'), findsNothing);
     expect(
@@ -214,7 +220,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(steam.queried.toSet(), {1, 2});
     expect(steam.queried.length, 2);
-    expect(find.text('Actualizados: 1 · Con errores: 1'), findsOneWidget);
+    expect(
+        find.text(
+            'Actualizados: 1 · Logros nuevos: 0 · Sin referencia previa: 1 · Con errores: 1'),
+        findsOneWidget);
     expect(tester.widget<IconButton>(button).onPressed, isNotNull);
   });
 
@@ -222,5 +231,53 @@ void main() {
     controller.setLibraryTypeView(LibraryItemType.book);
     await open(tester);
     expect(find.byKey(const ValueKey('library-refresh-games')), findsNothing);
+  });
+
+  testWidgets(
+      'suma logros nuevos por identificador sin duplicar juegos de Steam',
+      (tester) async {
+    steam.links.addAll({'bruma': 1, 'bosque': 2});
+    steam.results[1] = {
+      'achievements': [
+        {'id': 'retirado', 'unlocked': true},
+        {'id': '0', 'unlocked': true},
+        {'id': '1', 'unlocked': false},
+      ]
+    };
+    steam.results[2] = {
+      'achievements': [
+        {'id': '0', 'unlocked': false},
+        {'id': '1', 'unlocked': false},
+      ]
+    };
+    final duplicate = controller.createLibraryItem(
+        type: LibraryItemType.game,
+        title: 'Otra partida de Bruma',
+        status: LibraryItemStatus.inProgress);
+    steam.links[duplicate.id] = 1;
+    await open(tester);
+    await tester.tap(find.byTooltip('Actualizar logros de esta vista'));
+    await tester.pumpAndSettle();
+    expect(steam.queried.toSet(), {1, 2});
+    expect(steam.queried.length, 2);
+    expect(find.text('Actualizados: 3 · Logros nuevos: 3'), findsOneWidget);
+    await tester.tap(find.byTooltip('Actualizar logros de esta vista'));
+    await tester.pumpAndSettle();
+    expect(find.text('Actualizados: 3 · Logros nuevos: 0'), findsOneWidget);
+  });
+
+  testWidgets(
+      'no cuenta logros históricos sin referencia ni consultas fallidas',
+      (tester) async {
+    steam.links.addAll({'bruma': 1, 'bosque': 2});
+    steam.results[2] = {'achievements': <Map<String, dynamic>>[]};
+    steam.failures.add(2);
+    await open(tester);
+    await tester.tap(find.byTooltip('Actualizar logros de esta vista'));
+    await tester.pumpAndSettle();
+    expect(
+        find.text(
+            'Actualizados: 1 · Logros nuevos: 0 · Sin referencia previa: 1 · Con errores: 1'),
+        findsOneWidget);
   });
 }

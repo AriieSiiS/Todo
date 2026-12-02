@@ -12,7 +12,7 @@ function Cover.file(ui)
     if file and require('libs/libkoreader-lfs').attributes(file,'mode')=='file' then return file end
 end
 
-function Cover.create(ui,width,height)
+function Cover.create(ui,width,height,fill)
     local file=Cover.file(ui)
     if not file then return end
     local ok,image=pcall(function()
@@ -21,7 +21,9 @@ function Cover.create(ui,width,height)
     end)
     if not ok or not image then return end
     return require('ui/widget/imagewidget'):new{image=image,image_disposable=true,
-        width=width,height=height,scale_factor=0,original_in_nightmode=true}
+        width=width,height=height,scale_factor=fill
+            and math.max(width/image:getWidth(),height/image:getHeight()) or 0,
+        original_in_nightmode=true}
 end
 
 return Cover

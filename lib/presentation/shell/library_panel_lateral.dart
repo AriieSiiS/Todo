@@ -7,6 +7,7 @@ class _LibraryTypeListDialog extends StatelessWidget {
     required this.items,
     required this.status,
     required this.showStatus,
+    required this.isGoals,
   });
 
   final TodoWorkspace controller;
@@ -14,6 +15,7 @@ class _LibraryTypeListDialog extends StatelessWidget {
   final List<LibraryItem> items;
   final LibraryItemStatus? status;
   final bool showStatus;
+  final bool isGoals;
 
   @override
   Widget build(BuildContext context) {
@@ -98,7 +100,9 @@ class _LibraryTypeListDialog extends StatelessWidget {
                               item: item,
                             ),
                           ),
-                          onDelete: () => _deleteItem(context, item),
+                          onDelete: () => _deleteLibraryEntry(
+                              context, controller, item,
+                              isGoal: isGoals),
                         );
                       },
                     ),
@@ -108,17 +112,6 @@ class _LibraryTypeListDialog extends StatelessWidget {
       ),
     );
   }
-
-  Future<void> _deleteItem(BuildContext context, LibraryItem item) async {
-    final confirmed = await _confirmLibraryDelete(
-      context,
-      title: 'Borrar de la biblioteca',
-      message: _libraryDeleteMessage(controller, item),
-    );
-    if (confirmed) {
-      controller.deleteLibraryItem(item.id);
-    }
-  }
 }
 
 class _LibrarySidePanel extends StatefulWidget {
@@ -126,11 +119,13 @@ class _LibrarySidePanel extends StatefulWidget {
     required this.controller,
     required this.items,
     required this.year,
+    this.goalYearCounts,
   });
 
   final TodoWorkspace controller;
   final List<LibraryItem> items;
   final int year;
+  final Map<int, int>? goalYearCounts;
 
   @override
   State<_LibrarySidePanel> createState() => _LibrarySidePanelState();
@@ -191,8 +186,7 @@ class _LibrarySidePanelState extends State<_LibrarySidePanel> {
   @override
   Widget build(BuildContext context) {
     final recent = [...items]..sort((left, right) =>
-        (right.completedDate ?? right.updatedAt)
-            .compareTo(left.completedDate ?? left.updatedAt));
+        right.recentActivityAt.compareTo(left.recentActivityAt));
     final yearCounts = <int, int>{};
     for (final item in items) {
       final itemYear = item.yearGroup;
@@ -200,8 +194,14 @@ class _LibrarySidePanelState extends State<_LibrarySidePanel> {
         yearCounts[itemYear] = (yearCounts[itemYear] ?? 0) + 1;
       }
     }
-    final years = yearCounts.keys.toList()..sort((a, b) => b.compareTo(a));
-    final yearItems = items.where((item) => item.yearGroup == year).toList();
+    final goalYearCounts = widget.goalYearCounts;
+    final counts = goalYearCounts ?? yearCounts;
+    final years = counts.keys.toList()..sort((a, b) => b.compareTo(a));
+    final yearItems = items
+        .where((item) => goalYearCounts == null
+            ? item.yearGroup == year
+            : item.status == LibraryItemStatus.completed)
+        .toList();
 
     return Column(
       children: [
@@ -237,7 +237,9 @@ class _LibrarySidePanelState extends State<_LibrarySidePanel> {
                           _libraryMarkProgressAction(context, controller, item),
                       progressLabel: _libraryMarkProgressLabel(item),
                       onEdit: () => _editItem(context, item),
-                      onDelete: () => _deleteItem(context, item),
+                      onDelete: () => _deleteLibraryEntry(
+                          context, controller, item,
+                          isGoal: goalYearCounts != null),
                     ),
                     child: InkWell(
                       onTap: () => _showLibraryItemDetails(
@@ -321,7 +323,10 @@ class _LibrarySidePanelState extends State<_LibrarySidePanel> {
               const Text('Años',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
-              Text('Explora tu biblioteca por año',
+              Text(
+                  goalYearCounts == null
+                      ? 'Explora tu biblioteca por año'
+                      : 'Propósitos por año',
                   style: TextStyle(color: context.visuals.textMuted)),
               const SizedBox(height: 8),
               if (years.isEmpty)
@@ -345,7 +350,7 @@ class _LibrarySidePanelState extends State<_LibrarySidePanel> {
                     child: Row(
                       children: [
                         Expanded(child: Text('$value')),
-                        Text('${yearCounts[value]}'),
+                        Text('${counts[value]}'),
                       ],
                     ),
                   ),
@@ -372,17 +377,6 @@ class _LibrarySidePanelState extends State<_LibrarySidePanel> {
         item: item,
       ),
     );
-  }
-
-  Future<void> _deleteItem(BuildContext context, LibraryItem item) async {
-    final confirmed = await _confirmLibraryDelete(
-      context,
-      title: 'Borrar de la biblioteca',
-      message: _libraryDeleteMessage(controller, item),
-    );
-    if (confirmed) {
-      controller.deleteLibraryItem(item.id);
-    }
   }
 }
 
@@ -514,22 +508,22 @@ class _LibraryAddMenuRequest {
     required this.controller,
     required this.types,
     required this.status,
+    this.goalYear,
   });
 
   final TodoWorkspace controller;
   final List<LibraryItemType> types;
   final LibraryItemStatus? status;
+  final int? goalYear;
 }
 
 _LibraryAddMenuRequest? _libraryAddMenuContext;
-
-/// Instante del último menú de elemento, para que el fondo no abra otro encima.
-DateTime _libraryItemMenuAt = DateTime.fromMillisecondsSinceEpoch(0);
 
 _LibraryAddMenuRequest _libraryAddMenuRequest({
   required TodoWorkspace controller,
   required LibraryItemType? selectedType,
   required LibraryItemStatus? status,
+  int? goalYear,
 }) {
   return _LibraryAddMenuRequest(
     controller: controller,
@@ -537,6 +531,7 @@ _LibraryAddMenuRequest _libraryAddMenuRequest({
         ? LibraryItemType.values
         : <LibraryItemType>[selectedType],
     status: status,
+    goalYear: goalYear,
   );
 }
 
@@ -555,7 +550,7 @@ Future<void> _editLibraryRating(
   );
 }
 
-Future<void> _promptCompletedBookRating(
+Future<void> _promptCompletedLibraryRating(
   BuildContext context,
   TodoWorkspace controller,
   String itemId,
@@ -570,14 +565,19 @@ Future<void> _promptCompletedBookRating(
   final item = currentItem();
   if (!context.mounted ||
       item == null ||
-      item.type != LibraryItemType.book ||
+      (item.type != LibraryItemType.book &&
+          (item.type != LibraryItemType.movieSeries ||
+              item.mediaType == LibraryMediaType.series)) ||
       item.status != LibraryItemStatus.completed ||
       item.rating != null) {
     return;
   }
   final rating = await showDialog<double>(
     context: context,
-    builder: (context) => _BookRatingDialog(title: item.title),
+    builder: (context) => _LibraryRatingDialog(
+      title: item.title,
+      typeLabel: _libraryTypeSingularLabel(item).toLowerCase(),
+    ),
   );
   if (rating == null) return;
   final current = currentItem();
@@ -585,22 +585,6 @@ Future<void> _promptCompletedBookRating(
       current.status == LibraryItemStatus.completed &&
       current.rating == null) {
     controller.updateLibraryItem(current.copyWith(rating: rating));
-  }
-}
-
-void _toggleLibraryGoalCompleted(
-  BuildContext context,
-  TodoWorkspace controller,
-  String goalId,
-) {
-  final goal = controller.libraryGoals.firstWhere((goal) => goal.id == goalId);
-  controller.toggleLibraryGoalCompleted(goalId);
-  if (goal.isCompleted) return;
-  for (final item in controller.libraryItems) {
-    if (item.linkedGoalId == goalId) {
-      unawaited(_promptCompletedBookRating(context, controller, item.id));
-      break;
-    }
   }
 }
 
@@ -628,11 +612,14 @@ Future<void> _openLibraryAddDialog(
 ) {
   return showDialog<void>(
     context: context,
-    builder: (context) => _LibraryItemDialog(
-      controller: request.controller,
-      initialType: type,
-      initialStatus: request.status ?? LibraryItemStatus.pending,
-    ),
+    builder: (context) => switch (request.goalYear) {
+      final int year => _LibraryGoalDialog(
+          controller: request.controller, year: year, initialType: type),
+      null => _LibraryItemDialog(
+          controller: request.controller,
+          initialType: type,
+          initialStatus: request.status ?? LibraryItemStatus.pending),
+    },
   );
 }
 
@@ -648,7 +635,6 @@ Future<void> _showLibraryContextMenu({
   required VoidCallback onEdit,
   required VoidCallback onDelete,
 }) async {
-  _libraryItemMenuAt = DateTime.now();
   final addRequest = _libraryAddMenuContext;
   final overlay =
       Navigator.of(context).overlay?.context.findRenderObject() as RenderBox?;
@@ -754,28 +740,11 @@ Future<void> _showLibraryContextMenu({
 Future<void> _showLibraryAddContextMenu({
   required BuildContext context,
   required Offset position,
-  required TodoWorkspace controller,
-  required LibraryItemType? selectedType,
-  required LibraryItemStatus? status,
+  required _LibraryAddMenuRequest request,
 }) async {
-  final request = _libraryAddMenuRequest(
-    controller: controller,
-    selectedType: selectedType,
-    status: status,
-  );
   final overlay =
       Navigator.of(context).overlay?.context.findRenderObject() as RenderBox?;
   if (overlay == null) {
-    return;
-  }
-  // Un clic lento sobre un elemento también llega al fondo: si el menú del
-  // elemento acaba de abrirse, ya incluye estas opciones.
-  await Future<void>.delayed(const Duration(milliseconds: 40));
-  if (DateTime.now().difference(_libraryItemMenuAt) <
-      const Duration(milliseconds: 400)) {
-    return;
-  }
-  if (!context.mounted) {
     return;
   }
   final type = await showMenu<Object>(
@@ -839,7 +808,34 @@ void _completeLibraryItem(
         ),
       ),
     );
-  unawaited(_promptCompletedBookRating(context, controller, item.id));
+  unawaited(_promptCompletedLibraryRating(context, controller, item.id));
+}
+
+Future<void> _deleteLibraryEntry(
+  BuildContext context,
+  TodoWorkspace controller,
+  LibraryItem item, {
+  required bool isGoal,
+}) async {
+  final goal = isGoal
+      ? controller.libraryGoals
+          .where((goal) => goal.linkedLibraryItemId == item.id)
+          .firstOrNull
+      : null;
+  if (isGoal && goal == null) return;
+  final confirmed = await _confirmLibraryDelete(
+    context,
+    title: isGoal ? 'Borrar propósito' : 'Borrar de la biblioteca',
+    message: isGoal
+        ? '¿Quieres borrar "${item.title}" de tus propósitos? Su ficha seguirá en Biblioteca.'
+        : _libraryDeleteMessage(controller, item),
+  );
+  if (!confirmed) return;
+  if (goal != null) {
+    controller.deleteLibraryGoal(goal.id);
+  } else {
+    controller.deleteLibraryItem(item.id);
+  }
 }
 
 Future<bool> _confirmLibraryDelete(
@@ -1917,22 +1913,4 @@ IconData _detailIcon(String label) {
   if (label.contains('País')) return Icons.public_outlined;
   if (label.contains('Notas')) return Icons.notes_outlined;
   return Icons.info_outline_rounded;
-}
-
-Future<void> _showLibraryGoalDetails(
-  BuildContext context,
-  TodoWorkspace controller,
-  int year,
-  List<LibraryGoal> goals,
-  LibraryGoal goal,
-) {
-  return showDialog<void>(
-    context: context,
-    builder: (context) => _LibraryGoalDetailsDialog(
-      controller: controller,
-      year: year,
-      goals: goals,
-      goal: goal,
-    ),
-  );
 }

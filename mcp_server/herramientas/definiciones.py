@@ -394,6 +394,19 @@ def tool_definitions() -> list[dict[str, Any]]:
             },
         },
         {
+            "name": "set_library_collection_cover",
+            "description": "Cambia la portada de una colección en Todo cerrado. Importa una imagen adjunta desde una ruta local; usa el identificador del catálogo (p. ej. dune).",
+            "inputSchema": {
+                "type": "object",
+                "required": ["collection_id", "image_path"],
+                "properties": {
+                    "collection_id": {"type": "string"},
+                    "image_path": {"type": "string", "description": "Ruta local a una imagen PNG, JPEG o WebP de hasta 20 MiB."},
+                },
+                "additionalProperties": False,
+            },
+        },
+        {
             "name": "list_library_items",
             "description": "Lista elementos de Biblioteca, con filtros opcionales por estado, año completado y tipo.",
             "inputSchema": {
@@ -441,7 +454,7 @@ def tool_definitions() -> list[dict[str, Any]]:
                                     "description": "Enlace a la ficha de Goodreads (libros) o Letterboxd (películas y series).",
                                 },
                                 "clear_external_url": {"type": "boolean"},
-                                "rating": {"type": "number"},
+                                "rating": {"type": "number", "minimum": 0, "maximum": 5, "description": "Valoración de 0 a 5, admite decimales."},
                                 "clear_rating": {"type": "boolean"},
                                 "note": {"type": "string"},
                                 "clear_note": {"type": "boolean"},
@@ -864,7 +877,7 @@ def extra_tool_definitions() -> list[dict[str, Any]]:
         "cover_url": string,
         "external_url": string,
         "clear_external_url": boolean,
-        "rating": number,
+        "rating": {"type": "number", "minimum": 0, "maximum": 5, "description": "Valoración de 0 a 5, admite decimales."},
         "note": string,
         "platform": string,
         "developer": string,

@@ -40,6 +40,7 @@ class LibraryItem {
     this.readVolumes = const [],
     this.currentVolume,
     this.catalogKeys = const [],
+    this.activityAt,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -95,10 +96,36 @@ class LibraryItem {
   /// Obras del catálogo de Colecciones que son este elemento, como
   /// `coleccion/obra`. Enlazan la ficha con su obra aunque cambie el título.
   final List<String> catalogKeys;
+  final DateTime? activityAt;
   final DateTime createdAt;
   final DateTime updatedAt;
 
   int? get yearGroup => completedDate?.year;
+
+  DateTime get recentActivityAt {
+    var actividad = activityAt ?? completedDate ?? createdAt;
+    final finalizacion = completedDate?.toLocal();
+    if (activityAt == null && finalizacion != null) {
+      final cambio = updatedAt.toLocal();
+      final dia =
+          DateTime(finalizacion.year, finalizacion.month, finalizacion.day);
+      // Las fichas antiguas guardaban la fecha de finalización a medianoche.
+      if (finalizacion == dia &&
+          cambio.year == dia.year &&
+          cambio.month == dia.month &&
+          cambio.day == dia.day) {
+        actividad = updatedAt;
+      }
+    }
+    final lectura = reading;
+    if (status == LibraryItemStatus.inProgress && lectura != null) {
+      final horaLectura = DateTime.fromMillisecondsSinceEpoch(
+        lectura.observedAt * 1000,
+      );
+      if (horaLectura.isAfter(actividad)) return horaLectura;
+    }
+    return actividad;
+  }
 
   /// Completar el libro prevalece sobre el avance recibido del lector.
   int get readingPercent =>
@@ -167,6 +194,7 @@ class LibraryItem {
     int? currentVolume,
     bool clearCurrentVolume = false,
     List<String>? catalogKeys,
+    DateTime? activityAt,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -221,6 +249,7 @@ class LibraryItem {
       currentVolume:
           clearCurrentVolume ? null : currentVolume ?? this.currentVolume,
       catalogKeys: catalogKeys ?? this.catalogKeys,
+      activityAt: activityAt ?? this.activityAt,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -265,6 +294,7 @@ class LibraryItem {
       if (readVolumes.isNotEmpty) 'readVolumes': readVolumes,
       if (currentVolume != null) 'currentVolume': currentVolume,
       if (catalogKeys.isNotEmpty) 'catalogKeys': catalogKeys,
+      if (activityAt != null) 'activityAt': activityAt!.toIso8601String(),
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
     };
@@ -339,6 +369,7 @@ class LibraryItem {
       catalogKeys: (json['catalogKeys'] as List? ?? const [])
           .whereType<String>()
           .toList(),
+      activityAt: DateTime.tryParse(json['activityAt'] as String? ?? ''),
       createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ??
           completed ??
           DateTime.now(),

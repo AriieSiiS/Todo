@@ -1,5 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import '../../application/annual_reading_details.dart';
+import '../../application/reading_rhythm.dart';
 import '../../domain/models.dart';
+import 'reading_rhythm_chart.dart';
+
+part 'annual_reading_charts.dart';
 
 String _statisticsPageUnit(Iterable<BookReadingStatistics> sources) {
   final units = {
@@ -30,16 +37,8 @@ String readingDuration(int seconds) {
 
 Map<String, BookReadingStatistics> combinedReadingStatistics(
     Iterable<LibraryItem> books) {
-  final result = <String, BookReadingStatistics>{};
-  for (final book in books) {
-    for (final entry in book.reading?.statistics.entries ??
-        <MapEntry<String, BookReadingStatistics>>[]) {
-      if (entry.value.observedAt >= (result[entry.key]?.observedAt ?? -1)) {
-        result[entry.key] = entry.value;
-      }
-    }
-  }
-  return result;
+  return latestReadingSources(books)
+      .map((id, source) => MapEntry(id, source.statistics));
 }
 
 class BookStatisticsPanel extends StatelessWidget {
@@ -127,10 +126,12 @@ class AnnualReadingStatisticsDialog extends StatefulWidget {
       {required this.books,
       this.goals = const [],
       this.coverBuilder,
+      this.onOpenBook,
       super.key});
   final List<LibraryItem> books;
   final List<LibraryGoal> goals;
   final Widget Function(LibraryItem book)? coverBuilder;
+  final ValueChanged<LibraryItem>? onOpenBook;
   @override
   State<AnnualReadingStatisticsDialog> createState() =>
       _AnnualReadingStatisticsDialogState();
@@ -150,7 +151,9 @@ class _AnnualReadingStatisticsDialogState
     extends State<AnnualReadingStatisticsDialog> {
   int _year = DateTime.now().year;
   int _tab = 0;
-  bool _calendar = false;
+  int _activityView = 0;
+  int _shelfView = 0;
+  int _habitsView = 0;
 
   ({String label, bool up})? _compare(num current, num previous) {
     if (previous <= 0) return null;
@@ -163,14 +166,16 @@ class _AnnualReadingStatisticsDialogState
 
   @override
   Widget build(BuildContext context) {
+    final now = DateTime.now();
     final books =
         widget.books.where((b) => b.type == LibraryItemType.book).toList();
+    late final details = AnnualReadingDetails(books, _year, now: now);
     final sources = combinedReadingStatistics(books);
     final pageUnit = _statisticsPageUnit(sources.values);
     final summary = ReadingStatisticsSummary(sources.values, year: _year);
     final previous = ReadingStatisticsSummary(sources.values, year: _year - 1);
     final years = <int>{
-      DateTime.now().year,
+      now.year,
       for (final source in sources.values)
         for (final p in source.periods) p.localDate.year,
       for (final book in books)
@@ -208,10 +213,9 @@ class _AnnualReadingStatisticsDialogState
     }
     final theme = Theme.of(context);
     return Dialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 36, vertical: 30),
+      insetPadding: const EdgeInsets.all(20),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1040, maxHeight: 760),
+      child: SizedBox.expand(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(28, 20, 24, 24),
           child:
@@ -286,42 +290,92 @@ class _AnnualReadingStatisticsDialogState
                         g.type == LibraryItemType.book && g.targetYear == _year)
                     .toList()),
             const SizedBox(height: 16),
-            Row(children: [
-              _MiniTabs(
-                  names: const ['Actividad', 'Estantería', 'Récords y hábitos'],
-                  selected: _tab,
-                  onSelected: (index) => setState(() => _tab = index)),
-              const Spacer(),
-              if (_tab == 0)
-                _MiniTabs(
-                    names: const ['Mes a mes', 'Calendario'],
-                    selected: _calendar ? 1 : 0,
-                    onSelected: (index) =>
-                        setState(() => _calendar = index == 1)),
-            ]),
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.spaceBetween,
+                  children: [
+                    _MiniTabs(
+                        names: const [
+                          'Actividad',
+                          'Estantería',
+                          'Récords y hábitos'
+                        ],
+                        selected: _tab,
+                        onSelected: (index) => setState(() => _tab = index)),
+                    switch (_tab) {
+                      1 => _MiniTabs(
+                          names: const ['Resumen', 'Ritmo por libro'],
+                          selected: _shelfView,
+                          onSelected: (index) =>
+                              setState(() => _shelfView = index)),
+                      2 => _MiniTabs(
+                          names: const ['Resumen', 'Mapa de hábitos'],
+                          selected: _habitsView,
+                          onSelected: (index) =>
+                              setState(() => _habitsView = index)),
+                      _ => _MiniTabs(
+                            names: const [
+                              'Mes a mes',
+                              'Calendario',
+                              'Ritmo',
+                              'Acumulado'
+                            ],
+                            selected: _activityView,
+                            onSelected: (index) =>
+                                setState(() => _activityView = index)),
+                    },
+                  ]),
+            ),
             const SizedBox(height: 14),
             Expanded(
                 child: switch (_tab) {
-              1 => _ReadingShelf(
-                  finished: finished,
-                  active: active,
-                  coverBuilder: widget.coverBuilder),
-              2 => _ReadingRecords(
-                  pageUnit: pageUnit,
-                  summary: summary,
-                  finished: finished,
-                  hourly: hourly,
-                  weekdays: weekdays),
-              _ => _calendar
-                  ? _ReadingHeatmap(
+              1 => _shelfView == 1
+                  ? _AnnualBookPaceChart(
+                      pace: details.bookPace,
+                      coverBuilder: widget.coverBuilder,
+                      onOpenBook: widget.onOpenBook)
+                  : _ReadingShelf(
+                      finished: finished,
+                      active: active,
+                      coverBuilder: widget.coverBuilder,
+                      onOpenBook: widget.onOpenBook),
+              2 => _habitsView == 1
+                  ? _AnnualHabitMap(habits: details.habitSeconds)
+                  : _ReadingRecords(
+                      pageUnit: pageUnit,
+                      summary: summary,
+                      finished: finished,
+                      hourly: hourly,
+                      weekdays: weekdays,
+                      onOpenBook: widget.onOpenBook),
+              _ => switch (_activityView) {
+                  0 => _ReadingMonthlyChart(
+                      values: summary.monthlySeconds, title: 'Mes a mes'),
+                  1 => _ReadingHeatmap(
                       pageUnit: pageUnit,
                       dailySeconds: summary.dailySeconds,
                       dailyPages: dailyPages,
                       from: DateTime(_year),
                       to: DateTime(_year, 12, 31),
-                      title: null)
-                  : _ReadingMonthlyChart(
-                      values: summary.monthlySeconds, title: 'Mes a mes'),
+                      expand: true,
+                      title: null),
+                  3 => _CumulativePagesChart(
+                      details: details, key: ValueKey(_year)),
+                  _ => LayoutBuilder(builder: (context, constraints) {
+                      return SingleChildScrollView(
+                        child: SizedBox(
+                          height:
+                              constraints.maxHeight.clamp(245, double.infinity),
+                          child: ReadingRhythmChart(
+                            rhythm: ReadingRhythm(books, _year, now: now),
+                          ),
+                        ),
+                      );
+                    }),
+                },
             }),
           ]),
         ),
@@ -344,7 +398,7 @@ class _MiniTabs extends StatelessWidget {
       decoration: BoxDecoration(
           color: colors.onSurface.withValues(alpha: .06),
           borderRadius: BorderRadius.circular(9)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
+      child: Wrap(children: [
         for (var i = 0; i < names.length; i++)
           InkWell(
             borderRadius: BorderRadius.circular(7),
@@ -396,36 +450,47 @@ class _ReadingGoalProgress extends StatelessWidget {
           ? 'Vas a buen ritmo'
           : 'Vas $gap ${gap == 1 ? 'libro' : 'libros'} por detrás';
     }
-    return Row(children: [
-      Icon(Icons.flag_outlined, size: 18, color: colors.primary),
-      const SizedBox(width: 8),
-      Text(
-          total == 0
-              ? 'Propósito'
-              : 'Propósito: $done de $total ${total == 1 ? 'libro' : 'libros'}',
-          style: const TextStyle(fontWeight: FontWeight.w700)),
-      const SizedBox(width: 14),
-      Expanded(
-          child: ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                  minHeight: 8,
-                  value: total == 0 ? 0 : (done / total).clamp(0, 1),
-                  backgroundColor: colors.onSurface.withValues(alpha: .07)))),
-      const SizedBox(width: 14),
-      Text(status,
-          style: theme.textTheme.bodySmall
-              ?.copyWith(color: colors.onSurfaceVariant)),
-    ]);
+    return LayoutBuilder(
+        builder: (context, constraints) => Row(children: [
+              Icon(Icons.flag_outlined, size: 18, color: colors.primary),
+              const SizedBox(width: 8),
+              Text(
+                  total == 0
+                      ? 'Propósito'
+                      : 'Propósito: $done de $total ${total == 1 ? 'libro' : 'libros'}',
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(width: 14),
+              Expanded(
+                  child: ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                          minHeight: 8,
+                          value: total == 0 ? 0 : (done / total).clamp(0, 1),
+                          backgroundColor:
+                              colors.onSurface.withValues(alpha: .07)))),
+              const SizedBox(width: 14),
+              ConstrainedBox(
+                constraints:
+                    BoxConstraints(maxWidth: constraints.maxWidth * .56),
+                child: Text(status,
+                    textAlign: TextAlign.end,
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(color: colors.onSurfaceVariant)),
+              ),
+            ]));
   }
 }
 
 class _ReadingShelf extends StatelessWidget {
   const _ReadingShelf(
-      {required this.finished, required this.active, this.coverBuilder});
+      {required this.finished,
+      required this.active,
+      this.coverBuilder,
+      this.onOpenBook});
   final List<LibraryItem> finished;
   final List<({LibraryItem book, ReadingStatisticsSummary stats})> active;
   final Widget Function(LibraryItem book)? coverBuilder;
+  final ValueChanged<LibraryItem>? onOpenBook;
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context), colors = theme.colorScheme;
@@ -452,8 +517,10 @@ class _ReadingShelf extends StatelessWidget {
                         itemCount: finished.length,
                         itemBuilder: (context, index) {
                           final book = finished[index];
-                          return Tooltip(
-                            message:
+                          return _ReadingBookLink(
+                            book: book,
+                            onOpenBook: onOpenBook,
+                            tooltip:
                                 '${book.title} · ${_readingDate(book.completedDate!)}',
                             child: ClipRRect(
                                 borderRadius: BorderRadius.circular(6),
@@ -484,24 +551,27 @@ class _ReadingShelf extends StatelessWidget {
                             const SizedBox(height: 8),
                         itemBuilder: (context, index) {
                           final entry = active[index];
-                          return Row(children: [
-                            SizedBox(
-                                width: 26,
-                                child: Text('${index + 1}',
-                                    style: TextStyle(
-                                        color: colors.primary,
-                                        fontWeight: FontWeight.w800))),
-                            Expanded(
-                                child: Text(entry.book.title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                          return _ReadingBookLink(
+                              book: entry.book,
+                              onOpenBook: onOpenBook,
+                              child: Row(children: [
+                                SizedBox(
+                                    width: 26,
+                                    child: Text('${index + 1}',
+                                        style: TextStyle(
+                                            color: colors.primary,
+                                            fontWeight: FontWeight.w800))),
+                                Expanded(
+                                    child: Text(entry.book.title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.w600))),
+                                const SizedBox(width: 12),
+                                Text(readingDuration(entry.stats.seconds),
                                     style: const TextStyle(
-                                        fontWeight: FontWeight.w600))),
-                            const SizedBox(width: 12),
-                            Text(readingDuration(entry.stats.seconds),
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w700)),
-                          ]);
+                                        fontWeight: FontWeight.w700)),
+                              ]));
                         })),
           ])),
     ]);
@@ -514,11 +584,13 @@ class _ReadingRecords extends StatelessWidget {
       required this.pageUnit,
       required this.finished,
       required this.hourly,
-      required this.weekdays});
+      required this.weekdays,
+      this.onOpenBook});
   final ReadingStatisticsSummary summary;
   final String pageUnit;
   final List<LibraryItem> finished;
   final List<int> hourly, weekdays;
+  final ValueChanged<LibraryItem>? onOpenBook;
 
   int? _pages(LibraryItem book) {
     return bookPageTotal(book.pages, null, manual: true);
@@ -598,19 +670,25 @@ class _ReadingRecords extends StatelessWidget {
             'Libro más rápido',
             fastest == null
                 ? '—'
-                : '${fastest.book.title} · ${fastest.value} ${fastest.value == 1 ? 'día' : 'días'}'),
+                : '${fastest.book.title} · ${fastest.value} ${fastest.value == 1 ? 'día' : 'días'}',
+            book: fastest?.book,
+            onOpenBook: onOpenBook),
         _ReadingRecord(
             Icons.menu_book_outlined,
             'Libro más largo',
             longest == null
                 ? '—'
-                : '${longest.book.title} · ${longest.value} páginas'),
+                : '${longest.book.title} · ${longest.value} páginas',
+            book: longest?.book,
+            onOpenBook: onOpenBook),
         _ReadingRecord(
             Icons.star_outline_rounded,
             'Mejor valorado',
             favourite == null
                 ? '—'
-                : '${favourite.title} · ${favourite.rating!.toStringAsFixed(favourite.rating! % 1 == 0 ? 0 : 1).replaceAll('.', ',')} ★'),
+                : '${favourite.title} · ${favourite.rating!.toStringAsFixed(favourite.rating! % 1 == 0 ? 0 : 1).replaceAll('.', ',')} ★',
+            book: favourite,
+            onOpenBook: onOpenBook),
         _ReadingRecord(Icons.local_fire_department_outlined, 'Mejor racha',
             '${summary.longestStreak} ${summary.longestStreak == 1 ? 'día' : 'días'}'),
       ])),
@@ -654,28 +732,73 @@ class _ReadingRecords extends StatelessWidget {
 }
 
 class _ReadingRecord extends StatelessWidget {
-  const _ReadingRecord(this.icon, this.label, this.value);
+  const _ReadingRecord(this.icon, this.label, this.value,
+      {this.book, this.onOpenBook});
   final IconData icon;
   final String label, value;
+  final LibraryItem? book;
+  final ValueChanged<LibraryItem>? onOpenBook;
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context), colors = theme.colorScheme;
+    final linked = book != null && onOpenBook != null;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Row(children: [
-        Icon(icon, size: 18, color: colors.primary),
-        const SizedBox(width: 10),
-        SizedBox(
-            width: 170,
-            child: Text(label,
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: colors.onSurfaceVariant))),
-        Expanded(
-            child: Text(value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w600))),
-      ]),
+      child: _ReadingBookLink(
+          book: book,
+          onOpenBook: onOpenBook,
+          child: Row(children: [
+            Icon(icon, size: 18, color: colors.primary),
+            const SizedBox(width: 10),
+            SizedBox(
+                width: 170,
+                child: Text(label,
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(color: colors.onSurfaceVariant))),
+            Expanded(
+                child: Row(children: [
+              Flexible(
+                  child: Text(value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: linked ? colors.primary : null))),
+              if (linked)
+                Icon(Icons.chevron_right_rounded,
+                    size: 17, color: colors.primary),
+            ])),
+          ])),
+    );
+  }
+}
+
+class _ReadingBookLink extends StatelessWidget {
+  const _ReadingBookLink(
+      {required this.book,
+      required this.onOpenBook,
+      required this.child,
+      this.tooltip});
+
+  final LibraryItem? book;
+  final ValueChanged<LibraryItem>? onOpenBook;
+  final Widget child;
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final item = book;
+    final open = onOpenBook;
+    if (item == null || open == null) {
+      return tooltip == null ? child : Tooltip(message: tooltip!, child: child);
+    }
+    return Tooltip(
+      message: tooltip ?? 'Abrir ficha de ${item.title}',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(6),
+        onTap: () => open(item),
+        child: child,
+      ),
     );
   }
 }
@@ -941,6 +1064,7 @@ class _ReadingHeatmap extends StatelessWidget {
       required this.dailyPages,
       this.from,
       this.to,
+      this.expand = false,
       this.title = 'Calendario de lectura'});
   final Map<DateTime, int> dailySeconds;
   final String pageUnit;
@@ -948,6 +1072,7 @@ class _ReadingHeatmap extends StatelessWidget {
   // Con un intervalo fijo (un año completo) no se ajusta a las lecturas.
   final DateTime? from, to;
   final String? title;
+  final bool expand;
 
   static const _months = [
     'Ene',
@@ -976,22 +1101,33 @@ class _ReadingHeatmap extends StatelessWidget {
     final theme = Theme.of(context), colors = theme.colorScheme;
     final days = dailySeconds.keys.toList()..sort();
     final today = DateTime.now();
-    final first = _mondayOf(from ?? (days.isEmpty ? today : days.first));
+    final firstDay = from ?? (days.isEmpty ? today : days.first);
+    final first = _mondayOf(firstDay);
     final lastDay = to ?? (days.isEmpty ? today : days.last);
     var weeks = (_mondayOf(lastDay).difference(first).inDays ~/ 7) + 1;
     if (weeks < _minWeeks) weeks = _minWeeks;
     final maximum = dailySeconds.values.fold<int>(1, (a, b) => a > b ? a : b);
     return LayoutBuilder(builder: (context, constraints) {
-      const header = 46.0, footer = 34.0;
+      final header = expand ? 28.0 : 46.0;
+      final footer = expand ? 24.0 : 34.0;
       final availableWidth = constraints.maxWidth - _labelWidth;
       final availableHeight = constraints.maxHeight - header - footer;
+      final gap = expand && constraints.maxWidth < 900 ? 2.0 : _gap;
       final fit = (availableWidth / (_gap + 14)).floor();
-      final shown = weeks > fit ? fit.clamp(1, weeks) : weeks;
+      final shown = !expand && weeks > fit ? fit.clamp(1, weeks) : weeks;
       final start =
           DateTime(first.year, first.month, first.day + 7 * (weeks - shown));
-      final cell = ((availableWidth - _gap * (shown - 1)) / shown)
-          .clamp(0.0, ((availableHeight - _gap * 6) / 7).clamp(0.0, 46.0))
+      final maxCellHeight = math.max(0.0, (availableHeight - gap * 6) / 7);
+      final cellWidth = ((availableWidth - gap * (shown - 1)) / shown)
+          .clamp(0.0, expand ? double.infinity : math.min(maxCellHeight, 46.0))
           .toDouble();
+      final cellHeight = expand ? maxCellHeight : cellWidth;
+      int weekMonth(int week) {
+        final date = DateTime(
+            start.year, start.month, start.day + 7 * week + (expand ? 6 : 0));
+        return expand && date.isAfter(lastDay) ? lastDay.month : date.month;
+      }
+
       Color tone(int seconds) {
         if (seconds <= 0) return colors.onSurface.withValues(alpha: .07);
         final level = seconds / maximum;
@@ -1006,12 +1142,14 @@ class _ReadingHeatmap extends StatelessWidget {
             .withValues(alpha: .18 + .20 * (step - 1) + (step == 4 ? .04 : 0));
       }
 
-      Widget square(Color color, [String? message]) {
+      Widget dayCell(Color color, [String? message]) {
         final box = Container(
-            width: cell,
-            height: cell,
+            width: cellWidth,
+            height: cellHeight,
             decoration: BoxDecoration(
-                color: color, borderRadius: BorderRadius.circular(cell * .22)));
+                color: color,
+                borderRadius: BorderRadius.circular(
+                    math.min(cellWidth, cellHeight) * .22)));
         return message == null ? box : Tooltip(message: message, child: box);
       }
 
@@ -1043,51 +1181,55 @@ class _ReadingHeatmap extends StatelessWidget {
                 for (var row = 0; row < 7; row++)
                   Container(
                       width: _labelWidth,
-                      height: cell,
+                      height: cellHeight,
                       alignment: Alignment.centerLeft,
-                      margin: EdgeInsets.only(bottom: row < 6 ? _gap : 0),
+                      margin: EdgeInsets.only(bottom: row < 6 ? gap : 0),
                       child: Text(_weekdays[row],
                           softWrap: false,
                           style: TextStyle(
-                              fontSize: cell < 14 ? 9 : 11,
+                              fontSize: cellWidth < 14 && !expand ? 9 : 11,
                               height: 1,
                               color: colors.onSurfaceVariant))),
               ]),
               for (var week = 0; week < shown; week++) ...[
-                if (week > 0) const SizedBox(width: _gap),
+                if (week > 0) SizedBox(width: gap),
                 Column(children: [
                   SizedBox(
                       height: 20,
-                      width: cell,
+                      width: cellWidth,
                       child: () {
-                        final monday = DateTime(
-                            start.year, start.month, start.day + 7 * week);
-                        final newMonth = week == 0 ||
-                            monday.month !=
-                                DateTime(monday.year, monday.month,
-                                        monday.day - 7)
-                                    .month;
+                        final month = weekMonth(week);
+                        final newMonth =
+                            week == 0 || month != weekMonth(week - 1);
                         return newMonth
                             ? OverflowBox(
                                 alignment: Alignment.centerLeft,
                                 maxWidth: 60,
-                                child: Text(_months[monday.month - 1],
+                                child: Text(_months[month - 1],
                                     softWrap: false,
                                     style: TextStyle(
-                                        fontSize: 11,
+                                        fontSize:
+                                            expand && constraints.maxWidth < 480
+                                                ? 9
+                                                : 11,
                                         color: colors.onSurfaceVariant)))
                             : null;
                       }()),
                   for (var row = 0; row < 7; row++)
                     Padding(
-                        padding: EdgeInsets.only(bottom: row < 6 ? _gap : 0),
+                        padding: EdgeInsets.only(bottom: row < 6 ? gap : 0),
                         child: () {
                           final date = DateTime(start.year, start.month,
                               start.day + 7 * week + row);
+                          if (expand &&
+                              (date.isBefore(firstDay) ||
+                                  date.isAfter(lastDay))) {
+                            return dayCell(Colors.transparent);
+                          }
                           final seconds = dailySeconds[date] ?? 0;
                           final pages = dailyPages[date] ?? 0;
                           final label = _readingDate(date);
-                          return square(
+                          return dayCell(
                               tone(seconds),
                               seconds == 0
                                   ? label

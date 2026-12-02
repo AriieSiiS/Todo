@@ -884,8 +884,14 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     });
 
-    expect(find.text('Libro de propósito'), findsOneWidget);
-    expect(find.text('Juego de propósito'), findsNothing);
+    Finder goalCover(String goalId) {
+      final goal = controller.libraryGoals.singleWhere((g) => g.id == goalId);
+      return find
+          .byKey(ValueKey('library-cover-card-${goal.linkedLibraryItemId}'));
+    }
+
+    expect(goalCover('book-goal'), findsOneWidget);
+    expect(goalCover('game-goal'), findsNothing);
 
     await tester.tap(find.text('Biblioteca').last);
     await tester.pump(const Duration(milliseconds: 300));
@@ -901,8 +907,8 @@ void main() {
 
     await tester.tap(find.text('Propósitos'));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Libro de propósito'), findsOneWidget);
-    expect(find.text('Juego de propósito'), findsNothing);
+    expect(goalCover('book-goal'), findsOneWidget);
+    expect(goalCover('game-goal'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -1185,7 +1191,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('el detalle de un propósito da protagonismo a la portada', (
+  testWidgets('Propósitos comparte la ficha y mantiene portadas más grandes', (
     WidgetTester tester,
   ) async {
     final now = DateTime.now();
@@ -1227,13 +1233,15 @@ void main() {
     );
     await tester.pump();
 
-    await tester.tap(find.text('Propósitos'));
-    await tester.pump();
-    await tester.tap(find.text('Juegos').first);
-    await tester.pump();
-
+    final itemId = controller.libraryGoals.single.linkedLibraryItemId;
     final completedCardFinder =
-        find.byKey(const ValueKey('library-goal-card-goal-prey'));
+        find.byKey(ValueKey('library-cover-card-$itemId'));
+    final libraryWidth = tester.getSize(completedCardFinder).width;
+
+    await tester.tap(find.text('Propósitos'));
+    await tester.pumpAndSettle();
+    expect(
+        tester.getSize(completedCardFinder).width, greaterThan(libraryWidth));
     final completedCard = tester.widget<AnimatedContainer>(completedCardFinder);
     final completedDecoration =
         completedCard.foregroundDecoration! as BoxDecoration;
@@ -1251,11 +1259,9 @@ void main() {
         .onTap!();
     await tester.pumpAndSettle();
 
-    final cover = find.byKey(
-      const ValueKey('library-goal-detail-cover'),
-    );
-    expect(cover, findsOneWidget);
-    expect(tester.getSize(cover), const Size(244, 416));
+    expect(find.byKey(const ValueKey('library-detail-status-selector')),
+        findsOneWidget);
+    expect(find.text('2017'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

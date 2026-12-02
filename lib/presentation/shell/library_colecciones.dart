@@ -314,10 +314,28 @@ List<LibraryItem> _obrasEnSuOrden(
 /// Portada elegida a mano para la tarjeta de una colección.
 String _clavePortadaColeccion(Coleccion coleccion) => '${coleccion.id}/portada';
 
-String? _portadaColeccion(TodoWorkspace controller, Coleccion coleccion) =>
-    controller.visibilitySettings
-            .collectionWorkEdits[_clavePortadaColeccion(coleccion)]?['coverUrl']
-        as String?;
+String? _portadaColeccion(TodoWorkspace controller, Coleccion coleccion) {
+  final ediciones = controller.visibilitySettings.collectionWorkEdits;
+  final seleccion = ediciones[_clavePortadaColeccion(coleccion)];
+  if (seleccion == null) return null;
+  final ruta = seleccion['coverUrl'] as String?;
+  final clave = seleccion['workKey'] as String?;
+  final original =
+      _colecciones?.where((c) => c.id == coleccion.id).firstOrNull ?? coleccion;
+  for (final obra in original.obras) {
+    final claveObra = _claveObra(original, obra);
+    final editada = ediciones[claveObra]?['coverUrl'] as String?;
+    // Las versiones anteriores guardaban la ruta, incluso al elegir una obra.
+    if (clave != null
+        ? clave == claveObra
+        : ruta != null && (ruta == obra.coverUrl || ruta == editada)) {
+      final enlazada =
+          _esTomo(obra) ? null : _obraEnBiblioteca(controller, obra);
+      return enlazada?.coverUrl ?? editada ?? obra.coverUrl;
+    }
+  }
+  return ruta;
+}
 
 /// Elige la portada de la tarjeta: una de sus obras o una imagen propia.
 Future<void> _elegirPortadaColeccion(
@@ -327,90 +345,175 @@ Future<void> _elegirPortadaColeccion(
 ) async {
   final visuals = context.visuals;
   final actual = _portadaColeccion(controller, coleccion);
-  final vistas = <String>{};
+  final seleccion = controller.visibilitySettings
+      .collectionWorkEdits[_clavePortadaColeccion(coleccion)];
   final candidatas = [
     for (final obra in _obrasEnSuOrden(controller, coleccion))
-      if ((obra.coverUrl ?? '').isNotEmpty && vistas.add(obra.coverUrl!)) obra,
+      if ((obra.coverUrl ?? '').isNotEmpty) obra,
   ];
-  final elegida = await showDialog<String>(
+  var importando = false;
+  String? error;
+  final elegida = await showDialog<Map<String, dynamic>>(
     context: context,
-    builder: (context) => AlertDialog(
-      title: Text('Portada de «${coleccion.nombre}»'),
-      content: SizedBox(
-        width: 720,
-        // Seis portadas por fila de unos 168 px; con muchas, se desplaza.
-        height: min(460, ((candidatas.length + 5) ~/ 6) * 178 - 10),
-        child: GridView.builder(
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 120,
-            childAspectRatio: 2 / 3,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-          ),
-          itemCount: candidatas.length,
-          itemBuilder: (context, i) {
-            final obra = candidatas[i];
-            final marcada = obra.coverUrl == actual;
-            return Tooltip(
-              message: obra.title,
-              child: InkWell(
-                key: ValueKey('coleccion-portada-${obra.id}'),
-                borderRadius: BorderRadius.circular(8),
-                onTap: () => Navigator.of(context).pop(obra.coverUrl),
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: marcada
-                          ? const Color(0xFF9DCB7E)
-                          : visuals.panelBorder,
-                      width: marcada ? 3 : 1,
-                    ),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: _LibraryCoverImage(
-                      source: obra.coverUrl, type: obra.type),
-                ),
+    builder: (context) => StatefulBuilder(builder: (context, actualizar) {
+      Future<void> importar(Future<String?> Function() leer) async {
+        if (importando) return;
+        actualizar(() {
+          importando = true;
+          error = null;
+        });
+        try {
+          final ruta = await leer();
+          if (ruta != null &&
+              context.mounted &&
+              ModalRoute.of(context)?.isCurrent == true) {
+            Navigator.of(context).pop({'coverUrl': ruta});
+          }
+        } on FormatException catch (fallo) {
+          error = fallo.message;
+        } catch (_) {
+          error = 'No se pudo guardar la imagen.';
+        } finally {
+          if (context.mounted) actualizar(() => importando = false);
+        }
+      }
+
+      void pegar() => unawaited(importar(() async {
+            final resultado = await readClipboardImage();
+            if (!resultado.hasImage)
+              throw FormatException(resultado.errorMessage ??
+                  'El portapapeles no contiene una imagen.');
+            final ruta = await _copyLibraryCoverBytes(resultado.bytes!);
+            if (ruta == null)
+              throw const FormatException(
+                  'La imagen copiada no es compatible.');
+            return ruta;
+          }));
+
+      return CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.keyV, control: true): pegar
+        },
+        child: Focus(
+            autofocus: true,
+            child: AlertDialog(
+              title: Text('Portada de «${coleccion.nombre}»'),
+              content: SizedBox(
+                width: 720,
+                child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (candidatas.isNotEmpty)
+                        SizedBox(
+                            height: min(
+                                400, ((candidatas.length + 5) ~/ 6) * 178 - 10),
+                            child: GridView.builder(
+                              gridDelegate:
+                                  const SliverGridDelegateWithMaxCrossAxisExtent(
+                                maxCrossAxisExtent: 120,
+                                childAspectRatio: 2 / 3,
+                                mainAxisSpacing: 10,
+                                crossAxisSpacing: 10,
+                              ),
+                              itemCount: candidatas.length,
+                              itemBuilder: (context, i) {
+                                final obra = candidatas[i];
+                                final clave = _claveObra(coleccion, obra);
+                                final marcada =
+                                    seleccion?['workKey'] == clave ||
+                                        (seleccion?['workKey'] == null &&
+                                            obra.coverUrl == actual);
+                                return Tooltip(
+                                  message: obra.title,
+                                  child: InkWell(
+                                    key: ValueKey(
+                                        'coleccion-portada-${obra.id}'),
+                                    borderRadius: BorderRadius.circular(8),
+                                    onTap: importando
+                                        ? null
+                                        : () => Navigator.of(context)
+                                            .pop({'workKey': clave}),
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(
+                                          color: marcada
+                                              ? const Color(0xFF9DCB7E)
+                                              : visuals.panelBorder,
+                                          width: marcada ? 3 : 1,
+                                        ),
+                                      ),
+                                      clipBehavior: Clip.antiAlias,
+                                      child: _LibraryCoverImage(
+                                          source: obra.coverUrl,
+                                          type: obra.type),
+                                    ),
+                                  ),
+                                );
+                              },
+                            )),
+                      if (error != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: Text(error!,
+                              style: TextStyle(color: visuals.danger)),
+                        ),
+                    ]),
               ),
-            );
-          },
-        ),
-      ),
-      actions: [
-        TextButton.icon(
-          key: const ValueKey('coleccion-portada-archivo'),
-          icon: const Icon(Icons.image_outlined),
-          label: const Text('Elegir una imagen…'),
-          onPressed: () async {
-            const tipos = XTypeGroup(
-              label: 'Imágenes',
-              extensions: <String>['jpg', 'jpeg', 'png', 'webp'],
-            );
-            final archivo = await openFile(acceptedTypeGroups: const [tipos]);
-            if (archivo == null) return;
-            final ruta = await _copyLibraryCover(archivo);
-            if (ruta != null && context.mounted) {
-              Navigator.of(context).pop(ruta);
-            }
-          },
-        ),
-        if (actual != null)
-          TextButton(
-            key: const ValueKey('coleccion-portada-quitar'),
-            onPressed: () => Navigator.of(context).pop(''),
-            child: const Text('Usar las primeras obras'),
-          ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancelar'),
-        ),
-      ],
-    ),
+              actions: [
+                TextButton.icon(
+                  icon: const Icon(Icons.content_paste_rounded),
+                  label: const Text('Pegar imagen'),
+                  onPressed: importando ? null : pegar,
+                ),
+                TextButton.icon(
+                  key: const ValueKey('coleccion-portada-archivo'),
+                  icon: const Icon(Icons.image_outlined),
+                  label: const Text('Elegir una imagen…'),
+                  onPressed: importando
+                      ? null
+                      : () => importar(() async {
+                            const tipos = XTypeGroup(
+                              label: 'Imágenes',
+                              extensions: <String>[
+                                'jpg',
+                                'jpeg',
+                                'png',
+                                'webp'
+                              ],
+                            );
+                            final archivo = await openFile(
+                                acceptedTypeGroups: const [tipos]);
+                            if (archivo == null) return null;
+                            final ruta = await _copyLibraryCover(archivo);
+                            if (ruta == null)
+                              throw const FormatException(
+                                  'La imagen seleccionada no es compatible.');
+                            return ruta;
+                          }),
+                ),
+                if (seleccion != null)
+                  TextButton(
+                    key: const ValueKey('coleccion-portada-quitar'),
+                    onPressed: importando
+                        ? null
+                        : () => Navigator.of(context).pop(<String, dynamic>{}),
+                    child: const Text('Usar las primeras obras'),
+                  ),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Cancelar'),
+                ),
+              ],
+            )),
+      );
+    }),
   );
   if (elegida == null) return;
   controller.setCollectionWorkEdit(
     _clavePortadaColeccion(coleccion),
-    elegida.isEmpty ? null : {'coverUrl': elegida},
+    elegida.isEmpty ? null : elegida,
   );
 }
 
@@ -424,23 +527,43 @@ LibraryItem _obraEditada(
   TodoWorkspace controller,
   Coleccion coleccion,
   LibraryItem obra,
+  Map<String, String> portadas,
 ) {
-  final cambios = controller
-      .visibilitySettings.collectionWorkEdits[_claveObra(coleccion, obra)];
-  if (cambios == null) return obra;
-  return LibraryItem.fromJson({
-    ...obra.toJson(),
-    ...cambios,
-    'id': obra.id,
-    'status': obra.status.name,
-  });
+  final clave = _claveObra(coleccion, obra);
+  final cambios = controller.visibilitySettings.collectionWorkEdits[clave];
+  final editada = cambios == null
+      ? obra
+      : LibraryItem.fromJson({
+          ...obra.toJson(),
+          ...cambios,
+          'id': obra.id,
+          'status': obra.status.name,
+        });
+  final portada = _esTomo(obra) ? null : portadas[clave];
+  return portada == null ? editada : editada.copyWith(coverUrl: portada);
 }
 
-/// Colección con los cambios propios aplicados a sus obras.
-Coleccion _coleccionEditada(TodoWorkspace controller, Coleccion coleccion) {
+Map<String, String> _portadasEnlazadas(TodoWorkspace controller) {
+  final portadas = <String, String>{};
+  for (final item in controller.libraryItems) {
+    final ruta = item.coverUrl;
+    if (ruta == null || ruta.isEmpty) continue;
+    for (final clave in item.catalogKeys) {
+      portadas.putIfAbsent(clave, () => ruta);
+    }
+  }
+  return portadas;
+}
+
+/// Colección con los datos propios y las portadas actuales de Biblioteca.
+Coleccion _coleccionEditada(TodoWorkspace controller, Coleccion coleccion,
+    {Map<String, String>? portadasEnlazadas}) {
+  final portadas = portadasEnlazadas ?? _portadasEnlazadas(controller);
   final ediciones = controller.visibilitySettings.collectionWorkEdits;
-  if (!coleccion.obras
-      .any((obra) => ediciones.containsKey(_claveObra(coleccion, obra)))) {
+  if (!coleccion.obras.any((obra) {
+    final clave = _claveObra(coleccion, obra);
+    return ediciones.containsKey(clave) || portadas.containsKey(clave);
+  })) {
     return coleccion;
   }
   return Coleccion(
@@ -455,40 +578,42 @@ Coleccion _coleccionEditada(TodoWorkspace controller, Coleccion coleccion) {
           nombre: grupo.nombre,
           obras: [
             for (final obra in grupo.obras)
-              _obraEditada(controller, coleccion, obra),
+              _obraEditada(controller, coleccion, obra, portadas),
           ],
         ),
     ],
   );
 }
 
-/// Abre el editor de Biblioteca sobre una obra del catálogo y guarda el
-/// resultado como cambios propios de esa obra.
+/// Las obras enlazadas se editan en su ficha de Biblioteca.
 Future<void> _editarObraColeccion(
   BuildContext context,
   TodoWorkspace controller,
   String coleccionId,
   LibraryItem obra,
 ) {
+  final enlazada = _esTomo(obra) ? null : _obraEnBiblioteca(controller, obra);
   return showDialog<void>(
     context: context,
     builder: (_) => _LibraryItemDialog(
       controller: controller,
-      item: obra,
+      item: enlazada ?? obra,
       initialType: obra.type,
-      onCatalogSave: (editada) {
-        final campos = editada.toJson()
-          ..remove('id')
-          ..remove('status')
-          ..remove('completedDate')
-          ..remove('yearGroup')
-          ..remove('createdAt')
-          ..remove('updatedAt');
-        controller.setCollectionWorkEdit(
-          obra.catalogKeys.firstOrNull ?? '$coleccionId/${obra.id}',
-          campos,
-        );
-      },
+      onCatalogSave: enlazada != null
+          ? null
+          : (editada) {
+              final campos = editada.toJson()
+                ..remove('id')
+                ..remove('status')
+                ..remove('completedDate')
+                ..remove('yearGroup')
+                ..remove('createdAt')
+                ..remove('updatedAt');
+              controller.setCollectionWorkEdit(
+                obra.catalogKeys.firstOrNull ?? '$coleccionId/${obra.id}',
+                campos,
+              );
+            },
     ),
   );
 }
@@ -1013,10 +1138,22 @@ class _ColeccionDetalleState extends State<_ColeccionDetalle> {
       controller.visibilitySettings.hiddenCollectionWorks
           .contains(_claveGrupo(grupo));
 
-  Future<void> _estado(LibraryItem obra, LibraryItemStatus estado) async {
+  Future<void> _estado(LibraryItem obra, LibraryItemStatus estado,
+      {bool valorar = true}) async {
     if (!_anadiendo.add(obra.id)) return;
     try {
+      final preguntar = valorar &&
+          estado == LibraryItemStatus.completed &&
+          !_esTomo(obra) &&
+          _obraEnBiblioteca(controller, obra)?.status !=
+              LibraryItemStatus.completed;
       await _ponerEstadoObra(controller, obra, estado);
+      if (preguntar && mounted) {
+        final ficha = _obraEnBiblioteca(controller, obra);
+        if (ficha != null) {
+          await _promptCompletedLibraryRating(context, controller, ficha.id);
+        }
+      }
     } finally {
       _anadiendo.remove(obra.id);
     }
@@ -1194,7 +1331,7 @@ class _ColeccionDetalleState extends State<_ColeccionDetalle> {
     );
     if (confirmado != true) return;
     for (final obra in obras) {
-      await _estado(obra, estado);
+      await _estado(obra, estado, valorar: false);
     }
     if (mounted) _terminarSeleccion();
   }
@@ -1552,6 +1689,9 @@ class _ColeccionDetalleState extends State<_ColeccionDetalle> {
                             obra: obra,
                             quitada: verQuitadas,
                             estado: _estadoObra(controller, obra),
+                            ficha: _esTomo(obra)
+                                ? null
+                                : _obraEnBiblioteca(controller, obra),
                             seleccionando: _seleccionando && !verQuitadas,
                             seleccionada: _seleccion.contains(obra.id),
                             onTap: _seleccionando && !verQuitadas
@@ -1736,6 +1876,7 @@ class _ColeccionObraTarjeta extends StatefulWidget {
     required this.obra,
     required this.quitada,
     required this.estado,
+    required this.ficha,
     required this.seleccionando,
     required this.seleccionada,
     required this.onTap,
@@ -1747,6 +1888,7 @@ class _ColeccionObraTarjeta extends StatefulWidget {
   final LibraryItem obra;
   final bool quitada;
   final LibraryItemStatus? estado;
+  final LibraryItem? ficha;
 
   /// Clic derecho o pulsación larga sobre la portada.
   final ValueChanged<Offset> onMenu;
@@ -1768,14 +1910,21 @@ class _ColeccionObraTarjetaState extends State<_ColeccionObraTarjeta> {
     final obra = widget.obra;
     final estado = widget.estado;
     final tomo = _esTomo(obra);
+    final ficha = widget.ficha;
+    final progreso = ficha == null
+        ? null
+        : _libraryCardProgress(ficha,
+            achievements: _libraryAchievementCache[ficha.id]);
+    final completada =
+        estado == LibraryItemStatus.completed ? ficha?.completedDate : null;
+    final fecha = completada != null
+        ? _libraryDate(completada)
+        : estado != null && !tomo
+            ? obra.releaseYear?.toString()
+            : null;
     final borde = widget.seleccionada
         ? const Color(0xFF9DCB7E)
-        : switch (estado) {
-            LibraryItemStatus.completed => const Color(0xFF5F7F49),
-            LibraryItemStatus.inProgress => const Color(0xFFC77721),
-            LibraryItemStatus.pending => const Color(0xFF7D8CA3),
-            null => null,
-          };
+        : _libraryCoverBorderColor(estado);
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
@@ -1842,51 +1991,43 @@ class _ColeccionObraTarjetaState extends State<_ColeccionObraTarjeta> {
               Positioned(
                 left: 12,
                 right: 12,
-                bottom: estado != null && !tomo ? 44 : 14,
+                bottom: progreso == null ? 14 : 78,
                 child: IgnorePointer(
                   child: AnimatedOpacity(
                     opacity: _hovered ? 1 : 0,
                     duration: const Duration(milliseconds: 150),
-                    child: Text(
-                      obra.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 13,
-                        shadows: [
-                          Shadow(color: Color(0xAA000000), blurRadius: 8),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          obra.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13,
+                            shadows: [
+                              Shadow(color: Color(0xAA000000), blurRadius: 8),
+                            ],
+                          ),
+                        ),
+                        if (_hovered && fecha != null) ...[
+                          const SizedBox(height: 5),
+                          _LibraryCoverDate(label: fecha),
                         ],
-                      ),
+                      ],
                     ),
                   ),
                 ),
               ),
-              if (estado != null && !tomo)
+              if (progreso != null)
                 Positioned(
                   left: 0,
                   right: 0,
-                  bottom: 8,
-                  child: Center(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 13, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: const Color(0xE63B4654),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        obra.releaseYear?.toString() ?? 'Por confirmar',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ),
+                  bottom: 0,
+                  child: _LibraryProgressStrip(progress: progreso),
                 ),
               if (widget.seleccionando)
                 Positioned(
@@ -1925,16 +2066,10 @@ class _ColeccionObraTarjetaState extends State<_ColeccionObraTarjeta> {
                     onPressed: widget.onToggle,
                   ),
                 ),
-              if (estado != null)
-                Positioned(
-                  top: 8,
-                  right: 8,
-                  child: _LibraryStatusBadge(
-                    status: estado,
-                    label: tomo ? _estadoTomo(estado) : null,
-                  ),
-                )
-              else if (_hovered && !widget.quitada && !widget.seleccionando)
+              if (estado == null &&
+                  _hovered &&
+                  !widget.quitada &&
+                  !widget.seleccionando)
                 Positioned(
                   top: 6,
                   right: 6,
@@ -2138,7 +2273,10 @@ class _ColeccionObraDialogState extends State<_ColeccionObraDialog> {
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(10),
                             child: _LibraryCoverImage(
-                              source: obra.coverUrl,
+                              source: (_esTomo(obra)
+                                      ? null
+                                      : enBiblioteca?.coverUrl) ??
+                                  obra.coverUrl,
                               type: obra.type,
                               iconSize: 34,
                             ),
@@ -2608,13 +2746,17 @@ class _ColeccionesVistaState extends State<_ColeccionesVista> {
     final controller = widget.controller;
     final tipo = widget.tipo;
     final buscado = _texto.paraBuscar;
+    final portadas = _portadasEnlazadas(controller);
     final colecciones = [
       for (final coleccion in _colecciones ?? const <Coleccion>[])
         if (buscado.isEmpty ||
             coleccion.nombres.any((n) => n.paraBuscar.contains(buscado)) ||
             coleccion.obras.any((o) => o.title.paraBuscar.contains(buscado)))
           if (_coleccionVigente(controller, coleccion))
-            _coleccionDeTipo(_coleccionEditada(controller, coleccion), tipo),
+            _coleccionDeTipo(
+                _coleccionEditada(controller, coleccion,
+                    portadasEnlazadas: portadas),
+                tipo),
     ].where((coleccion) => coleccion.obras.isNotEmpty).toList();
     // Con «Todas», cada saga va a la sección de su tipo; las que mezclan
     // tipos van juntas al final.

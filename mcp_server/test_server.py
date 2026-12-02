@@ -69,6 +69,33 @@ class McpServerTest(unittest.TestCase):
         result = self.server.handle_tool_call(name, arguments or {})
         return json.loads(result["content"][0]["text"])
 
+    def test_portada_de_coleccion_importa_la_imagen_sin_tocar_otras_ediciones(self):
+        ruta = Path(self.temp_dir.name) / "portada.png"
+        original = opaque_png()
+        ruta.write_bytes(original)
+        estado = self.server.load_state()
+        estado.setdefault("visibilitySettings", {})["collectionWorkEdits"] = {
+            "dune/dune-2021": {"title": "Dune (2021)"},
+            "dune/portada": {"workKey": "dune/dune-2021"},
+        }
+        self.server.save_state(estado)
+        argumentos = {"collection_id": "dune", "image_path": str(ruta)}
+        resultado = self.call("set_library_collection_cover", argumentos)
+        self.assertTrue(resultado["savedLocally"])
+        destino = Path(resultado["cover_url"])
+        self.assertEqual(destino.parent.name, "library_covers")
+        self.assertEqual(destino.read_bytes(), original)
+        guardado = self.server.read_local_state()
+        self.assertEqual(guardado["visibilitySettings"]["collectionWorkEdits"], {
+            "dune/portada": {"coverUrl": str(destino)},
+            "dune/dune-2021": {"title": "Dune (2021)"},
+        })
+        self.assertEqual(guardado["libraryItems"], estado["libraryItems"])
+        ruta.write_bytes(b"archivo incorrecto")
+        with self.assertRaisesRegex(ValueError, "imagen"):
+            self.call("set_library_collection_cover", argumentos)
+        self.assertEqual(self.server.read_local_state(), guardado)
+
     def test_tool_list_contains_full_surface(self) -> None:
         names = {tool["name"] for tool in self.server.tool_definitions()}
         expected = {
@@ -468,7 +495,7 @@ class McpServerTest(unittest.TestCase):
         )
         self.assertEqual(updated_goal["synced_item"]["title"], "Circe final")
         item = self.call("create_library_item", {"type": "game", "title": "Prey", "platform": "PC"})["created"]
-        self.call("update_library_item", {"item_id": item["id"], "rating": 9})
+        self.call("update_library_item", {"item_id": item["id"], "rating": 4.5})
         enlazado = self.call(
             "create_library_item",
             {

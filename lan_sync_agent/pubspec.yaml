@@ -4,12 +4,15 @@ publish_to: none
 version: 1.0.0
 
 environment:
-  sdk: '>=3.3.0 <4.0.0'
+  sdk: '>=3.9.0 <4.0.0'
 
 dependencies:
   todo_core:
     path: ../packages/todo_core
   crypto: ^3.0.7
+  markdown: ^7.3.1
+  path: ^1.9.1
+  yaml: ^3.1.4
 
 dev_dependencies:
   lints: ^5.1.1

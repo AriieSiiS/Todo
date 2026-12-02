@@ -7,6 +7,7 @@ import 'package:todo/app/todo_theme.dart';
 import 'package:todo/application/state/todo_workspace.dart';
 import 'package:todo/domain/models.dart';
 import 'package:todo/presentation/shared/book_reading_panel.dart';
+import 'package:todo/presentation/shared/book_statistics_panel.dart';
 import 'package:todo/presentation/shared/library_quotes_dialog.dart';
 import 'package:todo/presentation/shell/app_shell.dart';
 
@@ -566,6 +567,78 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Citas de tus libros'), findsNothing);
   });
+  testWidgets('los libros abren su ficha encima del resumen anual',
+      (tester) async {
+    final year = DateTime.now().year - 1;
+    final book = controller.libraryItems.single;
+    final start = DateTime(year, 1, 1, 12).millisecondsSinceEpoch ~/ 1000;
+    controller.updateLibraryItem(book.copyWith(
+      completedDate: DateTime(year, 1, 2),
+      status: LibraryItemStatus.completed,
+      reading: LibraryReading(
+          progress: 1,
+          observedAt: start,
+          page: '1088',
+          totalPages: 1088,
+          position: '',
+          documents: [],
+          cursors: {},
+          quotes: [],
+          statistics: {
+            'lector:1': BookReadingStatistics(
+                observedAt: start,
+                pageUnit: 'page',
+                periods: [
+                  ReadingPeriod(
+                      start: start ~/ 3600 * 3600, seconds: 1800, pages: 25)
+                ])
+          }),
+    ));
+    controller.setLibraryTypeView(LibraryItemType.book);
+    await openLibrary(tester);
+    await tester.tap(find.byTooltip('Estadísticas de lectura'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Elegir año'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('$year').last);
+    await tester.pumpAndSettle();
+
+    Future<void> openAndClose(Finder entry) async {
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(Tab, 'Información'), findsOneWidget);
+      expect(find.text('Libro de prueba').last, findsOneWidget);
+      expect(find.byType(AnnualReadingStatisticsDialog, skipOffstage: false),
+          findsOneWidget);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Cerrar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tu año de lectura'), findsOneWidget);
+      expect(
+          find.descendant(
+              of: find.byType(AnnualReadingStatisticsDialog),
+              matching: find.text('$year')),
+          findsOneWidget);
+      expect(entry, findsOneWidget);
+    }
+
+    await tester.tap(find.text('Récords y hábitos'));
+    await tester.pumpAndSettle();
+    await openAndClose(find.text('Libro de prueba · 4,5 ★'));
+    await openAndClose(find.text('Libro de prueba · 2 días'));
+    await openAndClose(find.text('Libro de prueba · 1088 páginas'));
+
+    await tester.tap(find.text('Estantería'));
+    await tester.pumpAndSettle();
+    Finder inStatistics(Finder matching) => find.descendant(
+        of: find.byType(AnnualReadingStatisticsDialog), matching: matching);
+    await openAndClose(
+        inStatistics(find.byTooltip('Libro de prueba · 2/1/$year')));
+    await openAndClose(inStatistics(find.text(book.title)));
+    await tester.tap(find.text('Ritmo por libro'));
+    await tester.pumpAndSettle();
+    await openAndClose(inStatistics(find.text(book.title)));
+  });
+
   testWidgets(
       'la tercera pestaña respeta la cabecera y el resumen anual es accesible',
       (tester) async {

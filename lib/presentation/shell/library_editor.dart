@@ -343,12 +343,13 @@ class _LibraryItemDialogState extends State<_LibraryItemDialog> {
               _dialogField(
                 _rating,
                 'Valoración opcional',
-                'Ej. 8,5',
+                'Ej. 4,5',
                 focusNode: _ratingFocus,
                 fieldKey: _ratingKey,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
+                inputFormatters: [_LimiteNotaSobre5()],
               ),
             ],
             const SizedBox(height: 8),
@@ -389,12 +390,13 @@ class _LibraryItemDialogState extends State<_LibraryItemDialog> {
               _dialogField(
                 _rating,
                 'Valoración opcional',
-                'Ej. 8,5',
+                'Ej. 4,5',
                 focusNode: _ratingFocus,
                 fieldKey: _ratingKey,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
+                inputFormatters: [_LimiteNotaSobre5()],
               ),
             ],
             const SizedBox(height: 8),
@@ -503,12 +505,13 @@ class _LibraryItemDialogState extends State<_LibraryItemDialog> {
               _dialogField(
                 _rating,
                 'Valoración opcional',
-                'Ej. 8,5',
+                'Ej. 4,5',
                 focusNode: _ratingFocus,
                 fieldKey: _ratingKey,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
+                inputFormatters: [_LimiteNotaSobre5()],
               ),
             ],
             const SizedBox(height: 8),
@@ -595,6 +598,7 @@ class _LibraryItemDialogState extends State<_LibraryItemDialog> {
       int maxLines = 1,
       int? minLines,
       FocusNode? focusNode,
+      List<TextInputFormatter>? inputFormatters,
       Key? fieldKey}) {
     return _LibraryEditLine(
       label: label,
@@ -604,6 +608,7 @@ class _LibraryItemDialogState extends State<_LibraryItemDialog> {
         controller: controller,
         focusNode: focusNode,
         keyboardType: keyboardType,
+        inputFormatters: inputFormatters,
         minLines: minLines,
         maxLines: maxLines,
         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
@@ -852,7 +857,7 @@ class _LibraryItemDialogState extends State<_LibraryItemDialog> {
         clearCoverUrl: _cover.text.trim().isEmpty,
         externalUrl: _validExternalUrl,
         clearExternalUrl: _validExternalUrl == null,
-        rating: double.tryParse(_rating.text.replaceAll(',', '.')),
+        rating: _notaGuardada(_rating.text),
         clearRating: _rating.text.trim().isEmpty,
         note: _note.text.trim().isEmpty ? null : _note.text.trim(),
         clearNote: _note.text.trim().isEmpty,
@@ -952,7 +957,7 @@ class _LibraryItemDialogState extends State<_LibraryItemDialog> {
           _status == LibraryItemStatus.completed ? _completedDate : null,
       coverUrl: _cover.text,
       externalUrl: _validExternalUrl,
-      rating: double.tryParse(_rating.text.replaceAll(',', '.')),
+      rating: _notaGuardada(_rating.text),
       note: _note.text,
       platform: _type == LibraryItemType.game ? _platform.text : null,
       developer: _type == LibraryItemType.game ? _developer.text : null,
@@ -997,8 +1002,8 @@ class _LibraryItemDialogState extends State<_LibraryItemDialog> {
     final parentContext = navigator.context;
     navigator.pop();
     if (newlyCompleted) {
-      unawaited(
-          _promptCompletedBookRating(parentContext, widget.controller, itemId));
+      unawaited(_promptCompletedLibraryRating(
+          parentContext, widget.controller, itemId));
     }
   }
 
@@ -1045,16 +1050,17 @@ class _LibraryItemDialogState extends State<_LibraryItemDialog> {
   }
 }
 
-class _BookRatingDialog extends StatefulWidget {
-  const _BookRatingDialog({required this.title});
+class _LibraryRatingDialog extends StatefulWidget {
+  const _LibraryRatingDialog({required this.title, required this.typeLabel});
 
   final String title;
+  final String typeLabel;
 
   @override
-  State<_BookRatingDialog> createState() => _BookRatingDialogState();
+  State<_LibraryRatingDialog> createState() => _LibraryRatingDialogState();
 }
 
-class _BookRatingDialogState extends State<_BookRatingDialog> {
+class _LibraryRatingDialogState extends State<_LibraryRatingDialog> {
   final _rating = TextEditingController();
   String? _error;
 
@@ -1066,8 +1072,8 @@ class _BookRatingDialogState extends State<_BookRatingDialog> {
 
   void _save() {
     final value = double.tryParse(_rating.text.trim().replaceAll(',', '.'));
-    if (value == null || !value.isFinite || value < 0 || value > 10) {
-      setState(() => _error = 'Introduce una nota entre 0 y 10.');
+    if (value == null || !value.isFinite || value < 0 || value > 5) {
+      setState(() => _error = 'Introduce una nota entre 0 y 5.');
       return;
     }
     Navigator.of(context).pop(value);
@@ -1078,7 +1084,7 @@ class _BookRatingDialogState extends State<_BookRatingDialog> {
     return AlertDialog(
       icon: Icon(Icons.star_outline_rounded,
           color: Theme.of(context).colorScheme.primary),
-      title: const Text('Valorar libro'),
+      title: Text('Valorar ${widget.typeLabel}'),
       content: SizedBox(
         width: 340,
         child: Column(
@@ -1092,11 +1098,12 @@ class _BookRatingDialogState extends State<_BookRatingDialog> {
               autofocus: true,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: [_LimiteNotaSobre5()],
               textInputAction: TextInputAction.done,
               decoration: InputDecoration(
                 labelText: 'Tu valoración',
-                hintText: 'Ej. 8,5',
-                suffixText: '/ 10',
+                hintText: 'Ej. 4,5',
+                suffixText: '/ 5',
                 errorText: _error,
                 border: const OutlineInputBorder(),
               ),
@@ -1627,60 +1634,6 @@ String _libraryDeleteMessage(TodoWorkspace controller, LibraryItem item) {
   return '¿Quieres borrar "${item.title}" de la biblioteca?';
 }
 
-String _addGoalLabel(LibraryItemType type) => switch (type) {
-      LibraryItemType.game => 'Añadir juego',
-      LibraryItemType.book => 'Añadir libro',
-      LibraryItemType.movieSeries => 'Añadir película o serie',
-    };
-
-String _emptyGoalText(LibraryItemType type) => switch (type) {
-      LibraryItemType.game => 'No hay juegos en tus propósitos de este año.',
-      LibraryItemType.book => 'No hay libros en tus propósitos de este año.',
-      LibraryItemType.movieSeries =>
-        'No hay películas ni series en tus propósitos de este año.',
-    };
-
-String? _goalMetadata(LibraryGoal goal) {
-  final parts = <String>[];
-  switch (goal.type) {
-    case LibraryItemType.game:
-      if (goal.platform?.trim().isNotEmpty ?? false) {
-        parts.add(goal.platform!.trim());
-      }
-      if (goal.developer?.trim().isNotEmpty ?? false) {
-        parts.add(goal.developer!.trim());
-      }
-      break;
-    case LibraryItemType.book:
-      if (goal.author?.trim().isNotEmpty ?? false) {
-        parts.add(goal.author!.trim());
-      }
-      if (goal.pages?.trim().isNotEmpty ?? false) {
-        parts.add(goal.pages!.trim());
-      }
-      break;
-    case LibraryItemType.movieSeries:
-      if (goal.mediaType != null) {
-        parts.add(
-            goal.mediaType == LibraryMediaType.series ? 'Serie' : 'Película');
-      }
-      if (goal.creatorOrDirector?.trim().isNotEmpty ?? false) {
-        parts.add(goal.creatorOrDirector!.trim());
-      }
-      if (goal.duration?.trim().isNotEmpty ?? false) {
-        parts.add(goal.duration!.trim());
-      }
-      break;
-  }
-  if (goal.releaseYear != null) {
-    parts.add('${goal.releaseYear}');
-  }
-  if (goal.genre?.trim().isNotEmpty ?? false) {
-    parts.add(goal.genre!.trim());
-  }
-  return parts.isEmpty ? null : parts.join(' · ');
-}
-
 String _libraryDate(DateTime date) =>
     '${date.day} ${_monthShortLibrary(date.month)} ${date.year}';
 
@@ -1702,8 +1655,6 @@ int _libraryRewatchCount(LibraryItem item) {
 }
 
 String _detailTitle(LibraryItemType _) => 'Información';
-
-String _goalDetailTitle(LibraryItemType type) => _detailTitle(type);
 
 String _bookProgressLabel(LibraryItem item) {
   if (item.status == LibraryItemStatus.completed) return '100 %';
@@ -1803,47 +1754,6 @@ List<(String, String)> _detailFields(LibraryItem item, {String? horasSteam}) {
         if (item.duration?.isNotEmpty == true) ('Duración', item.duration!),
         if (item.country?.isNotEmpty == true) ('País de origen', item.country!),
         if (item.rating != null) ('Valoración', item.rating!.toString()),
-      ],
-  };
-}
-
-List<(String, String)> _goalDetailFields(LibraryGoal goal) {
-  final common = <(String, String)>[
-    ('Estado', goal.isCompleted ? 'Completado' : 'Pendiente'),
-    ('Año objetivo', goal.targetYear.toString()),
-    if (goal.releaseYear != null) ('Año', goal.releaseYear.toString()),
-    if (goal.type != LibraryItemType.game && goal.format?.isNotEmpty == true)
-      ('Formato', goal.format!),
-    if (goal.genre?.isNotEmpty == true) ('Género', goal.genre!),
-    if (goal.note?.isNotEmpty == true) ('Notas', goal.note!),
-  ];
-  return switch (goal.type) {
-    LibraryItemType.game => [
-        if (goal.platform?.isNotEmpty == true) ('Plataforma', goal.platform!),
-        ...common,
-        if (goal.developer?.isNotEmpty == true)
-          ('Desarrollador', goal.developer!),
-        if (goal.duration?.isNotEmpty == true)
-          ('Horas previstas', goal.duration!),
-      ],
-    LibraryItemType.book => [
-        if (goal.author?.isNotEmpty == true) ('Autor', goal.author!),
-        ...common,
-        if (goal.creatorOrDirector?.isNotEmpty == true)
-          ('Tipo', goal.creatorOrDirector!),
-        if (goal.pages?.isNotEmpty == true)
-          ('Páginas / volúmenes', goal.pages!),
-      ],
-    LibraryItemType.movieSeries => [
-        (
-          'Tipo',
-          goal.mediaType == LibraryMediaType.series ? 'Serie' : 'Película'
-        ),
-        ...common,
-        if (goal.creatorOrDirector?.isNotEmpty == true)
-          ('Director / creador', goal.creatorOrDirector!),
-        if (goal.duration?.isNotEmpty == true) ('Duración', goal.duration!),
-        if (goal.country?.isNotEmpty == true) ('País de origen', goal.country!),
       ],
   };
 }
@@ -2247,4 +2157,25 @@ Future<Directory> _libraryCoversDirectory() async {
     await covers.create(recursive: true);
   }
   return covers;
+}
+
+/// Impide escribir una valoración fuera de la escala de 0 a 5.
+class _LimiteNotaSobre5 extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+      TextEditingValue anterior, TextEditingValue nuevo) {
+    final texto = nuevo.text;
+    if (texto.isEmpty) return nuevo;
+    if (!RegExp(r'^\d{0,1}([.,]\d{0,2})?$').hasMatch(texto)) return anterior;
+    final valor = double.tryParse(texto.replaceAll(',', '.'));
+    if (valor != null && valor > 5) return anterior;
+    return nuevo;
+  }
+}
+
+/// Convierte el texto de una valoración, limitándola a la escala de 0 a 5.
+double? _notaGuardada(String texto) {
+  final valor = double.tryParse(texto.trim().replaceAll(',', '.'));
+  if (valor == null || !valor.isFinite) return null;
+  return valor.clamp(0.0, 5.0).toDouble();
 }

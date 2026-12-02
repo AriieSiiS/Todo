@@ -1,13 +1,118 @@
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:todo/app/todo_theme.dart';
 import 'package:todo/application/state/todo_workspace.dart';
 import 'package:todo/domain/models.dart';
+import 'package:todo/presentation/shell/app_shell.dart';
 
 void main() {
   final colecciones = Coleccion.desdeJson(
     File('assets/colecciones/colecciones.json').readAsStringSync(),
   );
+
+  testWidgets('la portada de una película enlazada se actualiza en Colecciones',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final ctrl = TodoWorkspace.createForTest();
+    addTearDown(ctrl.dispose);
+    ctrl.setLibraryAreaView(LibraryAreaView.collections);
+    const original = 'assets/colecciones/portadas/dune-dune-2021.jpg';
+    const nueva = 'assets/colecciones/portadas/dune-dune-parte-dos.jpg';
+    final item = ctrl.createLibraryItem(
+      type: LibraryItemType.movieSeries,
+      title: 'Dune (2021)',
+      coverUrl: original,
+    );
+    ctrl.linkLibraryItemsToCatalog({
+      item.id: ['dune/dune-2021']
+    });
+    // Las versiones anteriores guardaban la ruta de la obra elegida.
+    ctrl.setCollectionWorkEdit('dune/portada', {'coverUrl': original});
+    await tester.pumpWidget(MaterialApp(
+      theme: ThemeData(extensions: const [
+        TodoVisuals(
+          backgroundStart: Colors.white,
+          backgroundEnd: Colors.white,
+          pageSurface: Colors.white,
+          pageBorder: Colors.grey,
+          sidebar: Colors.white,
+          sidebarAccent: Colors.green,
+          panel: Colors.white,
+          panelAlt: Colors.white,
+          panelBorder: Colors.grey,
+          textStrong: Colors.black,
+          textMuted: Colors.blueGrey,
+          accent: Colors.green,
+          accentAlt: Colors.blue,
+          success: Colors.green,
+          danger: Colors.red,
+          cut: 12,
+        ),
+      ]),
+      home: Scaffold(
+        body: ListenableBuilder(
+          listenable: ctrl,
+          builder: (context, child) => LibraryPage(controller: ctrl),
+        ),
+      ),
+    ));
+    await tester.runAsync(() async {
+      await precacheImage(
+          const AssetImage(original), tester.element(find.byType(LibraryPage)));
+    });
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Dune');
+    await tester.pumpAndSettle();
+    final tarjeta = find.byKey(const ValueKey('colecciones-dune'));
+    expect(tarjeta, findsOneWidget);
+    String portada(Finder destino) {
+      final image = tester.widget<Image>(
+        find.descendant(of: destino, matching: find.byType(Image)).first,
+      );
+      final provider = image.image;
+      return ((provider is ResizeImage ? provider.imageProvider : provider)
+              as AssetImage)
+          .assetName;
+    }
+
+    expect(portada(tarjeta), original);
+    ctrl.updateLibraryItem(ctrl.libraryItems.single.copyWith(coverUrl: nueva));
+    await tester.pumpAndSettle();
+    expect(portada(tarjeta), nueva);
+
+    await tester.tapAt(tester.getCenter(tarjeta),
+        buttons: kSecondaryMouseButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cambiar portada'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pegar imagen'), findsOneWidget);
+    final pelicula = find.byKey(const ValueKey('coleccion-portada-dune-2021'));
+    await tester.ensureVisible(pelicula);
+    expect(portada(pelicula), nueva);
+    await tester.tap(pelicula);
+    await tester.pumpAndSettle();
+    expect(ctrl.visibilitySettings.collectionWorkEdits['dune/portada'],
+        {'workKey': 'dune/dune-2021'});
+    ctrl.updateLibraryItem(
+        ctrl.libraryItems.single.copyWith(coverUrl: original));
+    await tester.pumpAndSettle();
+    expect(portada(tarjeta), original);
+    final portadaPropia =
+        colecciones.singleWhere((c) => c.id == 'persona').obras.first.coverUrl!;
+    ctrl.setCollectionWorkEdit('dune/portada', {'coverUrl': portadaPropia});
+    ctrl.updateLibraryItem(ctrl.libraryItems.single.copyWith(coverUrl: nueva));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(portada(tarjeta), portadaPropia);
+  });
 
   test('el catálogo tiene la saga Persona completa y sin repetidos', () {
     final persona = colecciones.singleWhere((c) => c.id == 'persona');
@@ -82,7 +187,8 @@ void main() {
     final tomos = gachiakuta.grupos.first.obras;
     expect(tomos, hasLength(16));
     expect(tomos.every((t) => t.collectionName == 'Gachiakuta'), isTrue);
-    expect(tomos.map((t) => t.collectionNumber), [for (var i = 1; i <= 16; i++) i]);
+    expect(tomos.map((t) => t.collectionNumber),
+        [for (var i = 1; i <= 16; i++) i]);
   });
 
   test('las fichas se enlazan con su obra del catálogo por identificador', () {
@@ -151,9 +257,11 @@ void main() {
     expect(souls.universeName, 'Souls');
   });
 
-  test('Warhammer 40.000 incluye La Herejía de Horus y Eisenhorn sin copiarlas', () {
+  test('Warhammer 40.000 incluye La Herejía de Horus y Eisenhorn sin copiarlas',
+      () {
     final warhammer = colecciones.singleWhere((c) => c.id == 'warhammer-40000');
-    final herejia = colecciones.singleWhere((c) => c.id == 'la-herejia-de-horus');
+    final herejia =
+        colecciones.singleWhere((c) => c.id == 'la-herejia-de-horus');
     final eisenhorn = colecciones.singleWhere((c) => c.id == 'eisenhorn');
     for (final obra in [...herejia.obras, ...eisenhorn.obras]) {
       expect(warhammer.obras.any((o) => identical(o, obra)), isTrue,
@@ -161,7 +269,8 @@ void main() {
     }
     expect(warhammer.grupos.map((g) => g.nombre),
         containsAll(['La Herejía de Horus', 'Inquisidor Eisenhorn', 'Juegos']));
-    final horus = warhammer.obras.firstWhere((o) => o.title.startsWith('Horus'));
+    final horus =
+        warhammer.obras.firstWhere((o) => o.title.startsWith('Horus'));
     expect(horus.catalogKeys.single, startsWith('la-herejia-de-horus/'));
   });
 
@@ -170,7 +279,8 @@ void main() {
     bool contiene(Coleccion c, LibraryItem obra) =>
         c.obras.any((o) => identical(o, obra));
     for (final obra in col('hercules-poirot').obras) {
-      expect(contiene(col('agatha-christie'), obra), isTrue, reason: obra.title);
+      expect(contiene(col('agatha-christie'), obra), isTrue,
+          reason: obra.title);
     }
     final tarantino = col('quentin-tarantino');
     for (final obra in col('kill-bill').obras) {

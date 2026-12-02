@@ -18,7 +18,8 @@ La [sincronización de lectura](KINDLE_LECTURA.md) añade el porcentaje y las ci
 de KOReader a las fichas de Biblioteca, con cola sin conexión y vínculo por libro.
 
 El Kindle utiliza el agente HTTPS local de Todo, en el puerto 47832. Su perfil
-solo permite consultar `/v1/kindle/agenda` y el catálogo mínimo `/v1/kindle/books`,
+solo permite consultar `/v1/kindle/agenda`, el catálogo mínimo `/v1/kindle/books`
+y los [diccionarios de lore](KINDLE_LORE.md),
 enviar marcas a `/v1/kindle/completions` y lecturas a `/v1/kindle/reading`;
 no permite descargar Ropa ni utilizar herramientas
 arbitrarias. Los perfiles Android anteriores conservan sus permisos de lectura.
@@ -101,6 +102,12 @@ inferior y muestra únicamente la actualización y las marcas pendientes cuando
 las haya. Se retira el mensaje explicativo de reposo. Si hay más tareas y
 subtareas de las que caben, se indica cuántas quedan. Los datos permanecen
 congelados durante el reposo; «Actualizado…» identifica la hora de su descarga.
+
+Cuando Hoy está vacío, el reposo muestra la portada a pantalla completa: se
+amplía manteniendo sus proporciones y se centra, recortando los bordes que
+sobren para cubrir toda la pantalla. No se añaden franjas ni el aviso
+«En suspensión» de KOReader. La portada interactiva conserva su encaje habitual
+y los controles para volver al libro o a las tareas.
 
 La vista interactiva conserva el reloj y la jerarquía de subtareas; permite
 marcarlas desde Hoy sin abrir sus detalles. Las listas largas se paginan y una
@@ -234,6 +241,8 @@ Si se suspendió mientras se leía, se vuelve directamente a la misma página,
 también cuando Hoy está vacío: la portada del reposo se retira sin abrir el
 panel interactivo ni pedir «Seguir leyendo». Si Todo estaba abierto antes de
 suspender, se recupera su panel. El inicio tras reiniciar sigue siendo Todo.
+Al retirar el salvapantallas, KOReader refresca la pantalla completa para borrar
+los restos de la portada antes de continuar la lectura.
 La opción «Todo como salvapantallas», en Más herramientas, permite desactivarlo
 y recuperar el salvapantallas habitual de KOReader. No se cambian sus ajustes
 de imágenes, portadas o bloqueo.

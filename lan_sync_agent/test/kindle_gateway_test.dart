@@ -12,6 +12,7 @@ void main() {
     final gateway = KindleGateway(
       authorize: (request) async =>
           request.headers.value('Authorization') == 'Bearer kindle',
+      lore: (revision) async => {'revision': revision, 'protocol_version': 1},
       command: (name, args) async {
         calls.add(name);
         return {'ok': true, ...args};
@@ -59,6 +60,17 @@ void main() {
         (await call('/v1/kindle/completions', method: 'POST', body: '{}')).$1,
         200);
     expect(calls, ['get_kindle_agenda', 'complete_kindle_group']);
+  });
+  test('solo Kindle puede descargar el lore, sin pedir rutas de Obsidian',
+      () async {
+    const lore = '/v1/kindle/lore';
+    final version = 'a' * 64;
+    expect((await call(lore, token: 'android')).$1, 401);
+    expect((await call(lore, origin: 'http://otra.test')).$1, 401);
+    expect((await call('$lore?archivo=privado')).$1, 400);
+    expect((await call('$lore?revision=2')).$1, 400);
+    expect((await call('$lore?revision=$version')).$2['revision'], version);
+    expect(calls, isEmpty);
   });
   test('rechaza comandos arbitrarios, parámetros extra y cuerpos grandes',
       () async {

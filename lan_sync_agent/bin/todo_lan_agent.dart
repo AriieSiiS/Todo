@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 
 import 'package:todo_lan_sync_agent/kindle_gateway.dart';
+import 'package:todo_lan_sync_agent/kindle_lore.dart';
 
 const int protocolVersion = 1;
 const int defaultPort = 47832;
@@ -55,6 +56,8 @@ class TodoLanAgent {
       stateDirectory,
       allowBackground: () =>
           File('${dataDirectory.path}/kindle_enabled').exists());
+  late final KindleLore _kindleLore =
+      KindleLore(File('${dataDirectory.path}/kindle_lore.json'));
 
   final Random _random = Random.secure();
   final List<StreamSubscription<dynamic>> _subscriptions = [];
@@ -333,6 +336,7 @@ class TodoLanAgent {
       if (await KindleGateway(
         authorize: (value) => _isAuthorized(value, profile: 'kindle'),
         command: _kindleClient.call,
+        lore: _kindleLore.catalog,
       ).handle(request)) {
         return;
       }

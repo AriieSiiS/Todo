@@ -801,6 +801,8 @@ def _handle_tool_call_once(name: str, arguments: dict[str, Any]) -> dict[str, An
         return json_result(export_financial_json_impl())
     if name == "export_financial_csv":
         return json_result(export_financial_csv_impl())
+    if name == "set_library_collection_cover":
+        return json_result(set_library_collection_cover_impl(arguments))
     if name == "list_library_items":
         return json_result(list_library_items_impl(arguments))
     if name == "create_library_item":

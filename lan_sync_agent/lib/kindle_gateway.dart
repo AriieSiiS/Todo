@@ -11,9 +11,10 @@ class _BridgeCommandError extends FormatException {
 }
 
 class KindleGateway {
-  KindleGateway({required this.authorize, required this.command});
+  KindleGateway({required this.authorize, required this.command, this.lore});
   final Future<bool> Function(HttpRequest) authorize;
   final KindleCommand command;
+  final Future<Map<String, dynamic>> Function(String?)? lore;
 
   Future<bool> handle(HttpRequest request) async {
     if (!request.uri.path.startsWith('/v1/kindle/')) return false;
@@ -46,6 +47,18 @@ class KindleGateway {
           request.uri.path == '/v1/kindle/books' &&
           !request.uri.hasQuery) {
         await reply(200, await command('get_kindle_books', {}));
+      } else if (request.method == 'GET' &&
+          request.uri.path == '/v1/kindle/lore' &&
+          lore != null) {
+        final query = request.uri.queryParametersAll;
+        final revision = request.uri.queryParameters['revision'];
+        if (request.uri.hasQuery &&
+            (query.length != 1 ||
+                query['revision']?.length != 1 ||
+                !RegExp(r'^[0-9a-f]{64}$').hasMatch(revision ?? ''))) {
+          throw const FormatException('La revisión del diccionario no es válida.');
+        }
+        await reply(200, await lore!(revision));
       } else if (request.method == 'POST' &&
           {'/v1/kindle/completions', '/v1/kindle/reading'}
               .contains(request.uri.path)) {

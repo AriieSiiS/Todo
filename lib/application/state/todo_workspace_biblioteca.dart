@@ -81,6 +81,7 @@ extension TodoWorkspaceBiblioteca on TodoWorkspace {
       progressSeason:
           progressSeason != null && progressSeason > 0 ? progressSeason : null,
       publicationStatus: publicationStatus,
+      activityAt: now,
       createdAt: now,
       updatedAt: now,
     );
@@ -148,15 +149,20 @@ extension TodoWorkspaceBiblioteca on TodoWorkspace {
       return;
     }
     final now = DateTime.now();
+    final anterior = _libraryItems[index];
+    final actividad = anterior.status != updated.status ||
+        (updated.status == LibraryItemStatus.inProgress &&
+            (anterior.progressCurrent != updated.progressCurrent ||
+                anterior.progressSeason != updated.progressSeason));
     final next = updated.copyWith(
       reading: replaceReading
           ? updated.reading
-          : _libraryItems[index].reading?.merge(updated.reading) ??
-              updated.reading,
+          : anterior.reading?.merge(updated.reading) ?? updated.reading,
       completedDate: updated.status == LibraryItemStatus.completed
           ? updated.completedDate ?? logicalDate()
           : null,
       clearCompletedDate: updated.status != LibraryItemStatus.completed,
+      activityAt: actividad ? now : anterior.recentActivityAt,
       updatedAt: now,
     );
     _libraryItems[index] = next;
@@ -305,6 +311,7 @@ extension TodoWorkspaceBiblioteca on TodoWorkspace {
           ? completedDate ?? logicalDate()
           : null,
       clearCompletedDate: status != LibraryItemStatus.completed,
+      activityAt: now,
       updatedAt: now,
     );
     _libraryItems[index] = next;
@@ -543,7 +550,8 @@ extension TodoWorkspaceBiblioteca on TodoWorkspace {
         item.rating,
         item.createdAt,
         now,
-      );
+      ).copyWith(
+          activityAt: status == item.status ? item.recentActivityAt : now);
       _libraryItems[matchIndex] = synced;
       _libraryGoals[goalIndex] = goal.copyWith(
         status: status == LibraryItemStatus.completed
@@ -622,6 +630,7 @@ extension TodoWorkspaceBiblioteca on TodoWorkspace {
       pages: goal.pages,
       country: goal.country,
       linkedGoalId: goal.id,
+      activityAt: createdAt,
       createdAt: createdAt,
       updatedAt: updatedAt,
     );
@@ -790,6 +799,9 @@ extension TodoWorkspaceBiblioteca on TodoWorkspace {
           primary.publicationStatus ?? secondary.publicationStatus,
       linkedGoalId: primary.linkedGoalId ?? secondary.linkedGoalId,
       reading: primary.reading?.merge(secondary.reading) ?? secondary.reading,
+      activityAt: status != keeper.status
+          ? incoming.recentActivityAt
+          : keeper.recentActivityAt,
       createdAt: keeper.createdAt.isBefore(incoming.createdAt)
           ? keeper.createdAt
           : incoming.createdAt,

@@ -35,6 +35,23 @@ colores del tema para conservar el contraste tanto en claro como en oscuro.
 
 ## Biblioteca
 
+En Colecciones, abre «Cambiar portada» para elegir una obra, un archivo o
+«Pegar imagen» (Ctrl+V). Si eliges la portada de una obra, la colección sigue
+la imagen de su ficha enlazada en Biblioteca. Una imagen propia solo cambia
+la portada de la colección.
+
+«Propósitos» usa las mismas fichas, filtros y acciones que Biblioteca, con
+portadas más grandes y los elementos del año objetivo seleccionado. Se abre en
+portadas por defecto y permite cambiar a columnas. La cuadrícula ajusta
+ligeramente el alto de las portadas cuando así cabe la última fila sin
+desplazarse. «Borrar» en esta pestaña
+retira el propósito y conserva su ficha en Biblioteca.
+
+«Recientes» ordena las obras por la última incorporación, cambio de estado
+o avance registrado. Cambiar la portada, la nota u otros datos de una ficha
+conserva su posición. La fecha de finalización se guarda aparte para el
+historial y los filtros por año.
+
 En Biblioteca → Juegos, el icono de actualizar renueva los logros de los juegos
 de la vista actual, respetando sus filtros. Las portadas y «Recientes» reflejan
 los cambios al recibirlos; «Recientes» solo muestra porcentaje en libros y juegos
@@ -61,12 +78,11 @@ y copiar, igual que en la ficha; las notas personales se muestran en cursiva.
 Los paquetes y perfiles preparados
 para trasladar la instalación a otro Kindle se han retirado.
 
-## Valoración al terminar un libro
+## Valoración al terminar un libro o una película
 
-Al marcar un libro como completado desde Biblioteca, su ficha o un propósito,
-si todavía no tiene valoración se abre un diálogo para puntuarlo de 0 a 10.
-Admite decimales con coma o punto. «Ahora no» permite dejarlo completado y
-valorarlo después; los libros que ya tienen nota no vuelven a pedirla.
+Al completar un libro o una película sin valoración, Todo ofrece puntuar la
+obra de 0 a 5. Admite decimales con coma o punto. «Ahora no» permite dejar la
+obra completada y valorarla después. Si ya tiene nota, Todo la conserva.
 
 Los libros completados muestran siempre el 100 % de progreso en Todo. La lectura
 sincronizada se conserva para recuperarla al devolver el libro a «En curso»;
@@ -100,9 +116,12 @@ edición para corregir texto, página, capítulo y nota, sin alterar el vínculo
 técnico con KOReader. Las acciones del pie
 comparten un estilo secundario, salvo «Editar», que es la acción principal.
 
-En la vista de portadas, los juegos con todos los logros conseguidos muestran
-una etiqueta oscura con borde dorado, un trofeo y «100 %» en la esquina superior
-derecha. El marco verde sigue indicando que el juego está completado.
+En la vista de portadas, las obras pendientes se muestran sin etiqueta de
+estado. El borde verde indica que una obra está completada y el borde ámbar
+corresponde a «En curso», con el mismo color que la barra de progreso.
+La fecha de finalización aparece al pasar el cursor por la portada.
+Los juegos con todos los logros conseguidos conservan su borde plateado y
+su distintivo con trofeo y «100 %».
 
 ## Estado actual
 

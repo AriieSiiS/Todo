@@ -177,8 +177,11 @@ class _LibraryFilterDialogState extends State<_LibraryFilterDialog> {
             const SizedBox(height: 12),
             TextField(
               controller: _rating,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Valoración mínima'),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: [_LimiteNotaSobre5()],
+              decoration: const InputDecoration(
+                  labelText: 'Valoración mínima', suffixText: '/ 5'),
             ),
           ],
         ),
@@ -220,13 +223,11 @@ class _LibraryGoalDialog extends StatefulWidget {
     required this.controller,
     required this.year,
     this.initialType,
-    this.goal,
   });
 
   final TodoWorkspace controller;
   final int year;
   final LibraryItemType? initialType;
-  final LibraryGoal? goal;
 
   @override
   State<_LibraryGoalDialog> createState() => _LibraryGoalDialogState();
@@ -236,8 +237,6 @@ class _LibraryGoalDialogState extends State<_LibraryGoalDialog> {
   late LibraryItemType _type = widget.initialType ?? LibraryItemType.game;
   LibraryMediaType _mediaType = LibraryMediaType.movie;
   late int _year = widget.year;
-  bool _favorite = false;
-  bool _completed = false;
   final _title = TextEditingController();
   final _platform = TextEditingController();
   final _developer = TextEditingController();
@@ -251,34 +250,6 @@ class _LibraryGoalDialogState extends State<_LibraryGoalDialog> {
   final _country = TextEditingController();
   final _note = TextEditingController();
   final _cover = TextEditingController();
-  bool get _isEditing => widget.goal != null;
-
-  @override
-  void initState() {
-    super.initState();
-    final goal = widget.goal;
-    if (goal == null) {
-      return;
-    }
-    _type = goal.type;
-    _mediaType = goal.mediaType ?? LibraryMediaType.movie;
-    _year = goal.targetYear;
-    _favorite = goal.isFavorite;
-    _completed = goal.isCompleted;
-    _title.text = goal.title;
-    _platform.text = goal.platform ?? '';
-    _developer.text = goal.developer ?? '';
-    _author.text = goal.author ?? '';
-    _releaseYear.text = goal.releaseYear?.toString() ?? '';
-    _creator.text = goal.creatorOrDirector ?? '';
-    _genre.text = goal.genre ?? '';
-    _format.text = goal.format ?? '';
-    _duration.text = goal.duration ?? '';
-    _pages.text = goal.pages ?? '';
-    _country.text = goal.country ?? '';
-    _note.text = goal.note ?? '';
-    _cover.text = goal.coverUrl ?? '';
-  }
 
   @override
   void dispose() {
@@ -325,18 +296,14 @@ class _LibraryGoalDialogState extends State<_LibraryGoalDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            _isEditing
-                                ? 'Editar propósito'
-                                : 'Añadir propósito',
-                            style: const TextStyle(
+                          const Text(
+                            'Añadir propósito',
+                            style: TextStyle(
                                 fontSize: 23, fontWeight: FontWeight.w800),
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            _isEditing
-                                ? 'Actualiza los datos de este propósito.'
-                                : 'Registra algo que quieres completar este año.',
+                            'Registra algo que quieres completar este año.',
                             style: TextStyle(color: visuals.textMuted),
                           ),
                         ],
@@ -357,45 +324,43 @@ class _LibraryGoalDialogState extends State<_LibraryGoalDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (!_isEditing) ...[
-                        const Text('Tipo de contenido',
-                            style: TextStyle(fontWeight: FontWeight.w700)),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _LibraryContentTypeButton(
-                                label: 'Juego',
-                                icon: Icons.sports_esports_rounded,
-                                active: _type == LibraryItemType.game,
-                                onTap: () => setState(
-                                    () => _type = LibraryItemType.game),
-                              ),
+                      const Text('Tipo de contenido',
+                          style: TextStyle(fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _LibraryContentTypeButton(
+                              label: 'Juego',
+                              icon: Icons.sports_esports_rounded,
+                              active: _type == LibraryItemType.game,
+                              onTap: () =>
+                                  setState(() => _type = LibraryItemType.game),
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: _LibraryContentTypeButton(
-                                label: 'Libro / Manga',
-                                icon: Icons.menu_book_rounded,
-                                active: _type == LibraryItemType.book,
-                                onTap: () => setState(
-                                    () => _type = LibraryItemType.book),
-                              ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _LibraryContentTypeButton(
+                              label: 'Libro / Manga',
+                              icon: Icons.menu_book_rounded,
+                              active: _type == LibraryItemType.book,
+                              onTap: () =>
+                                  setState(() => _type = LibraryItemType.book),
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: _LibraryContentTypeButton(
-                                label: 'Película / Serie / Anime',
-                                icon: Icons.movie_creation_outlined,
-                                active: _type == LibraryItemType.movieSeries,
-                                onTap: () => setState(
-                                    () => _type = LibraryItemType.movieSeries),
-                              ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _LibraryContentTypeButton(
+                              label: 'Película / Serie / Anime',
+                              icon: Icons.movie_creation_outlined,
+                              active: _type == LibraryItemType.movieSeries,
+                              onTap: () => setState(
+                                  () => _type = LibraryItemType.movieSeries),
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 26),
-                      ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 26),
                       Text(_goalDialogInfoTitle(),
                           style: const TextStyle(fontWeight: FontWeight.w700)),
                       const SizedBox(height: 14),
@@ -437,7 +402,7 @@ class _LibraryGoalDialogState extends State<_LibraryGoalDialog> {
                     FilledButton.icon(
                       onPressed: _save,
                       icon: const Icon(Icons.check_rounded, size: 18),
-                      label: Text(_isEditing ? 'Guardar' : 'Añadir'),
+                      label: const Text('Añadir'),
                       style: FilledButton.styleFrom(
                         minimumSize: const Size(132, 48),
                         backgroundColor: const Color(0xFF607A4D),
@@ -593,23 +558,6 @@ class _LibraryGoalDialogState extends State<_LibraryGoalDialog> {
         ],
         const SizedBox(height: 16),
         _goalYearField(),
-        if (_isEditing) ...[
-          const SizedBox(height: 8),
-          SwitchListTile(
-            value: _completed,
-            onChanged: (value) => setState(() => _completed = value),
-            title: const Text('Completado'),
-            secondary: Icon(
-              _completed
-                  ? Icons.check_circle_rounded
-                  : Icons.radio_button_unchecked_rounded,
-              color: _completed
-                  ? const Color(0xFF70835D)
-                  : context.visuals.textMuted,
-            ),
-            contentPadding: EdgeInsets.zero,
-          ),
-        ],
         const SizedBox(height: 16),
         _goalDialogField(_note, 'Nota opcional', 'Añade contexto o motivo...'),
       ],
@@ -774,74 +722,10 @@ class _LibraryGoalDialogState extends State<_LibraryGoalDialog> {
     if (_title.text.trim().isEmpty) {
       return;
     }
-    final goal = widget.goal;
-    if (goal != null) {
-      widget.controller.updateLibraryGoal(
-        goal.copyWith(
-          title: _title.text.trim(),
-          targetYear: _year,
-          isFavorite: _favorite,
-          coverUrl: _cover.text.trim().isEmpty ? null : _cover.text.trim(),
-          clearCoverUrl: _cover.text.trim().isEmpty,
-          note: _note.text.trim().isEmpty ? null : _note.text.trim(),
-          clearNote: _note.text.trim().isEmpty,
-          platform:
-              _type == LibraryItemType.game ? _platform.text.trim() : null,
-          clearPlatform:
-              _type != LibraryItemType.game || _platform.text.trim().isEmpty,
-          developer:
-              _type == LibraryItemType.game ? _developer.text.trim() : null,
-          clearDeveloper:
-              _type != LibraryItemType.game || _developer.text.trim().isEmpty,
-          author: _type == LibraryItemType.book ? _author.text.trim() : null,
-          clearAuthor:
-              _type != LibraryItemType.book || _author.text.trim().isEmpty,
-          mediaType: _type == LibraryItemType.movieSeries ? _mediaType : null,
-          clearMediaType: _type != LibraryItemType.movieSeries,
-          releaseYear: int.tryParse(_releaseYear.text),
-          clearReleaseYear: _releaseYear.text.trim().isEmpty,
-          creatorOrDirector: _type == LibraryItemType.movieSeries ||
-                  _type == LibraryItemType.book
-              ? _creator.text.trim()
-              : null,
-          clearCreatorOrDirector: (_type != LibraryItemType.movieSeries &&
-                  _type != LibraryItemType.book) ||
-              _creator.text.trim().isEmpty,
-          genre: _genre.text.trim().isEmpty ? null : _genre.text.trim(),
-          clearGenre: _genre.text.trim().isEmpty,
-          format: _type == LibraryItemType.game
-              ? 'Digital'
-              : _format.text.trim().isEmpty
-                  ? null
-                  : _format.text.trim(),
-          clearFormat:
-              _type != LibraryItemType.game && _format.text.trim().isEmpty,
-          duration:
-              _duration.text.trim().isEmpty ? null : _duration.text.trim(),
-          clearDuration: _duration.text.trim().isEmpty,
-          pages: _type == LibraryItemType.book ? _pages.text.trim() : null,
-          clearPages:
-              _type != LibraryItemType.book || _pages.text.trim().isEmpty,
-          country: _type == LibraryItemType.movieSeries
-              ? _country.text.trim()
-              : null,
-          clearCountry: _type != LibraryItemType.movieSeries ||
-              _country.text.trim().isEmpty,
-        ),
-      );
-      final navigator = Navigator.of(context);
-      final parentContext = navigator.context;
-      navigator.pop();
-      if (_completed != goal.isCompleted) {
-        _toggleLibraryGoalCompleted(parentContext, widget.controller, goal.id);
-      }
-      return;
-    }
     widget.controller.createLibraryGoal(
       type: _type,
       title: _title.text,
       targetYear: _year,
-      isFavorite: _favorite,
       coverUrl: _cover.text,
       note: _note.text,
       platform: _type == LibraryItemType.game ? _platform.text : null,

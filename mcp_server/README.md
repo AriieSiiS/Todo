@@ -37,6 +37,12 @@ Eso significa que cuando lleves este proyecto a otro PC:
 
 ## Qué puede hacer
 
+- cambiar la portada de una colección con `set_library_collection_cover`.
+  Recibe `collection_id` (por ejemplo, `dune`) e `image_path` (ruta local de la
+  imagen adjunta en PNG, JPEG o WebP, hasta 20 MiB y 40 megapíxeles). Con Todo cerrado y el MCP
+  en modo local, copia la imagen a `library_covers` y la guarda como portada de
+  la colección. Devuelve `savedLocally` e indica la ruta que quedó guardada.
+
 - leer el estado completo
 - ver tareas de hoy
 - listar tareas

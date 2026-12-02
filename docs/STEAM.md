@@ -40,8 +40,12 @@ periódicas en segundo plano.
 En Biblioteca → Juegos, el icono «Actualizar logros de esta vista» actualiza los
 juegos incluidos por el estado, año, búsqueda, universo y saga actuales. Conserva
 la selección inicial mientras termina, evita consultas duplicadas al mismo juego
-y resume los actualizados, los que necesitan enlace y los que fallaron. El botón
-muestra actividad y no admite otra actualización simultánea.
+y resume los actualizados, los logros nuevos conseguidos en total, los que
+necesitan enlace y los que fallaron. Los logros nuevos se comparan por su
+identificador con la última consulta guardada y se cuentan una sola vez por
+juego de Steam, aunque aparezca en varias fichas. Si falta una consulta anterior,
+se indica «Sin referencia previa» y sus logros históricos no se cuentan como
+nuevos. El botón muestra actividad y no admite otra actualización simultánea.
 Las portadas, el filtro de juegos al 100 % y «Recientes» reciben los cambios al
 actualizar logros, también desde la ficha individual. En «Recientes» solo los
 libros y juegos en curso muestran porcentaje: lectura para libros y logros para

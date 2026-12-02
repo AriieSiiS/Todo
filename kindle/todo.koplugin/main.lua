@@ -38,6 +38,7 @@ local Statistics = dofile(plugin_dir .. 'statistics.lua')
 local Pagination = dofile(plugin_dir .. 'pagination.lua')
 local Cover = dofile(plugin_dir .. 'cover.lua')
 local ReaderDefaults = dofile(plugin_dir .. 'readerdefaults.lua')
+local Lore = dofile(plugin_dir .. 'lore.lua')
 local reading_shared
 local Todo = WidgetContainer:extend{name='todo', is_doc_only=false}
 local startup_handled = false
@@ -100,6 +101,7 @@ local function expandRows(rows,budget)
 end
 
 function Todo:init()
+    G_reader_settings:saveSetting('screensaver_show_message',false)
     self.ui.menu:registerToMainMenu(self)
     self.directory = DataStorage:getSettingsDir() .. '/todo'
     lfs.mkdir(self.directory)
@@ -139,7 +141,7 @@ end
 
 function Todo:addToMainMenu(items)
     items.todo = {text='Todo', sorting_hint='more_tools', callback=function() self:open() end}
-    items.todo_reading = {text='Sincronizar lectura con Todo', sorting_hint='more_tools',
+    items.todo_reading = {text='Sincronizar con Todo', sorting_hint='more_tools',
         callback=function() self:captureReading(); self:sync(true) end}
     items.todo_link_book = {text='Vincular libro con Todo', sorting_hint='more_tools',
         callback=function() self:linkReading() end}
@@ -292,6 +294,10 @@ function Todo:onReaderReady()
     if not prepared then require('logger').warn('Todo: no se pudo preparar la paginación',err) end
     if Pagination.enable(self.ui) then
         UIManager:broadcastEvent(require('ui/event'):new('UsePageLabelsUpdated'))
+    end
+    if DataStorage.getDataDir then
+        local ok,err=pcall(self.loadLore,self)
+        if not ok then require('logger').warn('Todo: no se pudo abrir el diccionario de lore',err) end
     end
     self.reader_ready=true; self:captureReading()
     UIManager:scheduleIn(5,self.reading_task)
@@ -455,7 +461,7 @@ function Todo:hideSleepPanel()
     if self.sleep_panel then
         local widget=self.sleep_panel
         self.sleep_panel=nil
-        UIManager:close(widget)
+        UIManager:close(widget,'full')
     end
 end
 
@@ -469,7 +475,7 @@ function Todo:buildSleepPanel()
     local agenda=self.state.weeks[day]
     local tasks=agenda and agenda.days[1].tasks or {}
     if Cover.empty(agenda) then
-        local image=Cover.create(self.ui,w,h)
+        local image=Cover.create(self.ui,w,h,true)
         if image then return FrameContainer:new{width=w,height=h,padding=0,margin=0,bordersize=0,
             background=Blitbuffer.COLOR_WHITE,image} end
     end
@@ -616,6 +622,30 @@ function Todo:request(method,path,body)
     return status,result
 end
 
+function Todo:loadLore()
+    if not self.lore then
+        local root=DataStorage:getDataDir() .. '/data'
+        local dictionary=self.ui.dictionary
+        self.lore=Lore.open(root,dictionary and dictionary.data_dir or root .. '/dict',Storage)
+        self.lore:attach(self.ui)
+    end
+    return self.lore
+end
+
+function Todo:syncLore(explicit)
+    if not DataStorage.getDataDir or
+        (not explicit and self.next_lore_sync and os.time()<self.next_lore_sync) then return end
+    self.next_lore_sync=os.time()+300
+    local ok,err=pcall(function()
+        local lore=self:loadLore()
+        local status, answer=self:request('GET',lore:requestPath())
+        if status==200 then lore:receive(answer) end
+    end)
+    if not ok and err~=sync_cancelled then
+        require('logger').warn('Todo: no se pudo actualizar el diccionario de lore',err)
+    end
+end
+
 function Todo:sync(explicit)
     if self.syncing then return end
     if not self.state then
@@ -623,7 +653,9 @@ function Todo:sync(explicit)
         if not ok then self:message(err); return end
     end
     if explicit and not NetworkMgr:isConnected() then
-        NetworkMgr:runWhenConnected(function() if not self.suspended then self:sync(false) end end)
+        NetworkMgr:runWhenConnected(function()
+            if not self.suspended and NetworkMgr:isConnected() then self:sync(true) end
+        end)
         return
     end
     if not NetworkMgr:isConnected() then
@@ -682,6 +714,7 @@ function Todo:sync(explicit)
                 if book.needs_link then self.status='Hay libros pendientes: menú → Vincular libro con Todo'; break end
             end
         end)
+        if err~=sync_cancelled and not self.suspended then self:syncLore(explicit) end
         self.syncing = false
         if not ok and err~=sync_cancelled then self.status=tostring(err):gsub('^.-:%d+: ', '') end
         if self.panel and (ok or err~=sync_cancelled) then self:render() end

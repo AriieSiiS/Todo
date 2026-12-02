@@ -111,6 +111,18 @@ No se han encontrado mapas compatibles para los tres archivos que carecen de
 ellos. Estos totales son la referencia de la estimación y no identifican sus
 posiciones como saltos impresos recuperados.
 
+La copia MOBI de **Frankenstein** en el Kindle no incluye mapa de páginas ni
+identifica una edición impresa. Su mapa fijo de KOReader, de 1500 caracteres por
+página, genera 279 páginas que se muestran y sincronizan con independencia del
+tamaño de letra. La regla se aplica a esa copia y conserva su posición y porcentaje.
+
+La copia EPUB de **Frankenstein** (Austral Singular, ISBN 9788467045970) tiene
+su propio mapa fijo, calibrado al total de 304 páginas que da la editorial.
+El registro anterior de este EPUB se vuelve a contar sobre ese mapa, sin
+sumarlo al que estaba expresado en pantallas. Las dos copias mantienen sus
+respectivos historiales y Todo conserva el tiempo de lectura de ambas.
+[Ficha de esta edición en Planeta](https://www.planetadelibros.com/libro-frankenstein/428431?soporte=203786).
+
 El 30/10/2026 se verificaron los seis libros que siguen en «Mis libros», incluidos
 los cinco pendientes. Se conservaron los mapas de Carl 4 (669) y Carl 6 (971), y
 se prepararon los cuatro mapas fijos restantes. Carl 4 se recontó inicialmente
@@ -137,8 +149,30 @@ por hash, sin recompilar Flutter porque no cambia su código.
 Las fichas de los libros integran una tercera pestaña «Estadísticas», con tiempo
 leído, páginas registradas, días de lectura, ritmo y actividad. Biblioteca ofrece
 «Tu año de lectura» desde su cabecera: selector de año, tiempo, días, páginas,
-libros terminados, actividad mensual y libros con más tiempo de lectura. Se usan
-los colores, la tipografía y las dimensiones de las fichas actuales.
+libros terminados, actividad mensual y libros con más tiempo de lectura. El
+resumen abre en Actividad → Mes a mes. Desde esa fila se puede cambiar a
+«Calendario» o «Ritmo». El gráfico «Ritmo de lectura» muestra las páginas por
+día como media de cada tramo de siete días del año. El eje abarca desde el
+primer mes con páginas registradas hasta el último. Los días transcurridos sin
+lectura cuentan como cero. El color identifica el libro con más páginas en el
+tramo. Al señalarlo se pueden consultar las páginas de todos los libros leídos
+durante esas fechas.
+El gráfico incluye los recuentos con mapa de páginas, incluso si es sintético.
+
+«Acumulado», en Actividad, muestra las páginas totales desde el 1 de enero.
+El año en curso termina en la fecha actual y se compara con el anterior hasta
+el mismo día y mes si hay páginas registradas en ese intervalo. Para años
+cerrados se comparan años completos. «Mapa de hábitos», en Récords y hábitos,
+cruza el día de la semana con la hora local y colorea las celdas según el
+tiempo leído. «Ritmo por libro», en Estantería, compara páginas por hora y
+muestra también páginas y tiempo total de cada libro. El ritmo usa el tiempo
+de los periodos con mapa de páginas y excluye las pantallas del recuento.
+Si el tiempo con mapa difiere del total, se muestran los dos valores.
+El resumen aprovecha el ancho y el alto de la ventana. El calendario anual
+mantiene las semanas del año a la vista y amplía sus celdas en altura.
+En Récords, Estantería y Ritmo por libro, pulsar un libro abre su ficha de
+Biblioteca sobre el resumen. Al cerrarla se recuperan el año y la vista
+que estaban seleccionados.
 
 El Kindle envía las estadísticas junto al progreso usando el mismo transporte,
 la cola persistente y la confirmación de TodoWorkspace. Cada fuente conserva una
@@ -266,6 +300,9 @@ el orden invertido solo en el campo interno de ordenación por autor. No traduci
 el título ni cambiar el idioma de una edición inglesa como Project Hail Mary.
 Usar las herramientas de Calibre con un único escritor y comprobar que texto,
 índice y mapas de páginas se conservan tras incrustar los metadatos.
+La columna «Páginas» de Calibre recoge el total de la edición de referencia.
+Si el EPUB no trae un mapa editorial, se puede incorporar una lista de páginas
+fijas sobre el texto, señalando en sus metadatos que sus saltos son calculados.
 
 Al incorporar los libros de un Kindle se contrastan antes sus títulos, autores,
 ediciones y vínculos con las fichas existentes, incluidas las ya completadas.

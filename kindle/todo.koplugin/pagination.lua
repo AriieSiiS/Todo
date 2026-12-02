@@ -5,6 +5,10 @@ local estimates={
     ['Hábitos atómicos']={author='James Clear',pages=336},
     ['La mascarada del carnicero']={author='Matt Dinniman',pages=744},
     ['Proyecto Hail Mary']={author='Andy Weir',pages=544},
+    ['Frankenstein']={editions={
+        ['13c6ef2271fc12c14e7e0a64e971c03e']={author='Mary Wollstonecraft Shelley',chars=1500},
+        ['0bbf91db00a9fd0b729eea6e749d8083']={author='Mary Shelley',pages=304},
+    }},
 }
 
 function Pagination.calibrate(document,target)
@@ -32,10 +36,21 @@ function Pagination.prepare(ui)
     end
     local props=ui.doc_props or {}
     local profile=estimates[props.title]
+    if profile and profile.editions then
+        profile=profile.editions[ui.doc_settings:readSetting('partial_md5_checksum')]
+    end
     if not profile or props.authors~=profile.author then return false end
-    local chars,count=Pagination.calibrate(document,profile.pages)
+    local chars,count
+    if profile.chars then
+        chars=profile.chars
+        document:buildSyntheticPageMap(chars)
+        count=#document:getPageMap()
+    else
+        chars,count=Pagination.calibrate(document,profile.pages)
+    end
+    if count==0 then return false end
     map.has_pagemap=true; map.chars_per_synthetic_page=chars; map.page_labels_cache=nil
-    ui.doc_settings:saveSetting('todo_estimated_pages',profile.pages)
+    ui.doc_settings:saveSetting('todo_estimated_pages',profile.pages or count)
     ui.doc_settings:saveSetting('pagemap_chars_per_synthetic_page',chars)
     ui.doc_settings:saveSetting('pagemap_doc_pages',count)
     return true

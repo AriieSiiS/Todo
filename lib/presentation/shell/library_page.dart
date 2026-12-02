@@ -12,6 +12,13 @@ enum _LibraryContextAction {
 
 enum _LibraryOverviewMode { columns, covers }
 
+class _LibraryOverviewFilters {
+  final search = TextEditingController();
+  LibrarySortOrder order = LibrarySortOrder.newestFirst;
+  String? universe;
+  String? saga;
+}
+
 class LibraryPage extends StatefulWidget {
   const LibraryPage({required this.controller, super.key});
 
@@ -25,15 +32,16 @@ class _LibraryPageState extends State<LibraryPage> {
   LibraryItemType? _typeFilter;
   LibraryItemType? _goalsTypeFilter;
   _LibraryOverviewMode _overviewMode = _LibraryOverviewMode.covers;
-  _LibraryOverviewMode _goalsOverviewMode = _LibraryOverviewMode.columns;
-  LibrarySortOrder _allSortOrder = LibrarySortOrder.newestFirst;
-  late final TextEditingController _allSearchController;
+  _LibraryOverviewMode _goalsOverviewMode = _LibraryOverviewMode.covers;
+  final _libraryFilters = _LibraryOverviewFilters();
+  final _goalFilters = _LibraryOverviewFilters();
   late int _year = DateTime.now().year;
+  late int _goalYear = DateTime.now().year;
+  LibraryItemStatus? _goalStatus;
   double? _minRating;
   bool _showAllStatuses = false;
-  String? _allUniverse;
-  String? _allSaga;
   final _filteredTypeKey = GlobalKey<_LibraryFilteredTypePanelState>();
+  final _filteredGoalsKey = GlobalKey<_LibraryFilteredTypePanelState>();
   bool _refreshingGames = false;
 
   TodoWorkspace get controller => widget.controller;
@@ -41,7 +49,6 @@ class _LibraryPageState extends State<LibraryPage> {
   @override
   void initState() {
     super.initState();
-    _allSearchController = TextEditingController();
     unawaited(_cargarColecciones().then((_) {
       _enlazarBibliotecaConCatalogo(controller);
       _disolverColeccionesSinObras(controller);
@@ -57,7 +64,8 @@ class _LibraryPageState extends State<LibraryPage> {
 
   @override
   void dispose() {
-    _allSearchController.dispose();
+    _libraryFilters.search.dispose();
+    _goalFilters.search.dispose();
     super.dispose();
   }
 
@@ -70,23 +78,35 @@ class _LibraryPageState extends State<LibraryPage> {
     final area = areas.contains(controller.libraryAreaView)
         ? controller.libraryAreaView
         : areas.first;
-    final status = _showAllStatuses ? null : controller.libraryStatusView;
-    final statusFilteredItems = _filteredItems(controller.libraryItems, status);
-    final items = _typeFilter == null
-        ? _filterAndSortAllItems(statusFilteredItems)
-        : _sortedItems(statusFilteredItems);
-    final statusItems = status == null
+    final isGoals = area == LibraryAreaView.goals;
+    final filters = isGoals ? _goalFilters : _libraryFilters;
+    final selectedType = isGoals ? _goalsTypeFilter : _typeFilter;
+    final year = isGoals ? _goalYear : _year;
+    final status = isGoals
+        ? _goalStatus
+        : _showAllStatuses
+            ? null
+            : controller.libraryStatusView;
+    final goalYears = isGoals
+        ? {
+            for (final goal in controller.libraryGoals)
+              goal.linkedLibraryItemId: goal.targetYear,
+          }
+        : null;
+    final source = goalYears == null
         ? controller.libraryItems
         : controller.libraryItems
-            .where((item) => item.status == status)
+            .where((item) => goalYears[item.id] == year)
             .toList();
-    final yearItems = status == LibraryItemStatus.completed
-        ? statusItems.where((item) => item.yearGroup == _year).toList()
-        : statusItems;
+    final statusFilteredItems =
+        _filteredItems(source, status, isGoals: isGoals);
+    final items = selectedType == null
+        ? _filterAndSortAllItems(statusFilteredItems, filters)
+        : _sortedItems(statusFilteredItems);
     final currentYear = DateTime.now().year;
     final availableYears = <int>{
       currentYear,
-      if (area == LibraryAreaView.goals) ...[
+      if (isGoals) ...[
         currentYear + 1,
         for (final goal in controller.libraryGoals) goal.targetYear,
       ] else
@@ -98,29 +118,74 @@ class _LibraryPageState extends State<LibraryPage> {
     final allUniverses =
         _libraryDistinctNames(statusFilteredItems.map((i) => i.universeName));
     final allSagas = _libraryDistinctNames(statusFilteredItems
-        .where((i) => _allUniverse == null || i.universeName == _allUniverse)
+        .where((i) =>
+            filters.universe == null || i.universeName == filters.universe)
         .map((i) => i.collectionName));
     final allFilters = <Widget>[
       if (allUniverses.isNotEmpty)
         _LibraryFilterButton(
           tooltip: 'Filtrar por universo',
           allLabel: 'Universos',
-          selected: _allUniverse,
+          selected: filters.universe,
           options: allUniverses,
           onSelected: (value) => setState(() {
-            _allUniverse = value;
-            _allSaga = null;
+            filters.universe = value;
+            filters.saga = null;
           }),
         ),
       if (allSagas.isNotEmpty)
         _LibraryFilterButton(
           tooltip: 'Filtrar por saga',
           allLabel: 'Sagas',
-          selected: _allSaga,
+          selected: filters.saga,
           options: allSagas,
-          onSelected: (value) => setState(() => _allSaga = value),
+          onSelected: (value) => setState(() => filters.saga = value),
         ),
     ];
+
+    final mainContent = _LibraryMainContent(
+      filteredTypeKey: isGoals ? _filteredGoalsKey : _filteredTypeKey,
+      controller: controller,
+      items: items,
+      selectedType: selectedType,
+      onSelectedTypeChanged: (type) => setState(() {
+        if (isGoals) {
+          _goalsTypeFilter = type;
+        } else {
+          controller.setLibraryTypeView(type);
+          _typeFilter = type;
+        }
+      }),
+      status: status,
+      goalYear: isGoals ? year : null,
+      overviewMode: isGoals ? _goalsOverviewMode : _overviewMode,
+      onOverviewModeChanged: (mode) => setState(() {
+        if (isGoals) {
+          _goalsOverviewMode = mode;
+        } else {
+          _overviewMode = mode;
+        }
+      }),
+      allSearchController: filters.search,
+      allFilters: allFilters,
+      allSortOrder: filters.order,
+      onAllSearchChanged: () => setState(() {}),
+      onAllSortChanged: (order) => setState(() => filters.order = order),
+      fillAvailableHeight: wide,
+    );
+    final sidePanel = _LibrarySidePanel(
+      controller: controller,
+      items: source,
+      year: year,
+      goalYearCounts: isGoals
+          ? {
+              for (final target in availableYears)
+                target: controller.libraryGoals
+                    .where((goal) => goal.targetYear == target)
+                    .length,
+            }
+          : null,
+    );
 
     return DefaultTabController(
       key: ValueKey(tabs.join(',')),
@@ -134,18 +199,24 @@ class _LibraryPageState extends State<LibraryPage> {
             ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 48),
               child: _LibraryHeader(
-                year: _year,
+                year: year,
                 currentYear: currentYear,
                 availableYears: availableYears,
-                isGoals: area == LibraryAreaView.goals,
-                showBookActions: area == LibraryAreaView.library &&
-                    _typeFilter == LibraryItemType.book,
-                showGameActions: area == LibraryAreaView.library &&
-                    _typeFilter == LibraryItemType.game,
+                isGoals: isGoals,
+                showBookActions: area != LibraryAreaView.collections &&
+                    selectedType == LibraryItemType.book,
+                showGameActions: area != LibraryAreaView.collections &&
+                    selectedType == LibraryItemType.game,
                 refreshingGames: _refreshingGames,
-                onRefreshGames: _refreshVisibleGames,
+                onRefreshGames: () => _refreshVisibleGames(isGoals: isGoals),
                 libraryStatus: status,
-                onYearChanged: (year) => setState(() => _year = year),
+                onYearChanged: (year) => setState(() {
+                  if (isGoals) {
+                    _goalYear = year;
+                  } else {
+                    _year = year;
+                  }
+                }),
                 onReadingClub: controller.visibilitySettings.readingClubVisible
                     ? () => _showReadingClubDialog(context, controller)
                     : null,
@@ -184,7 +255,10 @@ class _LibraryPageState extends State<LibraryPage> {
                                 books: controller.libraryItems,
                                 goals: controller.libraryGoals,
                                 coverBuilder: (book) => _LibraryCoverImage(
-                                    source: book.coverUrl, type: book.type)))),
+                                    source: book.coverUrl, type: book.type),
+                                onOpenBook: (book) => unawaited(
+                                    _showLibraryItemDetails(
+                                        context, controller, [book], book))))),
                 onAdd: area == LibraryAreaView.goals
                     ? _showAddGoalDialog
                     : _showAddDialog,
@@ -202,12 +276,16 @@ class _LibraryPageState extends State<LibraryPage> {
                 setState(() {});
               },
             ),
-            if (area == LibraryAreaView.library) ...[
+            if (area != LibraryAreaView.collections) ...[
               const SizedBox(height: 12),
               _LibraryStatusTabs(
                 status: status,
                 onChanged: (value) {
                   setState(() {
+                    if (isGoals) {
+                      _goalStatus = value;
+                      return;
+                    }
                     _showAllStatuses = value == null;
                     if (value != null) {
                       controller.setLibraryStatusView(value);
@@ -231,95 +309,25 @@ class _LibraryPageState extends State<LibraryPage> {
                         setState(() => _typeFilter = type);
                       },
                     )
-                  : area == LibraryAreaView.goals
-                      ? _LibraryGoalsView(
-                          controller: controller,
-                          year: _year,
-                          selectedType: _goalsTypeFilter,
-                          overviewMode: _goalsOverviewMode,
-                          onOverviewModeChanged: (mode) =>
-                              setState(() => _goalsOverviewMode = mode),
-                          onSelectedTypeChanged: (type) =>
-                              setState(() => _goalsTypeFilter = type),
-                          onAdd: _showAddGoalDialog,
-                        )
-                      : wide
-                          ? Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: _LibraryMainContent(
-                                    filteredTypeKey: _filteredTypeKey,
-                                    controller: controller,
-                                    items: items,
-                                    yearItems: yearItems,
-                                    year: _year,
-                                    selectedType: _typeFilter,
-                                    onSelectedTypeChanged: (type) {
-                                      controller.setLibraryTypeView(type);
-                                      setState(() => _typeFilter = type);
-                                    },
-                                    status: status,
-                                    showStatus: false,
-                                    overviewMode: _overviewMode,
-                                    onOverviewModeChanged: (mode) =>
-                                        setState(() => _overviewMode = mode),
-                                    allSearchController: _allSearchController,
-                                    allFilters: allFilters,
-                                    allSortOrder: _allSortOrder,
-                                    onAllSearchChanged: () => setState(() {}),
-                                    onAllSortChanged: (order) =>
-                                        setState(() => _allSortOrder = order),
-                                    fillAvailableHeight: true,
-                                  ),
-                                ),
-                                const SizedBox(width: 18),
-                                SizedBox(
-                                  width: 330,
-                                  child: SingleChildScrollView(
-                                    child: _LibrarySidePanel(
-                                      controller: controller,
-                                      items: controller.libraryItems,
-                                      year: _year,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            )
-                          : ListView(
-                              children: [
-                                _LibraryMainContent(
-                                  filteredTypeKey: _filteredTypeKey,
-                                  controller: controller,
-                                  items: items,
-                                  yearItems: yearItems,
-                                  year: _year,
-                                  selectedType: _typeFilter,
-                                  onSelectedTypeChanged: (type) {
-                                    controller.setLibraryTypeView(type);
-                                    setState(() => _typeFilter = type);
-                                  },
-                                  status: status,
-                                  showStatus: false,
-                                  overviewMode: _overviewMode,
-                                  onOverviewModeChanged: (mode) =>
-                                      setState(() => _overviewMode = mode),
-                                  allSearchController: _allSearchController,
-                                  allFilters: allFilters,
-                                  allSortOrder: _allSortOrder,
-                                  onAllSearchChanged: () => setState(() {}),
-                                  onAllSortChanged: (order) =>
-                                      setState(() => _allSortOrder = order),
-                                  scrollColumns: false,
-                                ),
-                                const SizedBox(height: 16),
-                                _LibrarySidePanel(
-                                  controller: controller,
-                                  items: controller.libraryItems,
-                                  year: _year,
-                                ),
-                              ],
+                  : wide
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: mainContent),
+                            const SizedBox(width: 18),
+                            SizedBox(
+                              width: 330,
+                              child: SingleChildScrollView(child: sidePanel),
                             ),
+                          ],
+                        )
+                      : ListView(
+                          children: [
+                            mainContent,
+                            const SizedBox(height: 16),
+                            sidePanel,
+                          ],
+                        ),
             ),
           ],
         ),
@@ -329,12 +337,15 @@ class _LibraryPageState extends State<LibraryPage> {
 
   List<LibraryItem> _filteredItems(
     List<LibraryItem> source,
-    LibraryItemStatus? status,
-  ) {
+    LibraryItemStatus? status, {
+    required bool isGoals,
+  }) {
     return source
         .where((item) => status == null || item.status == status)
         .where((item) =>
-            status != LibraryItemStatus.completed || item.yearGroup == _year)
+            isGoals ||
+            status != LibraryItemStatus.completed ||
+            item.yearGroup == _year)
         .where(
             (item) => _minRating == null || (item.rating ?? -1) >= _minRating!)
         .toList();
@@ -344,22 +355,25 @@ class _LibraryPageState extends State<LibraryPage> {
     return _sortLibraryItems(source, LibrarySortOrder.newestFirst);
   }
 
-  List<LibraryItem> _filterAndSortAllItems(List<LibraryItem> source) {
-    final query = _allSearchController.text.trim().paraBuscar;
+  List<LibraryItem> _filterAndSortAllItems(
+      List<LibraryItem> source, _LibraryOverviewFilters filters) {
+    final query = filters.search.text.trim().paraBuscar;
     final filtered = source
-        .where(
-            (item) => _allUniverse == null || item.universeName == _allUniverse)
-        .where((item) => _allSaga == null || item.collectionName == _allSaga)
+        .where((item) =>
+            filters.universe == null || item.universeName == filters.universe)
+        .where((item) =>
+            filters.saga == null || item.collectionName == filters.saga)
         .where((item) =>
             query.isEmpty || _searchableText(item).paraBuscar.contains(query))
         .toList();
     return _sortLibraryItems(
-        filtered, _effectiveSortOrderForAll(_allSortOrder));
+        filtered, _effectiveSortOrderForAll(filters.order));
   }
 
-  Future<void> _refreshVisibleGames() async {
+  Future<void> _refreshVisibleGames({required bool isGoals}) async {
     if (_refreshingGames) return;
-    final games = _filteredTypeKey.currentState?.visibleItems
+    final key = isGoals ? _filteredGoalsKey : _filteredTypeKey;
+    final games = key.currentState?.visibleItems
             .where((item) => item.type == LibraryItemType.game)
             .toList() ??
         [];
@@ -378,6 +392,7 @@ class _LibraryPageState extends State<LibraryPage> {
     }
     setState(() => _refreshingGames = true);
     var updated = 0, skipped = 0, failed = 0;
+    var newAchievements = 0, withoutBaseline = 0;
     final results = <int, bool>{};
     try {
       final catalog = await controller.steam.games(refresh: true);
@@ -397,7 +412,22 @@ class _LibraryPageState extends State<LibraryPage> {
           }
           if (!results.containsKey(appId)) {
             results[appId] = false;
-            await controller.steam.achievements(appId, refresh: true);
+            final previous = await controller.steam.savedAchievements(game.id);
+            final refreshed =
+                await controller.steam.achievements(appId, refresh: true);
+            if (previous?['achievements'] is List) {
+              Set<String> unlockedIds(Map<String, dynamic> data) => {
+                    for (final entry
+                        in (data['achievements'] as List).whereType<Map>())
+                      if (entry['unlocked'] == true && entry['id'] is String)
+                        entry['id'] as String,
+                  };
+              newAchievements += unlockedIds(refreshed)
+                  .difference(unlockedIds(previous!))
+                  .length;
+            } else {
+              withoutBaseline++;
+            }
             results[appId] = true;
           }
           if (results[appId] == true) {
@@ -412,6 +442,8 @@ class _LibraryPageState extends State<LibraryPage> {
       if (mounted) {
         message([
           'Actualizados: $updated',
+          'Logros nuevos: $newAchievements',
+          if (withoutBaseline > 0) 'Sin referencia previa: $withoutBaseline',
           if (skipped > 0) 'Sin enlace: $skipped',
           if (failed > 0) 'Con errores: $failed',
         ].join(' · '));
@@ -445,7 +477,7 @@ class _LibraryPageState extends State<LibraryPage> {
       context: context,
       builder: (context) => _LibraryGoalDialog(
         controller: controller,
-        year: _year,
+        year: _goalYear,
         initialType: type,
       ),
     );
@@ -661,12 +693,9 @@ class _LibraryMainContent extends StatelessWidget {
   const _LibraryMainContent({
     required this.controller,
     required this.items,
-    required this.yearItems,
-    required this.year,
     required this.selectedType,
     required this.onSelectedTypeChanged,
     required this.status,
-    required this.showStatus,
     required this.overviewMode,
     required this.onOverviewModeChanged,
     required this.allSearchController,
@@ -674,19 +703,17 @@ class _LibraryMainContent extends StatelessWidget {
     required this.allSortOrder,
     required this.onAllSearchChanged,
     required this.onAllSortChanged,
-    this.scrollColumns = true,
-    this.fillAvailableHeight = false,
+    required this.fillAvailableHeight,
+    this.goalYear,
     this.filteredTypeKey,
   });
 
   final TodoWorkspace controller;
   final List<LibraryItem> items;
-  final List<LibraryItem> yearItems;
-  final int year;
+  final int? goalYear;
   final LibraryItemType? selectedType;
   final ValueChanged<LibraryItemType?> onSelectedTypeChanged;
   final LibraryItemStatus? status;
-  final bool showStatus;
   final _LibraryOverviewMode overviewMode;
   final ValueChanged<_LibraryOverviewMode> onOverviewModeChanged;
   final TextEditingController allSearchController;
@@ -694,18 +721,19 @@ class _LibraryMainContent extends StatelessWidget {
   final LibrarySortOrder allSortOrder;
   final VoidCallback onAllSearchChanged;
   final ValueChanged<LibrarySortOrder> onAllSortChanged;
-  final bool scrollColumns;
   final bool fillAvailableHeight;
   final Key? filteredTypeKey;
 
   @override
   Widget build(BuildContext context) {
     // Los menús de los elementos añaden estas opciones tras las suyas.
-    _libraryAddMenuContext = _libraryAddMenuRequest(
+    final addRequest = _libraryAddMenuRequest(
       controller: controller,
       selectedType: selectedType,
       status: status,
+      goalYear: goalYear,
     );
+    _libraryAddMenuContext = addRequest;
     final typeFilters = _LibraryTypeFilters(
       selected: selectedType,
       onChanged: onSelectedTypeChanged,
@@ -713,44 +741,29 @@ class _LibraryMainContent extends StatelessWidget {
     if (selectedType != null) {
       final selectedItems =
           items.where((item) => item.type == selectedType).toList();
-      final selectedYearItems =
-          yearItems.where((item) => item.type == selectedType).toList();
       final single = _LibraryFilteredTypePanel(
         key: filteredTypeKey,
         controller: controller,
         type: selectedType!,
         items: selectedItems,
-        totalCount: selectedYearItems.length,
         status: status,
-        showStatus: false,
+        isGoals: goalYear != null,
         typeFilters: typeFilters,
         sortOrder: allSortOrder,
         onSortChanged: onAllSortChanged,
       );
       final contextualSingle = GestureDetector(
         behavior: HitTestBehavior.translucent,
-        onSecondaryTapDown: (details) => _showLibraryAddContextMenu(
+        onSecondaryTapUp: (details) => _showLibraryAddContextMenu(
           context: context,
           position: details.globalPosition,
-          controller: controller,
-          selectedType: selectedType,
-          status: status,
+          request: addRequest,
         ),
         child: single,
       );
-      final content = fillAvailableHeight
-          ? LayoutBuilder(
-              builder: (context, constraints) => SizedBox(
-                height: constraints.maxHeight,
-                child: contextualSingle,
-              ),
-            )
-          : contextualSingle;
       return fillAvailableHeight
-          ? content
-          : scrollColumns
-              ? SingleChildScrollView(child: content)
-              : content;
+          ? contextualSingle
+          : SizedBox(height: 620, child: contextualSingle);
     }
 
     final overviewToolbar = _LibraryOverviewToolbar(
@@ -777,7 +790,8 @@ class _LibraryMainContent extends StatelessWidget {
               allItems: items.where((item) => item.type == type).toList(),
               totalCount: items.where((item) => item.type == type).length,
               status: status,
-              showStatus: showStatus,
+              showStatus: false,
+              isGoals: goalYear != null,
             ),
           ),
           if (type != LibraryItemType.values.last) const SizedBox(width: 14),
@@ -789,16 +803,14 @@ class _LibraryMainContent extends StatelessWidget {
         : _LibraryAllCoverGrid(
             items: items,
             controller: controller,
-            showStatus: showStatus,
+            isGoals: goalYear != null,
           );
     final contextualOverview = GestureDetector(
       behavior: HitTestBehavior.translucent,
-      onSecondaryTapDown: (details) => _showLibraryAddContextMenu(
+      onSecondaryTapUp: (details) => _showLibraryAddContextMenu(
         context: context,
         position: details.globalPosition,
-        controller: controller,
-        selectedType: selectedType,
-        status: status,
+        request: addRequest,
       ),
       child: overview,
     );
@@ -823,13 +835,7 @@ class _LibraryMainContent extends StatelessWidget {
               ),
             ],
           );
-    if (fillAvailableHeight) {
-      return content;
-    }
-    if (!scrollColumns) {
-      return content;
-    }
-    return SingleChildScrollView(child: content);
+    return content;
   }
 }
 
@@ -1102,45 +1108,72 @@ class _LibraryAllCoverGrid extends StatelessWidget {
   const _LibraryAllCoverGrid({
     required this.items,
     required this.controller,
-    required this.showStatus,
+    required this.isGoals,
+    this.status,
   });
 
   final List<LibraryItem> items;
   final TodoWorkspace controller;
-  final bool showStatus;
+  final bool isGoals;
+  final LibraryItemStatus? status;
 
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) {
       return Center(
         child: Text(
-          'No hay contenido para este filtro.',
+          status == null
+              ? 'No hay contenido para este filtro.'
+              : _libraryEmptyStatusText(status),
           style: TextStyle(color: context.visuals.textMuted),
         ),
       );
     }
     return LayoutBuilder(
       builder: (context, constraints) {
+        const margen = EdgeInsets.fromLTRB(6, 6, 6, 16);
+        const separacionFilas = 24.0;
+        const separacionColumnas = 20.0;
+        const proporcion = 0.66;
         final maxExtent = constraints.maxWidth >= 980
-            ? 194.0
+            ? (isGoals ? 260.0 : 194.0)
             : constraints.maxWidth >= 720
-                ? 176.0
-                : 154.0;
+                ? (isGoals ? 228.0 : 176.0)
+                : (isGoals ? 200.0 : 154.0);
+        double? altoPortada;
+        if (isGoals) {
+          final ancho = constraints.maxWidth - margen.horizontal;
+          final columnas =
+              max(1, (ancho / (maxExtent + separacionColumnas)).ceil());
+          final filas = (items.length / columnas).ceil();
+          final altoNormal = (ancho - (columnas - 1) * separacionColumnas) /
+              columnas /
+              proporcion;
+          final altoDisponible = (constraints.maxHeight -
+                  margen.vertical -
+                  (filas - 1) * separacionFilas) /
+              filas;
+          if (altoDisponible < altoNormal &&
+              altoDisponible >= altoNormal * 0.92) {
+            altoPortada = altoDisponible.floorToDouble();
+          }
+        }
         return GridView.builder(
-          padding: const EdgeInsets.fromLTRB(6, 6, 6, 16),
+          padding: margen,
           gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
             maxCrossAxisExtent: maxExtent,
-            mainAxisSpacing: 24,
-            crossAxisSpacing: 20,
-            childAspectRatio: 0.66,
+            mainAxisSpacing: separacionFilas,
+            crossAxisSpacing: separacionColumnas,
+            childAspectRatio: proporcion,
+            mainAxisExtent: altoPortada,
           ),
           itemCount: items.length,
           itemBuilder: (context, index) {
             final item = items[index];
             return _LibraryCoverGridCard(
+              key: ValueKey(item.id),
               item: item,
               controller: controller,
-              showStatus: showStatus,
               onTap: () => _showLibraryItemDetails(
                 context,
                 controller,
@@ -1154,23 +1187,13 @@ class _LibraryAllCoverGrid extends StatelessWidget {
                   item: item,
                 ),
               ),
-              onDelete: () => _deleteItem(context, item),
+              onDelete: () => _deleteLibraryEntry(context, controller, item,
+                  isGoal: isGoals),
             );
           },
         );
       },
     );
-  }
-
-  Future<void> _deleteItem(BuildContext context, LibraryItem item) async {
-    final confirmed = await _confirmLibraryDelete(
-      context,
-      title: 'Borrar de la biblioteca',
-      message: _libraryDeleteMessage(controller, item),
-    );
-    if (confirmed) {
-      controller.deleteLibraryItem(item.id);
-    }
   }
 }
 
@@ -1183,6 +1206,7 @@ class _LibraryTypeCard extends StatelessWidget {
     required this.totalCount,
     required this.status,
     required this.showStatus,
+    required this.isGoals,
   });
 
   final TodoWorkspace controller;
@@ -1192,6 +1216,7 @@ class _LibraryTypeCard extends StatelessWidget {
   final int totalCount;
   final LibraryItemStatus? status;
   final bool showStatus;
+  final bool isGoals;
 
   @override
   Widget build(BuildContext context) {
@@ -1256,7 +1281,9 @@ class _LibraryTypeCard extends StatelessWidget {
                         showStatus: showStatus,
                         onTap: () => _showDetailDialog(context, item),
                         onEdit: () => _showEditDialog(context, item),
-                        onDelete: () => _deleteItem(context, item),
+                        onDelete: () => _deleteLibraryEntry(
+                            context, controller, item,
+                            isGoal: isGoals),
                       );
                     },
                   ),
@@ -1296,17 +1323,6 @@ class _LibraryTypeCard extends StatelessWidget {
     );
   }
 
-  Future<void> _deleteItem(BuildContext context, LibraryItem item) async {
-    final confirmed = await _confirmLibraryDelete(
-      context,
-      title: 'Borrar de la biblioteca',
-      message: _libraryDeleteMessage(controller, item),
-    );
-    if (confirmed) {
-      controller.deleteLibraryItem(item.id);
-    }
-  }
-
   Future<void> _showLibraryTypeList(BuildContext context) async {
     await showDialog<void>(
       context: context,
@@ -1316,6 +1332,7 @@ class _LibraryTypeCard extends StatelessWidget {
         items: allItems,
         status: status,
         showStatus: showStatus,
+        isGoals: isGoals,
       ),
     );
   }
@@ -1326,9 +1343,8 @@ class _LibraryFilteredTypePanel extends StatefulWidget {
     required this.controller,
     required this.type,
     required this.items,
-    required this.totalCount,
     required this.status,
-    required this.showStatus,
+    required this.isGoals,
     required this.typeFilters,
     required this.sortOrder,
     required this.onSortChanged,
@@ -1340,9 +1356,8 @@ class _LibraryFilteredTypePanel extends StatefulWidget {
   final TodoWorkspace controller;
   final LibraryItemType type;
   final List<LibraryItem> items;
-  final int totalCount;
   final LibraryItemStatus? status;
-  final bool showStatus;
+  final bool isGoals;
   final Widget typeFilters;
 
   @override
@@ -1371,7 +1386,7 @@ class _LibraryFilteredTypePanelState extends State<_LibraryFilteredTypePanel> {
   @override
   void didUpdateWidget(covariant _LibraryFilteredTypePanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.type != widget.type) {
+    if (oldWidget.type != widget.type || oldWidget.items != widget.items) {
       unawaited(_loadAchievements());
     }
   }
@@ -1380,8 +1395,7 @@ class _LibraryFilteredTypePanelState extends State<_LibraryFilteredTypePanel> {
   /// filtrar y ordenar por ellos.
   Future<void> _loadAchievements() async {
     if (widget.type != LibraryItemType.game) return;
-    await _refreshLibraryAchievementCache(
-        widget.controller, widget.controller.libraryItems);
+    await _refreshLibraryAchievementCache(widget.controller, widget.items);
     if (mounted) setState(() {});
   }
 
@@ -1397,9 +1411,11 @@ class _LibraryFilteredTypePanelState extends State<_LibraryFilteredTypePanel> {
   Widget build(BuildContext context) {
     final filtered = _filteredItems(widget.items);
     final sorted = _sortedItems(filtered);
-    final universes = _distinctNames(widget.controller.libraryItems
-        .where((i) => i.type == widget.type)
-        .map((i) => i.universeName));
+    final universeItems = widget.isGoals
+        ? widget.items
+        : widget.controller.libraryItems
+            .where((item) => item.type == widget.type);
+    final universes = _distinctNames(universeItems.map((i) => i.universeName));
     final sagas = _distinctNames(widget.items
         .where((i) => _universe == null || i.universeName == _universe)
         .map((i) => i.collectionName));
@@ -1461,54 +1477,12 @@ class _LibraryFilteredTypePanelState extends State<_LibraryFilteredTypePanel> {
         ),
         const SizedBox(height: 12),
         Expanded(
-          child: sorted.isEmpty
-              ? Center(
-                  child: Text(
-                    _libraryEmptyStatusText(widget.status),
-                    style: TextStyle(color: context.visuals.textMuted),
-                  ),
-                )
-              : LayoutBuilder(
-                  builder: (context, constraints) {
-                    final maxExtent = constraints.maxWidth >= 980
-                        ? 194.0
-                        : constraints.maxWidth >= 720
-                            ? 176.0
-                            : 154.0;
-                    return GridView.builder(
-                      padding: const EdgeInsets.fromLTRB(6, 6, 6, 16),
-                      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                        maxCrossAxisExtent: maxExtent,
-                        mainAxisSpacing: 24,
-                        crossAxisSpacing: 20,
-                        childAspectRatio: 0.66,
-                      ),
-                      itemCount: sorted.length,
-                      itemBuilder: (context, index) {
-                        final item = sorted[index];
-                        return _LibraryCoverGridCard(
-                          item: item,
-                          controller: widget.controller,
-                          showStatus: widget.showStatus,
-                          onTap: () => _showLibraryItemDetails(
-                            context,
-                            widget.controller,
-                            sorted,
-                            item,
-                          ),
-                          onEdit: () => showDialog<void>(
-                            context: context,
-                            builder: (context) => _LibraryItemDialog(
-                              controller: widget.controller,
-                              item: item,
-                            ),
-                          ),
-                          onDelete: () => _deleteItem(context, item),
-                        );
-                      },
-                    );
-                  },
-                ),
+          child: _LibraryAllCoverGrid(
+            items: sorted,
+            controller: widget.controller,
+            status: widget.status,
+            isGoals: widget.isGoals,
+          ),
         ),
       ],
     );
@@ -1532,17 +1506,6 @@ class _LibraryFilteredTypePanelState extends State<_LibraryFilteredTypePanel> {
 
   List<LibraryItem> _sortedItems(List<LibraryItem> source) {
     return _sortLibraryItems(source, _sortOrder);
-  }
-
-  Future<void> _deleteItem(BuildContext context, LibraryItem item) async {
-    final confirmed = await _confirmLibraryDelete(
-      context,
-      title: 'Borrar de la biblioteca',
-      message: _libraryDeleteMessage(widget.controller, item),
-    );
-    if (confirmed) {
-      widget.controller.deleteLibraryItem(item.id);
-    }
   }
 }
 

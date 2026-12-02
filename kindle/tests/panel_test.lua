@@ -68,7 +68,7 @@ function UI:buffer()
     end
 end
 function UI:setDirty(_,mode)
-    if mode then self.displayed=self:buffer() end
+    if mode then self.displayed=self:buffer(); self.refresh_mode=mode end
 end
 package.loaded['ui/uimanager']=UI
 local trapper={deferred=false}
@@ -483,6 +483,8 @@ preferences.todo_screensaver=true
 local cover_ui={document={file='/libros/Actual.epub'},menu={registerToMainMenu=function() end},
     bookinfo={getCoverImage=function() return image end}}
 local empty_home=Todo:new{ui=cover_ui}
+assert(preferences.screensaver_show_message==false,
+    'KOReader no superpone En suspensión sobre la portada o las tareas')
 empty_home:open()
 empty_home.state.weeks[day].days[1].tasks={}
 empty_home:render()
@@ -507,9 +509,14 @@ for _,tasks in ipairs({{}, {copy(task)}}) do
     empty_home:onSuspend()
     assert(empty_home.sleep_panel and not empty_home.panel,
         'Leer conserva el salvapantallas sin abrir el panel interactivo')
+    local sleep_view=UI:buffer()
+    assert(UI.displayed==sleep_view and sleep_view==empty_home.sleep_panel)
+    UI.refresh_mode=nil
     empty_home:onResume()
     assert(not empty_home.sleep_panel and not empty_home.panel,
         'Despertar desde lectura vuelve al libro sin pedir Seguir leyendo, con o sin tareas')
+    assert(UI.refresh_mode=='full' and UI.displayed~=sleep_view,
+        'El despertar repinta toda la pantalla y retira la portada sin tocar la página')
     assert(not empty_home.todo_paused_reading,
         'El despertar no pausa las estadísticas de la lectura')
     empty_home:close()

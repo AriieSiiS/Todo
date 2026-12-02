@@ -14,7 +14,7 @@ class ContentTest(unittest.TestCase):
         state = core.default_state()
         state.update(
             wardrobeItems=[{'id': 'camisa', 'name': 'Camisa azul', 'material': 'Algodón', 'imagePath': 'C:/privado/camisa.png'}, {'id': 'otra', 'name': 'Camisa blanca'}],
-            libraryItems=[{'id': 'juego', 'title': 'Juego completado', 'type': 'game', 'status': 'completed', 'completedDate': '2026-10-02', 'rating': 8}],
+            libraryItems=[{'id': 'juego', 'title': 'Juego completado', 'type': 'game', 'status': 'completed', 'completedDate': '2026-10-02', 'rating': 4}],
             libraryGoals=[{'id': 'pendiente', 'title': 'Juego pendiente', 'status': 'pending'}],
             notes=[{'id': 'nota', 'content': 'Lista de ideas', 'status': 'inbox'}])
         self.path.write_text(json.dumps(state), encoding='utf-8')
