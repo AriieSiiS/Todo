@@ -1,7 +1,8 @@
 //! Arranque de Todo en Rust.
 //!
-//! Trabaja con una copia de los datos (`Documents\Todo-rust`). Si la copia no
-//! existe, la crea a partir de los datos de la app Flutter, que nunca toca.
+//! Trabaja con los datos de `Documents\Todo` (o con la carpeta de
+//! `TODO_RUST_DATOS`, para pruebas). Si una carpeta de pruebas no tiene datos,
+//! los copia de los reales.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 

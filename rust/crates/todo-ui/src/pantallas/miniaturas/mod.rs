@@ -7,7 +7,7 @@
 //! - `comun`: colores, muestras, chips, anillo, botones de cristal e imágenes.
 //!
 //! Las imágenes de Flutter se leen de `Documents\Todo\miniatures` sin
-//! tocarlas; las nuevas se guardan en `Documents\Todo-rust\miniatures`.
+//! tocarlas; las nuevas se guardan en `Documents\Todo\miniatures`.
 
 pub(super) mod comun;
 mod dialogos;

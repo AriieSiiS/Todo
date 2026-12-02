@@ -8,7 +8,7 @@
 //! - `imagen`: dónde están las imágenes y cómo se pintan.
 //!
 //! Las imágenes de Flutter se leen de `Documents\Todo\plants` sin tocarlas;
-//! las nuevas se guardan en `Documents\Todo-rust\plants`.
+//! las nuevas se guardan en `Documents\Todo\plants`.
 
 mod editor;
 mod ficha;

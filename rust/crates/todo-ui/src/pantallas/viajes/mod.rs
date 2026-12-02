@@ -9,7 +9,7 @@
 //! - `enlace`: «Añadir enlace».
 //!
 //! Los PDF de Flutter se leen de `Documents\Todo\trips` sin tocarlos; los
-//! nuevos se guardan en `Documents\Todo-rust\trips`.
+//! nuevos se guardan en `Documents\Todo\trips`.
 
 mod detalle;
 mod editor;

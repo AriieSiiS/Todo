@@ -1,4 +1,4 @@
-param(
+﻿param(
   [string]$SourceDirectory = (Join-Path $env:USERPROFILE 'Documents\Todo'),
   [string]$DestinationRoot = (Join-Path $env:USERPROFILE 'Documents\Todo Backups'),
   [int]$WaitForProcessId = 0,
@@ -63,7 +63,8 @@ try {
   if ($WaitForProcessId -gt 0) {
     Wait-Process -Id $WaitForProcessId -ErrorAction SilentlyContinue
   }
-  if (Get-Process -Name todo -ErrorAction SilentlyContinue) {
+  # Tanto la app Flutter (todo) como la de Rust (todo-rust) escriben en los datos.
+  if (Get-Process -Name todo, todo-rust -ErrorAction SilentlyContinue) {
     throw 'Cierra Todo antes de crear la copia.'
   }
   $trackerStopped = Stop-PriceTracker

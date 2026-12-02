@@ -1,7 +1,7 @@
 //! Imágenes de Recetas (`recipe_asset_service.dart`) y la descarga de
 //! páginas e imágenes de internet.
 //!
-//! Las imágenes se guardan en `Documents\Todo-rust\recipes` como JPEG
+//! Las imágenes se guardan en `Documents\Todo\recipes` como JPEG
 //! (calidad 92, como mucho 2200 px) con una miniatura de 720 (calidad 86).
 
 use std::io::Read;

@@ -1,0 +1,32 @@
+// Icono y datos de versión del ejecutable (los que enseñan Windows y la barra de tareas).
+#include <winver.h>
+
+1 ICON "@ICONO@"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION @NUMERO@
+PRODUCTVERSION @NUMERO@
+FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+FILEFLAGS 0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+FILESUBTYPE 0
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "0c0a04b0"
+    BEGIN
+      VALUE "CompanyName", "Alejandro Afonso"
+      VALUE "FileDescription", "Todo"
+      VALUE "FileVersion", "@TEXTO@"
+      VALUE "InternalName", "todo-rust"
+      VALUE "OriginalFilename", "todo-rust.exe"
+      VALUE "ProductName", "Todo"
+      VALUE "ProductVersion", "@TEXTO@"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0c0a, 1200
+  END
+END

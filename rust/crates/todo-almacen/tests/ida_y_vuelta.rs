@@ -1,5 +1,5 @@
 //! Prueba de ida y vuelta con datos reales: leer el snapshot en Rust y volver
-//! a escribirlo no debe cambiar nada. Usa la copia de `Documents\Todo-rust`
+//! a escribirlo no debe cambiar nada. Usa los datos de `Documents\Todo`
 //! (o la ruta de `TODO_SNAPSHOT_PRUEBA`); si no existe, la prueba se omite.
 
 use std::path::PathBuf;

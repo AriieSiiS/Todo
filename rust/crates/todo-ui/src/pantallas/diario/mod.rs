@@ -6,7 +6,7 @@
 //! - `editor`: escribir o editar el día, con su foto y «Eliminar».
 //!
 //! Las fotos de Flutter se leen de `Documents\Todo\journal` sin tocarlas;
-//! las nuevas se guardan en `Documents\Todo-rust\journal`.
+//! las nuevas se guardan en `Documents\Todo\journal`.
 
 mod editor;
 mod lista;

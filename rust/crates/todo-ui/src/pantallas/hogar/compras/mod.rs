@@ -7,7 +7,7 @@
 //! - `editor`: «Añadir a compras» y «Editar compra».
 //!
 //! Las imágenes de Flutter se leen de `Documents\Todo\shopping`; las
-//! nuevas van a `Documents\Todo-rust\shopping`.
+//! nuevas van a `Documents\Todo\shopping`.
 
 mod editor;
 mod ficha;

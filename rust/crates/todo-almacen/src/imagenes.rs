@@ -1,6 +1,6 @@
 //! Imágenes y documentos de Hogar y Miniaturas (`household_asset_service.dart`).
 //!
-//! Se guardan en `Documents\Todo-rust\<sección>`; las de la app Flutter
+//! Se guardan en `Documents\Todo\<sección>`; las de la app Flutter
 //! solo se leen y nunca se borran.
 
 use std::fs;
@@ -73,7 +73,7 @@ pub fn medidas(ruta: &std::path::Path) -> Option<(u32, u32)> {
 }
 
 /// Imagen añadida a una nota (Archivo o Portapapeles): en Flutter se guarda
-/// en base64 dentro de la nota; aquí se copia a `Todo-rust\notas\imagenes`
+/// en base64 dentro de la nota; aquí se copia a `Todo\notas\imagenes`
 /// con su huella por nombre y la nota guarda la ruta (con `/`).
 pub fn guardar_de_nota(bytes: &[u8]) -> Result<String, String> {
     let extension = match image::guess_format(bytes).map_err(|_| "El archivo seleccionado no es una imagen.".to_owned())? {
@@ -91,7 +91,7 @@ pub fn guardar_de_nota(bytes: &[u8]) -> Result<String, String> {
 }
 
 /// `_copyLibraryCover`: copia una portada de Biblioteca (JPEG, PNG o WebP)
-/// en `Todo-rust\library_covers\cover_<micros>.<ext>` y da su ruta.
+/// en `Todo\library_covers\cover_<micros>.<ext>` y da su ruta.
 pub fn guardar_portada(bytes: &[u8]) -> Result<std::path::PathBuf, String> {
     let extension = match bytes {
         [0xFF, 0xD8, 0xFF, ..] => "jpg",

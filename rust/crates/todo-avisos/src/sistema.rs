@@ -47,18 +47,27 @@ impl Sistema {
             let _ = vaciar(&flutter);
         }
         let ahora = Local::now().naive_local();
-        for plan in planes.iter().filter(|p| p.cuando > ahora) {
-            programar_uno(notificador, plan).map_err(texto)?;
+        // Un aviso que Windows rechace no debe dejar sin programar los demás.
+        let fallos: Vec<String> = planes
+            .iter()
+            .filter(|p| p.cuando > ahora)
+            .filter_map(|p| programar_uno(notificador, p).err().map(|e| format!("{} ({}, id {}): {}", p.titulo, p.cuando, p.id, texto(e))))
+            .collect();
+        if fallos.is_empty() {
+            Ok(())
+        } else {
+            Err(fallos.join("\n"))
         }
-        Ok(())
     }
 
     fn disponible(&self) -> Result<&ToastNotifier, String> {
         let notificador = self.notificador.as_ref().map_err(Clone::clone)?;
+        // Sin acceso directo en el menú Inicio con esta identidad, Windows
+        // no sabe dar el ajuste («No se ha encontrado el elemento») aunque
+        // los avisos funcionen: solo se para si están desactivados de verdad.
         match notificador.Setting() {
-            Ok(NotificationSetting::Enabled) => Ok(notificador),
+            Ok(NotificationSetting::Enabled) | Err(_) => Ok(notificador),
             Ok(_) => Err(DESACTIVADAS.into()),
-            Err(error) => Err(texto(error)),
         }
     }
 }

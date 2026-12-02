@@ -1,6 +1,6 @@
 //! «Añadir imagen» (`_NoteImageSourceDialog`): pestañas Archivo, URL y
 //! Portapapeles. Diferencia: las imágenes de Archivo y Portapapeles se copian
-//! a `Todo-rust\notas\imagenes` y la nota guarda la ruta, no el base64.
+//! a `Todo\notas\imagenes` y la nota guarda la ruta, no el base64.
 
 use gpui_kit::{div, prelude::*, px, AnyElement, Context, Entity, EventEmitter, FocusHandle, KeyDownEvent, PathPromptOptions, SharedString, Window};
 use todo_ui_kit::campo::{Campo, Estilo, EventoCampo};

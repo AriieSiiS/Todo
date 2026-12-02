@@ -11,7 +11,7 @@
 //! - `rejilla`: la rejilla de prendas que comparten varias pestañas.
 //!
 //! Las imágenes de Flutter se leen de `Documents\Todo\wardrobe` sin
-//! tocarlas; las nuevas se guardan en `Documents\Todo-rust\wardrobe`.
+//! tocarlas; las nuevas se guardan en `Documents\Todo\wardrobe`.
 
 mod acciones;
 mod armario;

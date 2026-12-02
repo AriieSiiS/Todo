@@ -43,7 +43,7 @@ pub fn catalogo() -> &'static Catalogo {
     &CATALOGO
 }
 
-/// Copia las portadas a `Todo-rust\library_covers`.
+/// Copia las portadas a `Todo\library_covers`.
 pub struct CopiaPortadas;
 
 fn bytes(origen: &str) -> Option<Vec<u8>> {

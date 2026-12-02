@@ -1,18 +1,19 @@
-//! Carpetas de datos. La app en Rust usa una copia propia hasta el cambio
-//! final (`Documents\Todo-rust`), nunca los datos reales de la app Flutter.
+//! Carpetas de datos. Desde el cambio final (2026-12-01) la app en Rust usa
+//! los datos reales de `Documents\Todo`; las pruebas y `--comprobar` usan una
+//! copia con `TODO_RUST_DATOS`.
 
 use std::path::PathBuf;
 
-/// Carpeta de datos de la app en Rust. Se puede cambiar con `TODO_RUST_DATOS`.
+/// Carpeta de datos de la app. Se puede cambiar con `TODO_RUST_DATOS`.
 pub fn carpeta_datos() -> PathBuf {
     if let Some(ruta) = std::env::var_os("TODO_RUST_DATOS") {
         return PathBuf::from(ruta);
     }
-    documentos().join("Todo-rust")
+    documentos().join("Todo")
 }
 
-/// La app trabaja ya con los datos reales de `Documents\Todo` (tras el cambio
-/// final). Hasta entonces no programa avisos para no duplicar los de Flutter.
+/// La app trabaja con los datos reales de `Documents\Todo`. Con una copia
+/// de pruebas no programa avisos ni hace copias completas.
 pub fn usa_datos_reales() -> bool {
     carpeta_datos() == documentos().join("Todo")
 }
@@ -25,7 +26,7 @@ pub fn archivo_estado() -> PathBuf {
     carpeta_runtime().join("todo_state.json")
 }
 
-/// Carpeta de datos real de la app Flutter (solo para copiarla, nunca escribirla).
+/// Carpeta `runtime` de los datos reales (para hacer copias de prueba).
 pub fn runtime_flutter() -> PathBuf {
     documentos().join("Todo").join("runtime")
 }

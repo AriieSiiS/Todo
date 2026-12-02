@@ -9,7 +9,7 @@
 //! - `compras`: la pestaña Compras, como lista de deseos.
 //!
 //! Los archivos de Flutter se leen de `Documents\Todo\household` sin
-//! tocarlos; los nuevos se guardan en `Documents\Todo-rust\household`.
+//! tocarlos; los nuevos se guardan en `Documents\Todo\household`.
 
 mod compras;
 mod editor;

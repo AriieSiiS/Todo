@@ -252,8 +252,20 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
       pantalla (Notas la ensanchaba): el hueco de la página en la raíz
       lleva `min_w_0`.
 
+- 2026-12-02: cambio final. Rust (1.0.0) es la app diaria sobre los datos
+  reales de `Documents\Todo`; `TODO_RUST_DATOS` solo para pruebas. Avisos:
+  se tolera que Windows no sepa decir si están activados (sin acceso con el
+  AUMID) y un fallo suelto ya no corta el resto (88 = 88 con Flutter). Pulsar
+  un aviso abre la tarea y «Crear copia ahora» hizo una copia real correcta.
+  Icono y versión en el exe (`build.rs`), `tooling/instalar.ps1` instala en
+  `%LOCALAPPDATA%\Programs\Todo-rust` y cambia los accesos (copia de los
+  originales en `%LOCALAPPDATA%\Todo\accesos_flutter`). Flutter se conserva.
+  La copia semanal también espera a que `todo-rust` esté cerrado.
+
 ## Pendiente
 
-- Cambio final a los datos reales: probar entonces los avisos programados,
-  pulsar un aviso y «Crear copia ahora» de verdad.
+- Puente local (`agent_bridge_session.json`) para que el Kindle y el MCP
+  escriban con Rust abierto.
+- Ajustes: botones de Kindle y Steam; sincronización con Google Calendar.
+- Pruebas de rendimiento y comparativa con Flutter.
 - Notas: separación de los títulos de bloque.

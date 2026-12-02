@@ -6561,7 +6561,7 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 
 [[package]]
 name = "todo-almacen"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "chrono",
  "image",
@@ -6576,7 +6576,7 @@ dependencies = [
 
 [[package]]
 name = "todo-aplicacion"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "chrono",
  "regex",
@@ -6586,9 +6586,10 @@ dependencies = [
 
 [[package]]
 name = "todo-app"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "chrono",
+ "embed-resource",
  "gpui-kit",
  "todo-almacen",
  "todo-aplicacion",
@@ -6600,7 +6601,7 @@ dependencies = [
 
 [[package]]
 name = "todo-avisos"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "chrono",
  "todo-dominio",
@@ -6610,7 +6611,7 @@ dependencies = [
 
 [[package]]
 name = "todo-dominio"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "chrono",
  "serde",
@@ -6619,7 +6620,7 @@ dependencies = [
 
 [[package]]
 name = "todo-ui"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "chrono",
  "futures",
@@ -6639,7 +6640,7 @@ dependencies = [
 
 [[package]]
 name = "todo-ui-kit"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "chrono",
  "fast_image_resize",

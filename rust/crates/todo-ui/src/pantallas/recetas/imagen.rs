@@ -2,7 +2,7 @@
 //! y `_MissingRecipeImage`), y la insignia negra de encima.
 //!
 //! Las imágenes de Flutter se leen de `Documents\Todo\recipes` sin tocarlas;
-//! las nuevas van a `Documents\Todo-rust\recipes`.
+//! las nuevas van a `Documents\Todo\recipes`.
 
 use gpui_kit::{div, prelude::*, px, AnyElement, Div, ObjectFit, SharedString};
 use todo_almacen::recetas::SECCION;
