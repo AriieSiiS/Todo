@@ -66,7 +66,9 @@ impl Datos {
             }
             return;
         }
-        let salida = match todo_aplicacion::puente::ejecutar(&mut self.espacio, &peticion.nombre, &peticion.argumentos) {
+        use crate::pantallas::biblioteca::colecciones::{catalogo, CopiaPortadas};
+        let colecciones = todo_aplicacion::puente::Contexto { catalogo: catalogo(), portadas: &CopiaPortadas };
+        let salida = match todo_aplicacion::puente::ejecutar_con(&mut self.espacio, &peticion.nombre, &peticion.argumentos, Some(&colecciones)) {
             Ok(respuesta) => {
                 if respuesta.guardar {
                     self.cambiar(cx, |_| {});

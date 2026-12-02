@@ -1,7 +1,7 @@
 //! Una carpeta por sección. `Pantallas` guarda la vista de la sección actual.
 
 mod ajustes;
-mod biblioteca;
+pub(crate) mod biblioteca;
 pub(crate) use biblioteca::catalogo_colecciones;
 mod calendario;
 mod categorias;

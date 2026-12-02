@@ -62,7 +62,7 @@ const SECCIONES: [(&str, &str, &str); 12] = [
 ];
 
 pub(super) fn campos(nombre: &str) -> Option<&'static [&'static str]> {
-    CAMPOS.iter().find(|(n, _)| *n == nombre).map(|(_, c)| *c).or_else(|| super::biblioteca::campos(nombre))
+    CAMPOS.iter().find(|(n, _)| *n == nombre).map(|(_, c)| *c).or_else(|| super::biblioteca::campos(nombre)).or_else(|| super::colecciones::campos(nombre))
 }
 
 /// La respuesta si la orden es una consulta; `None` si cambia datos.

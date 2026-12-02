@@ -228,7 +228,17 @@ fn booleano(argumentos: &Argumentos, campo: &str) -> Result<Option<bool>, Rechaz
 }
 
 /// Pasa al editor los campos presentes; los ausentes se quedan como están.
-fn rellenar(d: &mut DatosObra, argumentos: &Argumentos) -> Result<(), Rechazo> {
+pub(super) fn rellenar(d: &mut DatosObra, argumentos: &Argumentos) -> Result<(), Rechazo> {
+    rellenar_estado(d, argumentos)?;
+    rellenar_opciones(d, argumentos)?;
+    rellenar_valoracion(d, argumentos)?;
+    rellenar_textos(d, argumentos)?;
+    rellenar_numeros(d, argumentos)?;
+    comprobar_tipo(d, argumentos)
+}
+
+/// Tipo, estado, título y fecha de finalización.
+fn rellenar_estado(d: &mut DatosObra, argumentos: &Argumentos) -> Result<(), Rechazo> {
     if argumentos.contains_key("type") {
         d.tipo = tipo(&texto(argumentos, "type", true)?)?;
     }
@@ -247,6 +257,11 @@ fn rellenar(d: &mut DatosObra, argumentos: &Argumentos) -> Result<(), Rechazo> {
             d.estado = EstadoBiblioteca::Completado;
         }
     }
+    Ok(())
+}
+
+/// Medio, publicación y enlace externo.
+fn rellenar_opciones(d: &mut DatosObra, argumentos: &Argumentos) -> Result<(), Rechazo> {
     if let Some(medio) = libre(argumentos, "media_type")? {
         d.medio = match medio.as_str() {
             "" | "movie" => TipoMedio::Pelicula,
@@ -268,6 +283,11 @@ fn rellenar(d: &mut DatosObra, argumentos: &Argumentos) -> Result<(), Rechazo> {
         }
         d.enlace = enlace;
     }
+    Ok(())
+}
+
+/// Nota de 0 a 5 con hasta dos decimales, o `null` para quitarla.
+fn rellenar_valoracion(d: &mut DatosObra, argumentos: &Argumentos) -> Result<(), Rechazo> {
     match argumentos.get("rating") {
         None => {}
         Some(Value::Null) => d.valoracion = String::new(),
@@ -280,6 +300,10 @@ fn rellenar(d: &mut DatosObra, argumentos: &Argumentos) -> Result<(), Rechazo> {
             d.valoracion = nota.to_string();
         }
     }
+    Ok(())
+}
+
+fn rellenar_textos(d: &mut DatosObra, argumentos: &Argumentos) -> Result<(), Rechazo> {
     let textos: [(&str, &mut String); 13] = [
         ("cover_url", &mut d.portada),
         ("note", &mut d.nota),
@@ -300,6 +324,10 @@ fn rellenar(d: &mut DatosObra, argumentos: &Argumentos) -> Result<(), Rechazo> {
             *destino = valor;
         }
     }
+    Ok(())
+}
+
+fn rellenar_numeros(d: &mut DatosObra, argumentos: &Argumentos) -> Result<(), Rechazo> {
     let numeros: [(&str, i64, i64, &mut String); 7] = [
         ("release_year", 1, 9999, &mut d.anio_salida),
         ("collection_number", 1, 100_000, &mut d.numero_saga),
@@ -320,6 +348,11 @@ fn rellenar(d: &mut DatosObra, argumentos: &Argumentos) -> Result<(), Rechazo> {
     if let Some(nueva) = booleano(argumentos, "next_season_confirmed")? {
         d.nueva_temporada = nueva;
     }
+    Ok(())
+}
+
+/// Lo que depende del tipo: en libros, tipo de libro y formato válidos.
+fn comprobar_tipo(d: &mut DatosObra, argumentos: &Argumentos) -> Result<(), Rechazo> {
     if d.tipo == TipoBiblioteca::Libro {
         if argumentos.contains_key("creator_or_director") && !TIPOS_LIBRO.contains(&d.creador.as_str()) {
             return Err(Rechazo::new("En libros, creator_or_director indica el tipo: Libro, Manga o Cómic."));

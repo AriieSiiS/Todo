@@ -20,6 +20,10 @@ escrituras de ChatGPT pasan por Todo abierto para no sobrescribir sus cambios.
 - Añadir, editar y borrar obras de Biblioteca mediante Todo abierto
   (`create_library_item`, `update_library_item`, `delete_library_item`). Para editar
   o borrar hace falta el `item_version` que devuelve `get_content_item`.
+- Consultar las colecciones de sagas (`list_collections`, `get_collection`) y, con
+  el `collection_version` de la consulta, poner estado a sus obras en Biblioteca,
+  quitarlas o recuperarlas, editar sus datos y borrar una colección. Requiere Todo
+  abierto, que es quien tiene el catálogo.
 - Abrir el panel **Hoy en Todo** como MCP App, con entradas para la barra lateral
   y el panel de conversación. Permite actualizar, añadir y completar tareas.
 - Probar las herramientas con un estado vacío en memoria, sin datos personales.

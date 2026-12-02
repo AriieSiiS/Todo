@@ -145,3 +145,60 @@ fn un_juego_nuevo_va_a_pc_y_una_pagina_imposible_no_crea_nada() {
     assert_eq!(e.estado.biblioteca.len(), 1);
     assert!(orden(&mut e, "create_library_item", json!({"request_id": "juego-0002", "type": "game", "title": "X", "campo": 1})).is_err());
 }
+
+struct SinCopia;
+
+impl crate::biblioteca::colecciones::Portadas for SinCopia {
+    fn copiar(&self, origen: &str) -> Option<String> {
+        Some(format!("copia/{origen}"))
+    }
+    fn copiar_con_nombre(&self, origen: &str, _nombre: &str) -> Option<String> {
+        Some(origen.to_owned())
+    }
+}
+
+#[test]
+fn el_mcp_consulta_y_cambia_colecciones() {
+    let ruta = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../assets/colecciones/colecciones.json");
+    let cat = crate::biblioteca::colecciones::Catalogo::desde_json(&std::fs::read_to_string(ruta).unwrap());
+    let cx = Contexto { catalogo: &cat, portadas: &SinCopia };
+    let mut e = espacio(r#","libraryItems":[]"#);
+    let orden_cx = |e: &mut Espacio, nombre: &str, argumentos: Value| {
+        let Value::Object(argumentos) = argumentos else { panic!("argumentos") };
+        ejecutar_con(e, nombre, &argumentos, Some(&cx))
+    };
+    assert!(orden(&mut e, "list_collections", json!({})).is_err(), "sin catálogo no se atiende");
+    let lista = orden_cx(&mut e, "list_collections", json!({"query": "bioshock"})).unwrap().cuerpo;
+    assert_eq!(lista["collections"][0]["id"], "bioshock");
+    assert_eq!(lista["collections"][0]["not_in_library"], 3);
+    let saga = orden_cx(&mut e, "get_collection", json!({"collection_id": "bioshock"})).unwrap().cuerpo["collection"].clone();
+    let obra = &saga["groups"][0]["works"][0];
+    assert_eq!(obra["work_key"], "bioshock/bioshock-remastered");
+    assert!(obra["library_status"].is_null());
+
+    let marca = json!({"request_id": "coleccion-1", "collection_id": "bioshock", "expected_version": saga["collection_version"], "work_key": "bioshock/bioshock-remastered", "status": "completed"});
+    let hecho = orden_cx(&mut e, "set_collection_work_status", marca).unwrap();
+    assert!(hecho.guardar);
+    assert_eq!(e.estado.biblioteca.len(), 1);
+    assert_eq!(e.estado.biblioteca[0].estado, EstadoBiblioteca::Completado);
+    assert_eq!(e.estado.biblioteca[0].claves_catalogo[0], "bioshock/bioshock-remastered");
+    let version = hecho.cuerpo["collection"]["collection_version"].clone();
+    assert_eq!(hecho.cuerpo["collection"]["groups"][0]["works"][0]["library_status"], "completed");
+
+    let vieja = json!({"request_id": "coleccion-2", "collection_id": "bioshock", "expected_version": saga["collection_version"], "work_key": "bioshock/bioshock-infinite", "hidden": true});
+    assert!(orden_cx(&mut e, "set_collection_work_hidden", vieja).is_err());
+    let edicion = json!({"request_id": "coleccion-3", "collection_id": "bioshock", "expected_version": version, "work_key": "bioshock/bioshock-infinite", "note": "Nota propia"});
+    let editada = orden_cx(&mut e, "edit_collection_work", edicion).unwrap().cuerpo;
+    let infinite = editada["collection"]["groups"].as_array().unwrap().iter().flat_map(|g| g["works"].as_array().unwrap().clone()).find(|o| o["work_key"] == "bioshock/bioshock-infinite").unwrap();
+    assert_eq!(infinite["note"], "Nota propia");
+    assert_eq!(infinite["edited"], true);
+
+    let quitar = |clave: &str, version: &Value, id: &str| json!({"request_id": id, "collection_id": "bioshock", "expected_version": version, "work_key": clave, "hidden": true});
+    let v = editada["collection"]["collection_version"].clone();
+    let r = orden_cx(&mut e, "set_collection_work_hidden", quitar("bioshock/bioshock-infinite", &v, "coleccion-4")).unwrap().cuerpo;
+    let v = r["collection"]["collection_version"].clone();
+    let r = orden_cx(&mut e, "set_collection_work_hidden", quitar("bioshock/bioshock-2-remastered", &v, "coleccion-5")).unwrap().cuerpo;
+    assert_eq!(r["collection_dissolved"], true);
+    assert!(e.estado.biblioteca[0].saga.is_none());
+    assert!(orden_cx(&mut e, "get_collection", json!({"collection_id": "bioshock"})).is_err());
+}

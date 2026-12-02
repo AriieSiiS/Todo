@@ -6,6 +6,7 @@
 
 mod biblioteca;
 mod campos;
+mod colecciones;
 mod consultas;
 mod huella;
 mod kindle;
@@ -18,6 +19,7 @@ mod tareas;
 use serde_json::{Map, Value};
 
 use crate::Espacio;
+pub use colecciones::Contexto;
 pub use huella::huella;
 use recibos::Previo;
 
@@ -57,8 +59,14 @@ pub type Resultado = Result<Respuesta, Rechazo>;
 const SIN_STEAM: &str = "Steam se atiende aparte en la versión nueva de Todo.";
 pub(super) const ID_MCP: &str = "request_id debe tener entre 8 y 128 letras, cifras, guiones o guiones bajos.";
 
-/// Ejecuta una orden del agente Kindle o del MCP (salvo las de Steam).
+/// Ejecuta una orden del agente Kindle o del MCP (salvo las de Steam y
+/// Colecciones, que necesitan la interfaz).
 pub fn ejecutar(espacio: &mut Espacio, nombre: &str, argumentos: &Argumentos) -> Resultado {
+    ejecutar_con(espacio, nombre, argumentos, None)
+}
+
+/// Como [`ejecutar`], con el catálogo de Colecciones si Todo está abierto.
+pub fn ejecutar_con(espacio: &mut Espacio, nombre: &str, argumentos: &Argumentos, colecciones: Option<&Contexto>) -> Resultado {
     if nombre == "get_steam_games" || nombre == "get_steam_achievements" {
         return Err(Rechazo::new(SIN_STEAM));
     }
@@ -71,6 +79,12 @@ pub fn ejecutar(espacio: &mut Espacio, nombre: &str, argumentos: &Argumentos) ->
     if let Some(cuerpo) = consultas::responder(espacio, nombre, argumentos)? {
         return Ok(Respuesta::lectura(cuerpo));
     }
+    let de_colecciones = colecciones::campos(nombre).is_some();
+    let colecciones = match (de_colecciones, colecciones) {
+        (true, None) => return Err(colecciones::sin_catalogo()),
+        (true, Some(cx)) if colecciones::es_consulta(nombre) => return Ok(Respuesta::lectura(colecciones::consultar(espacio, nombre, argumentos, cx)?)),
+        (_, cx) => cx.filter(|_| de_colecciones),
+    };
     campos::texto(argumentos, "request_id", true)?;
     let operacion = match recibos::buscar(espacio, nombre, argumentos, ID_MCP)? {
         Previo::Repetida(cuerpo) => return Ok(Respuesta::lectura(cuerpo)),
@@ -78,6 +92,9 @@ pub fn ejecutar(espacio: &mut Espacio, nombre: &str, argumentos: &Argumentos) ->
     };
     if nombre == "link_steam_game" {
         return Err(Rechazo::new(SIN_STEAM));
+    }
+    if let Some(cx) = colecciones {
+        return colecciones::ejecutar(espacio, nombre, argumentos, operacion, cx);
     }
     if biblioteca::campos(nombre).is_some() {
         return biblioteca::ejecutar(espacio, nombre, argumentos, operacion);

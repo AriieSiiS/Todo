@@ -24,7 +24,7 @@ READ_TOOLS = {
     "get_task": ("Consultar una tarea", "Consulta una tarea por su identificador antes de proponer cambios."),
     "list_projects": ("Ver proyectos", "Lista los proyectos y sus identificadores para filtrar tareas."),
     "list_categories": ("Ver categorías", "Lista las categorías y sus identificadores para filtrar tareas."),
-    "list_content_sections": ("Ver colecciones", "Lista las colecciones de contenido disponibles y sus tamaños para navegar por Todo. No abre paneles."),
+    "list_content_sections": ("Ver secciones de contenido", "Lista las secciones de contenido disponibles y sus tamaños para navegar por Todo. No abre paneles."),
     "browse_content": ("Buscar en el contenido", "Busca fichas por palabras, estado y tipo en Ropa, conjuntos, usos, planes, maletas, Recetas, menús, Hogar, Compras, Biblioteca, objetivos y notas. Devuelve una página de resúmenes con next_offset; sigue las páginas necesarias antes de afirmar que no hay resultados. Responde solo a lo pedido y consulta get_content_item para detalles."),
     "get_content_item": ("Consultar ficha", "Consulta todos los datos registrados de una ficha por colección e identificador. Permite responder sobre una camisa, receta, aparato, compra, libro o juego y sus fechas o valoraciones. En Biblioteca devuelve item_version, necesario para editar o borrar la obra. No lee imágenes ni documentos; no confunde objetivos pendientes con juegos completados."),
     "list_notes": ("Buscar notas", "Busca y lista notas de Entrada con filtros y páginas. Usa get_note para leer una nota completa antes de modificarla."),
@@ -53,6 +53,16 @@ LIBRARY_WRITES = {
     "create_library_item": ("Añadir a Biblioteca", "Añade un juego, libro, película o serie a Biblioteca en Todo, con metadatos y portada si se conocen, en castellano. En juegos, platform es donde juega el usuario (PC por defecto). Usa un request_id único y consérvalo para reintentos. Si ya existe la misma obra, se completa la existente (merged_with_existing)."),
     "update_library_item": ("Editar obra de Biblioteca", "Edita solo los campos indicados de una obra de Biblioteca: estado, fecha de finalización, valoración de 0 a 5, nota, portada, enlace, saga, progreso, página actual de un libro, etc. Consulta antes la ficha con get_content_item (sección biblioteca) y pasa su item_version como expected_version. null o \"\" vacía un campo."),
     "delete_library_item": ("Borrar obra de Biblioteca", "Borra permanentemente una obra de Biblioteca solo ante una petición explícita de borrar. Consulta antes su item_version y usa confirm: true."),
+}
+COLLECTION_READS = {
+    "list_collections": ("Ver colecciones de sagas", "Lista las colecciones (sagas y universos) de Biblioteca con cuántas obras tienen y cuántas están pendientes, en curso, completadas o sin añadir. Requiere Todo abierto."),
+    "get_collection": ("Consultar colección", "Consulta una colección por su id: apartados, obras con su work_key, datos, fecha prevista, si está quitada y su estado en Biblioteca. Devuelve collection_version para modificarla. Requiere Todo abierto."),
+}
+COLLECTION_WRITES = {
+    "set_collection_work_status": ("Poner estado a obra de colección", "Pone una obra de una colección como pending, inProgress o completed en Biblioteca; si no estaba, la añade con su portada y la enlaza. En mangas marca el tomo. Usa collection_version como expected_version."),
+    "set_collection_work_hidden": ("Quitar o recuperar obra de colección", "Quita (hidden: true) o recupera (hidden: false) una obra de una colección sin tocar Biblioteca. Con menos de dos obras la colección desaparece. Usa collection_version como expected_version."),
+    "edit_collection_work": ("Editar obra de colección", "Edita los datos propios de una obra del catálogo (título, sinopsis, portada, enlace, año…) sin añadirla a Biblioteca; restore_original: true vuelve a los datos originales. null o \"\" vacía un campo. Usa collection_version como expected_version."),
+    "delete_collection": ("Borrar colección", "Borra una colección solo ante una petición explícita; sus fichas de Biblioteca se quedan pero pierden la saga o el universo. Requiere confirm: true y collection_version."),
 }
 _CORE_LOCK = threading.RLock()
 
@@ -131,10 +141,19 @@ def tool_definitions(sandbox: bool = False, live: bool = False) -> list[dict[str
     expected = {"type": "string", "pattern": "^[a-f0-9]{64}$", "description": "item_version devuelto al consultar la obra."}
     custom["create_library_item"] = ({"request_id": request_id, **library_fields}, ["request_id", "type", "title"])
     custom["update_library_item"] = ({"request_id": request_id, "item_id": string, "expected_version": expected, **library_fields}, ["request_id", "item_id", "expected_version"])
+    collection = {"request_id": request_id, "collection_id": string, "expected_version": {**expected, "description": "collection_version devuelto por get_collection."}}
+    work = {**collection, "work_key": string}
+    editable = {k: v for k, v in library_fields.items() if k not in {"type", "status", "completed_date", "rating", "current_page", "progress_current", "progress_season"}}
+    custom["list_collections"] = ({"query": {"type": "string"}}, [])
+    custom["get_collection"] = ({"collection_id": string}, ["collection_id"])
+    custom["set_collection_work_status"] = ({**work, "status": library_fields["status"]}, ["request_id", "collection_id", "expected_version", "work_key", "status"])
+    custom["set_collection_work_hidden"] = ({**work, "hidden": {"type": "boolean"}}, ["request_id", "collection_id", "expected_version", "work_key", "hidden"])
+    custom["edit_collection_work"] = ({**work, "restore_original": {"type": "boolean"}, **editable}, ["request_id", "collection_id", "expected_version", "work_key"])
+    custom["delete_collection"] = ({**collection, "confirm": {"type": "boolean", "const": True}}, ["request_id", "collection_id", "expected_version", "confirm"])
     custom["delete_library_item"] = ({"request_id": request_id, "item_id": string, "expected_version": expected, "confirm": {"type": "boolean", "const": True}}, ["request_id", "item_id", "expected_version", "confirm"])
     for name, (properties, required) in custom.items():
         definitions[name] = {"name": name, "inputSchema": {"type": "object", "properties": properties, "required": required}}
-    exposed = {**READ_TOOLS, **(STEAM_TOOLS if live else {}), **(WRITE_TOOLS if sandbox or live else {}), **(STEAM_WRITES if live else {}), **(LIBRARY_WRITES if live else {})}
+    exposed = {**READ_TOOLS, **(STEAM_TOOLS if live else {}), **(WRITE_TOOLS if sandbox or live else {}), **(STEAM_WRITES if live else {}), **(LIBRARY_WRITES if live else {}), **(COLLECTION_READS if live else {}), **(COLLECTION_WRITES if live else {})}
     result = []
     for name, (title, description) in exposed.items():
         definition = copy.deepcopy(definitions[name])
@@ -185,8 +204,8 @@ def tool_definitions(sandbox: bool = False, live: bool = False) -> list[dict[str
         if "recurrence_weekdays" in properties:
             properties["recurrence_weekdays"]["items"].update(minimum=1, maximum=7)
         definition["annotations"] = {
-            "readOnlyHint": name in READ_TOOLS or name in STEAM_TOOLS,
-            "destructiveHint": name in {"delete_task", "delete_note", "delete_library_item"},
+            "readOnlyHint": name in READ_TOOLS or name in STEAM_TOOLS or name in COLLECTION_READS,
+            "destructiveHint": name in {"delete_task", "delete_note", "delete_library_item", "delete_collection"},
             "idempotentHint": name in READ_TOOLS or live,
             "openWorldHint": name in STEAM_TOOLS or name in STEAM_WRITES,
         }
@@ -244,7 +263,7 @@ class LocalBackend:
                 core.remote_enabled = original_remote
 
     def call(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
-        allowed = set(READ_TOOLS) | (set(STEAM_TOOLS) | set(STEAM_WRITES) | set(LIBRARY_WRITES) if self.live else set()) | (set(WRITE_TOOLS) if self.sandbox or self.live else set())
+        allowed = set(READ_TOOLS) | (set(STEAM_TOOLS) | set(STEAM_WRITES) | set(LIBRARY_WRITES) | set(COLLECTION_READS) | set(COLLECTION_WRITES) if self.live else set()) | (set(WRITE_TOOLS) if self.sandbox or self.live else set())
         if name not in allowed:
             raise ValueError("La herramienta solicitada no está habilitada en este adaptador.")
         if name in STEAM_TOOLS:
@@ -257,10 +276,15 @@ class LocalBackend:
             if result is None:
                 raise BridgeError('Abre Todo antes de enlazar el juego de Steam. Reintenta con el mismo request_id.', retryable=True)
             return result
-        if name in LIBRARY_WRITES:
+        if name in COLLECTION_READS:
+            result = self._bridge_call(name, arguments, read_only=True)
+            if result is None:
+                raise BridgeError('Abre Todo para consultar Colecciones.', retryable=True)
+            return result
+        if name in LIBRARY_WRITES or name in COLLECTION_WRITES:
             result = self._bridge_call(name, arguments)
             if result is None:
-                raise BridgeError('Abre Todo antes de modificar Biblioteca. Reintenta con el mismo request_id.', retryable=True)
+                raise BridgeError('Abre Todo antes de modificar Biblioteca o Colecciones. Reintenta con el mismo request_id.', retryable=True)
             return result
         if name in {"list_content_sections", "browse_content", "get_content_item", "list_notes", "get_note"}:
             return self._content_call(name, arguments)
@@ -424,14 +448,14 @@ class LocalBackend:
             if response.status != 200:
                 raise BridgeError(data.get("error", "No se pudo completar la operación en Todo."), retryable=response.status >= 500)
             if not isinstance(data, dict):
-                raise BridgeError("La respuesta del puente no es válida. Reintenta la misma operación.", retryable=name in WRITE_TOOLS or name in LIBRARY_WRITES)
+                raise BridgeError("La respuesta del puente no es válida. Reintenta la misma operación.", retryable=name in WRITE_TOOLS or name in LIBRARY_WRITES or name in COLLECTION_WRITES)
             return data
         except (OSError, http.client.HTTPException) as error:
             if read_only or name in READ_TOOLS:
                 return None
             raise BridgeError("Abre la instalación actualizada de Todo antes de modificar tareas. Si una petición quedó sin respuesta, reintenta con el mismo request_id y argumentos.", retryable=True) from error
         except (json.JSONDecodeError, UnicodeError, AttributeError) as error:
-            raise BridgeError("La sesión o la respuesta del puente no contiene JSON válido. Reintenta la misma operación.", retryable=name in WRITE_TOOLS or name in LIBRARY_WRITES) from error
+            raise BridgeError("La sesión o la respuesta del puente no contiene JSON válido. Reintenta la misma operación.", retryable=name in WRITE_TOOLS or name in LIBRARY_WRITES or name in COLLECTION_WRITES) from error
         finally:
             if connection is not None:
                 connection.close()
