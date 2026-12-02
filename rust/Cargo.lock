@@ -6563,7 +6563,9 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 name = "todo-almacen"
 version = "1.0.0"
 dependencies = [
+ "base64",
  "chrono",
+ "getrandom 0.3.4",
  "image",
  "serde_json",
  "sha2",
@@ -6581,6 +6583,7 @@ dependencies = [
  "chrono",
  "regex",
  "serde_json",
+ "sha2",
  "todo-dominio",
 ]
 
@@ -6914,6 +6917,8 @@ dependencies = [
  "once_cell",
  "rustls",
  "rustls-pki-types",
+ "serde",
+ "serde_json",
  "url",
  "webpki-roots 0.26.11",
 ]

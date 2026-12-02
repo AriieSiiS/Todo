@@ -14,6 +14,7 @@ use std::path::PathBuf;
 use std::sync::mpsc::Receiver;
 
 use gpui_kit::{prelude::*, px, size, App, Bounds, Entity, TitlebarOptions, WindowBounds, WindowHandle, WindowOptions};
+use todo_almacen::puente::Puente;
 use todo_almacen::rutas;
 use todo_aplicacion::Espacio;
 use todo_ui::datos::Datos;
@@ -53,6 +54,7 @@ fn abrir(preparado: Result<(Espacio, PathBuf), String>, enlace: &str, enlaces: R
     };
     let avisos = todo_avisos::Avisos::iniciar(rutas::usa_datos_reales(), rutas::recurso("assets/branding/todo_logo.png"));
     let datos = Datos::crear(espacio, ruta, avisos, cx);
+    escuchar_puente(datos.clone(), cx);
     let portadas = [rutas::carpeta_rust("library_covers"), rutas::carpeta_flutter("library_covers"), rutas::recurso("assets/colecciones/portadas")];
     todo_ui_kit::imagen::preparar_medianas(portadas.into());
     let raiz = datos.clone();
@@ -92,6 +94,30 @@ fn escuchar_enlaces(ventana: WindowHandle<Raiz>, datos: Entity<Datos>, enlaces: 
             if !enlace.is_empty() {
                 datos.update(cx, |d, cx| d.abrir_enlace(&enlace, cx));
             }
+        }
+    })
+    .detach();
+}
+
+/// Órdenes del Kindle y del MCP mientras Todo está abierto (ver
+/// `todo_almacen::puente`). Sin puente, el agente Kindle espera a que se
+/// cierre Todo: nunca escribe a la vez que la app.
+fn escuchar_puente(datos: Entity<Datos>, cx: &mut App) {
+    let (puente, peticiones) = match Puente::iniciar(&rutas::carpeta_runtime()) {
+        Ok(abierto) => abierto,
+        Err(error) => {
+            eprintln!("No se pudo abrir el puente local: {error}");
+            return;
+        }
+    };
+    cx.spawn(async move |cx| {
+        let _puente = puente;
+        let mut peticiones = peticiones;
+        loop {
+            let (recibida, devuelto) = cx.background_executor().spawn(async move { (peticiones.recv(), peticiones) }).await;
+            peticiones = devuelto;
+            let Ok(peticion) = recibida else { break };
+            datos.update(cx, |d, cx| d.atender_puente(peticion, cx));
         }
     })
     .detach();

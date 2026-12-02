@@ -262,10 +262,17 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
   originales en `%LOCALAPPDATA%\Todo\accesos_flutter`). Flutter se conserva.
   La copia semanal también espera a que `todo-rust` esté cerrado.
 
+- 2026-12-02: puente local como el de Flutter (`todo_almacen::puente` +
+  `todo_aplicacion::puente`): con Rust abierto, el agente Kindle y el
+  adaptador de ChatGPT mandan sus órdenes a la app (agenda, libros, marcas,
+  lectura de KOReader, tareas y notas del MCP) con recibos por `request_id`.
+  Steam por el MCP sigue pendiente. Probado en real: agenda, libros y Hoy.
+
 ## Pendiente
 
-- Puente local (`agent_bridge_session.json`) para que el Kindle y el MCP
-  escriban con Rust abierto.
 - Ajustes: botones de Kindle y Steam; sincronización con Google Calendar.
 - Pruebas de rendimiento y comparativa con Flutter.
+- Mejorar (pedido por Ale, 2026-12-02): `todo_lan_agent.exe` (el agente del
+  Kindle, escrito en Dart) ocupa más memoria que toda la app en Rust. Pasarlo
+  a Rust o hacerlo más ligero; explicarle a Ale qué hace y qué se gana.
 - Notas: separación de los títulos de bloque.

@@ -4,6 +4,7 @@ use futures::channel::mpsc::{unbounded, UnboundedReceiver};
 use futures::StreamExt;
 use gpui_kit::{App, AppContext, Context, Entity};
 use todo_almacen::escritor::{Escritor, ResultadoGuardado};
+use todo_almacen::puente::{Peticion, Salida};
 use todo_aplicacion::Espacio;
 use todo_avisos::Avisos;
 use todo_dominio::enumerados::Seccion;
@@ -49,6 +50,22 @@ impl Datos {
     /// Bloquea hasta que esté guardado todo lo pendiente.
     pub fn esperar_guardado(&self) {
         self.escritor.esperar();
+    }
+
+    /// Atiende una orden del Kindle o del MCP. Si cambia datos, se guardan
+    /// antes de contestar, para que el agente sepa que ya está a salvo.
+    pub fn atender_puente(&mut self, peticion: Peticion, cx: &mut Context<Self>) {
+        let salida = match todo_aplicacion::puente::ejecutar(&mut self.espacio, &peticion.nombre, &peticion.argumentos) {
+            Ok(respuesta) => {
+                if respuesta.guardar {
+                    self.cambiar(cx, |_| {});
+                    self.escritor.esperar();
+                }
+                Salida::Hecho(respuesta.cuerpo)
+            }
+            Err(rechazo) => Salida::Rechazo(rechazo.0),
+        };
+        let _ = peticion.respuesta.send(salida);
     }
 
     /// Aplica un cambio, lo manda guardar y redibuja.

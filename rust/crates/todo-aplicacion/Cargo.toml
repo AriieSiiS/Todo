@@ -10,6 +10,7 @@ todo-dominio = { path = "../todo-dominio" }
 chrono.workspace = true
 serde_json.workspace = true
 regex = "1"
+sha2 = "0.10"
 
 [lints]
 workspace = true

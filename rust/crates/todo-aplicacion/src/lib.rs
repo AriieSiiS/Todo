@@ -35,6 +35,7 @@ pub mod plantas;
 mod plantas_pruebas;
 pub mod plantas_tareas;
 pub mod proyectos;
+pub mod puente;
 pub mod recetas;
 pub mod recetas_clasificador;
 pub mod recetas_compra;
