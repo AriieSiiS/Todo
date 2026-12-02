@@ -63,6 +63,14 @@ fn opciones(e: &ElementoBiblioteca, tipos: &[TipoBiblioteca], yo: &Yo) -> Vec<Op
         let id = id.clone();
         move |p: &mut PantallaBiblioteca, window: &mut Window, cx: &mut Context<PantallaBiblioteca>| f(p, &id, window, cx)
     };
+    if e.estado != EstadoBiblioteca::Pendiente {
+        lista.push(opcion(
+            yo,
+            "Poner en pendientes",
+            i::SCHEDULE_ROUNDED,
+            con_id(|p, id, window, cx| p.cambiar_estado(id, EstadoBiblioteca::Pendiente, window, cx)),
+        ));
+    }
     if se_puede_empezar(e) {
         lista.push(opcion(
             yo,

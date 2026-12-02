@@ -3,6 +3,7 @@
 //! nota, veces vista y 100 % de logros arriba a la derecha, la franja de
 //! progreso abajo y, al pasar el ratón, el título, la saga y la fecha.
 
+use gpui_kit::AnimationExt as _;
 use gpui_kit::{div, linear_color_stop, linear_gradient, point, prelude::*, px, relative, AnyElement, BoxShadow, Context, Div, Rgba, SharedString};
 use todo_aplicacion::biblioteca::progreso::{self, Chapas, Franja};
 use todo_aplicacion::biblioteca::textos;
@@ -21,6 +22,8 @@ const SEPARACION_COLUMNAS: f32 = 20.0;
 const PROPORCION: f32 = 0.66;
 /// Margen (izquierda, arriba, derecha, abajo).
 const MARGEN: [f32; 4] = [6.0, 6.0, 6.0, 16.0];
+/// Lo que sube una portada al pasar el ratón.
+const REALCE: f32 = 4.0;
 const FONDO_CHAPA: u32 = 0xD920_2732;
 const DORADO: u32 = 0xFFF7_D36B;
 const BLANCO: Rgba = argb(0xFFFF_FFFF);
@@ -76,7 +79,7 @@ pub fn rejilla(p: &PantallaBiblioteca, tema: &Tema, cx: &Context<PantallaBibliot
     let tarjetas: Vec<AnyElement> = elementos
         .iter()
         .map(|e| {
-            let datos = Tarjeta { e, logros: p.logros.get(&e.id).copied(), chapas: progreso::chapas(e, todos), ids: ids.clone() };
+            let datos = Tarjeta { e, logros: p.logros.get(&e.id).copied(), chapas: progreso::chapas(e, todos), ids: ids.clone(), sobre: p.sobre_portada(&e.id) };
             datos.dibujar(r, cx).into_any_element()
         })
         .collect();
@@ -102,6 +105,8 @@ struct Tarjeta<'a> {
     chapas: Option<Chapas>,
     /// La lista que se ve, para pasar de obra en la ficha.
     ids: std::rc::Rc<[String]>,
+    /// `Some(true)`: bajo el ratón; `Some(false)`: acaba de soltarse.
+    sobre: Option<bool>,
 }
 
 impl Tarjeta<'_> {
@@ -137,7 +142,26 @@ impl Tarjeta<'_> {
             tarjeta = tarjeta.child(div().absolute().inset_0().rounded(px(7.0)).border(px(ancho_borde)).border_color(color));
         }
         let (id, ids) = (e.id.clone(), self.ids);
-        comun::con_menu(tarjeta, &e.id, cx).on_click(cx.listener(move |p, _, window, cx| p.abrir_ficha(&id, ids.clone(), window, cx)))
+        let sobre = self.sobre;
+        let clave = e.id.clone();
+        let tarjeta = tarjeta
+            .on_hover(cx.listener({
+                let clave = clave.clone();
+                move |p, entra: &bool, _, cx| p.poner_sobre(&clave, *entra, cx)
+            }));
+        let tarjeta = comun::con_menu(tarjeta, &e.id, cx).on_click(cx.listener(move |p, _, window, cx| p.abrir_ficha(&id, ids.clone(), window, cx)));
+        match sobre {
+            None => tarjeta.into_any_element(),
+            Some(sube) => {
+                let animacion = gpui_kit::Animation::new(std::time::Duration::from_millis(140)).with_easing(gpui_kit::ease_out_quint());
+                tarjeta
+                    .with_animation(SharedString::from(format!("realce-{clave}-{sube}")), animacion, move |d, t| {
+                        let t = if sube { t } else { 1.0 - t };
+                        d.top(px(-REALCE * t))
+                    })
+                    .into_any_element()
+            }
+        }
     }
 }
 
@@ -288,4 +312,30 @@ pub(super) fn barra_progreso(franja: Franja) -> Div {
         .flex_col()
         .child(div().flex().items_center().child(texto).children(porcentaje))
         .children(barra)
+}
+
+impl PantallaBiblioteca {
+    fn sobre_portada(&self, id: &str) -> Option<bool> {
+        if self.sobre.0.as_deref() == Some(id) {
+            Some(true)
+        } else if self.sobre.1.as_deref() == Some(id) {
+            Some(false)
+        } else {
+            None
+        }
+    }
+
+    fn poner_sobre(&mut self, id: &str, entra: bool, cx: &mut Context<Self>) {
+        if entra {
+            if self.sobre.0.as_deref() == Some(id) {
+                return;
+            }
+            self.sobre = (Some(id.to_owned()), self.sobre.0.take());
+        } else if self.sobre.0.as_deref() == Some(id) {
+            self.sobre = (None, Some(id.to_owned()));
+        } else {
+            return;
+        }
+        cx.notify();
+    }
 }

@@ -135,7 +135,7 @@ pub fn dialogo(p: &PantallaBiblioteca, window: &mut Window, cx: &Context<Pantall
 /// Icono del tipo, título, chapas de colección y pestañas (96 de alto).
 fn cabecera(e: &ElementoBiblioteca, chapas: Option<&progreso::Chapas>, pestana: usize, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div {
     let titulo = Texto::new(e.titulo.clone(), tema.texto_fuerte).tam(23.0).alto(1.2).peso(800).max_lineas(2);
-    let maximo = if e.tipo == TipoBiblioteca::Libro { 0.18 } else { 0.30 } * (ANCHO - 52.0);
+    let maximo = if e.tipo == TipoBiblioteca::Libro { 0.38 } else { 0.42 } * (ANCHO - 52.0);
     let chapas = chapas.map(|c| {
         let universo = c.universo.as_deref().map(|u| comun::chapa_coleccion(u, e.tipo, false, cx));
         let entrega = c.entrega.as_deref().map(|n| comun::chapa_coleccion(n, e.tipo, false, cx).flex_none());

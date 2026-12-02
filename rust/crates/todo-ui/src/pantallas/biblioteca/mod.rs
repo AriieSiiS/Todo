@@ -122,6 +122,8 @@ pub struct PantallaBiblioteca {
     ficha: Option<ficha_ui::Ficha>,
     /// Menú del botón derecho sobre una obra.
     menu_obra: Option<(String, Ancla)>,
+    /// Portada bajo el ratón y la última que lo dejó (para animar el realce).
+    sobre: (Option<String>, Option<String>),
     /// Obra que se va a borrar (falta confirmarlo).
     borrar: Option<String>,
     valorar: Option<acciones::Valorar>,
@@ -185,6 +187,7 @@ impl PantallaBiblioteca {
             aviso: None,
             ficha: None,
             menu_obra: None,
+            sobre: (None, None),
             borrar: None,
             valorar: None,
             editor: None,
