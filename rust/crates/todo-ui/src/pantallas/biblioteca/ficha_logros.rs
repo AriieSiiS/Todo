@@ -1,7 +1,6 @@
 //! Pestaña Logros de la ficha (`SteamGamePanel` con los datos guardados):
 //! resumen, filtro, barra y rejilla de logros, con grupos de expansiones.
 
-use std::collections::HashSet;
 use std::rc::Rc;
 use todo_ui_kit::imagen::nitida;
 
@@ -20,6 +19,7 @@ use super::ficha_ui::{superficie, PRIORIDAD};
 use super::PantallaBiblioteca;
 
 mod grupos;
+mod pestanas;
 mod tarjeta;
 
 pub use grupos::capas;
@@ -36,7 +36,8 @@ pub struct EstadoLogros {
     datos: Option<Logros>,
     grupos: Vec<(String, Vec<String>)>,
     filtro: usize,
-    plegados: HashSet<String>,
+    /// Pestaña de expansión elegida (índice en `nombres()`).
+    pestana: usize,
     /// Menú del botón derecho sobre un logro.
     menu: Option<(String, Ancla)>,
     /// «Nuevo grupo de logros» para ese logro.
@@ -137,13 +138,14 @@ fn centrado(texto: &'static str, tema: &Tema) -> AnyElement {
 fn resumen(estado: &EstadoLogros, datos: &Logros, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div {
     let cifras = div()
         .flex()
-        .items_baseline()
-        .child(Texto::new(datos.desbloqueados.to_string(), tema.texto_fuerte).tam(26.0).peso(800))
-        .child(Texto::new(format!(" de {} logros", datos.total), tema.texto_fuerte).tam(16.0).peso(600));
+        .items_center()
+        .gap(px(6.0))
+        .child(Texto::new(datos.desbloqueados.to_string(), tema.texto_fuerte).tam(22.0).peso(800))
+        .child(Texto::new(format!("de {} logros", datos.total), tema.texto_suave).tam(15.0).peso(600));
     let detalle = datos.porcentaje.map_or(String::new(), |p| format!("{} % completado", decimal(p)));
-    let textos = div().flex_1().min_w_0().flex().flex_col().child(cifras).child(div().h(px(2.0))).child(Texto::new(detalle, tema.m3_variante).tam(13.0));
+    let textos = div().flex_1().min_w_0().flex().flex_col().child(cifras).child(div().h(px(3.0))).child(Texto::new(detalle, tema.m3_variante).tam(13.0));
     let actualizar = super::steam::boton_actualizar("actualizar-logros-ficha", super::steam::ICONO_FICHA, estado.actualizando, tema, cx);
-    div().flex().items_center().child(textos).child(div().w(px(12.0))).child(filtros(estado.filtro, tema, cx)).child(actualizar)
+    div().h(px(48.0)).flex().items_center().child(textos).child(div().w(px(12.0))).child(filtros(estado.filtro, tema, cx)).child(actualizar)
 }
 
 /// `_FilterTabs`: Todos, Desbloqueados y Pendientes.
@@ -168,27 +170,22 @@ fn filtros(elegido: usize, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div
 }
 
 /// Rejilla (`maxCrossAxisExtent` 480, filas de 112 y 10 de hueco); con
-/// grupos, cada uno con su cabecera plegable.
+/// expansiones, una pestaña por cada una.
 fn lista(estado: &EstadoLogros, visibles: &[&Logro], ancho: f32, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> impl IntoElement {
     let columnas = ((ancho / 490.0).ceil() as usize).max(1);
     let mut contenido = div().flex().flex_col();
     if estado.grupos.is_empty() {
         contenido = contenido.child(rejilla(visibles, columnas, tema, cx));
     } else {
-        let todos = estado.datos.as_ref().map_or(&[][..], |d| d.lista.as_slice());
-        for nombre in estado.nombres() {
-            let del_grupo: Vec<&Logro> = visibles.iter().copied().filter(|l| estado.grupo_de(l) == nombre).collect();
-            if del_grupo.is_empty() {
-                continue;
-            }
-            let miembros: Vec<&Logro> = todos.iter().filter(|l| estado.grupo_de(l) == nombre).collect();
-            let abierto = !estado.plegados.contains(&nombre);
-            contenido = contenido.child(cabecera_grupo(&nombre, &miembros, abierto, tema, cx));
-            if abierto {
-                contenido = contenido.child(div().pt(px(6.0)).child(rejilla(&del_grupo, columnas, tema, cx)));
-            }
-            contenido = contenido.child(div().h(px(12.0)));
-        }
+        let nombres = estado.nombres();
+        let elegida = estado.pestana.min(nombres.len() - 1);
+        let del_grupo: Vec<&Logro> = visibles.iter().copied().filter(|l| estado.grupo_de(l) == nombres[elegida]).collect();
+        contenido = contenido.child(pestanas::fila(estado, &nombres, elegida, tema, cx)).child(div().h(px(12.0)));
+        contenido = if del_grupo.is_empty() {
+            contenido.child(div().py(px(24.0)).flex().justify_center().child(Texto::cuerpo("No hay logros en esta lista.", tema.texto_suave)))
+        } else {
+            contenido.child(rejilla(&del_grupo, columnas, tema, cx))
+        };
     }
     div().id("lista-logros").size_full().overflow_y_scroll().child(contenido)
 }
@@ -207,40 +204,4 @@ fn rejilla(logros: &[&Logro], columnas: usize, tema: &Tema, cx: &Context<Pantall
         filas = filas.child(fila);
     }
     filas
-}
-
-fn cabecera_grupo(nombre: &str, miembros: &[&Logro], abierto: bool, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> impl IntoElement {
-    let hechos = miembros.iter().filter(|l| l.desbloqueado == Some(true)).count();
-    let fraccion = if miembros.is_empty() { 0.0 } else { hechos as f32 / miembros.len() as f32 };
-    let barra = div()
-        .flex_1()
-        .h(px(5.0))
-        .rounded(px(4.0))
-        .overflow_hidden()
-        .bg(tema.m3_contenedor_maximo)
-        .child(div().h_full().w(gpui_kit::relative(fraccion)).bg(tema.m3_primario));
-    let clave = nombre.to_owned();
-    div()
-        .id(SharedString::from(format!("grupo-logros-{nombre}")))
-        .py(px(6.0))
-        .flex()
-        .items_center()
-        .rounded(px(8.0))
-        .cursor_pointer()
-        .hover(|s| s.bg(tema.velo_raton()))
-        .child(Icono::new(if abierto { i::EXPAND_MORE_ROUNDED } else { i::CHEVRON_RIGHT_ROUNDED }, tema.m3_variante))
-        .child(div().w(px(4.0)))
-        .child(Texto::new(nombre.to_owned(), tema.texto_fuerte).tam(16.0).peso(800))
-        .child(div().w(px(10.0)))
-        .child(Texto::new(format!("{hechos} de {}", miembros.len()), tema.m3_variante).tam(13.0))
-        .child(div().w(px(12.0)))
-        .child(barra)
-        .on_click(cx.listener(move |p, _, _, cx| {
-            let clave = clave.clone();
-            p.con_logros(cx, move |l| {
-                if !l.plegados.remove(&clave) {
-                    l.plegados.insert(clave);
-                }
-            });
-        }))
 }
