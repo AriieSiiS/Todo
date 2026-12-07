@@ -52,8 +52,12 @@ impl Espacio {
         let en_curso = nueva.estado == EstadoBiblioteca::EnCurso;
         let actividad = anterior.estado != nueva.estado
             || (en_curso && (anterior.progreso_actual != nueva.progreso_actual || anterior.progreso_temporada != nueva.progreso_temporada));
-        let fecha = (nueva.estado == EstadoBiblioteca::Completado).then(|| nueva.completado.clone().unwrap_or(hoy));
+        let sin_dia = anterior.temporada.is_some() && anterior.estado == EstadoBiblioteca::Completado && anterior.completado.is_none();
+        let fecha = (nueva.estado == EstadoBiblioteca::Completado).then(|| nueva.completado.clone().or((!sin_dia).then_some(hoy))).flatten();
         nueva.poner_completado(fecha);
+        if sin_dia && nueva.estado == EstadoBiblioteca::Completado && nueva.completado.is_none() {
+            nueva.anio_grupo = anterior.anio_grupo;
+        }
         nueva.actividad = if actividad { Some(ahora.clone()) } else { super::progreso::momento_reciente(&anterior) };
         nueva.actualizado = Some(ahora);
         let id = nueva.id.clone();
@@ -68,7 +72,7 @@ impl Espacio {
     /// total). Devuelve la obra de antes para deshacer, o `None` si no aplica
     /// o ya estaba en el total.
     pub fn marcar_unidad(&mut self, id: &str) -> Option<ElementoBiblioteca> {
-        let anterior = self.obra(id).filter(|e| super::progreso::admite_manual(e))?.clone();
+        let anterior = self.obra(id).filter(|e| super::progreso::puede_marcar_unidad(e))?.clone();
         let siguiente = super::progreso::actual_efectivo(&anterior) + 1;
         let limite = anterior.progreso_total.filter(|t| *t > 0).map_or(siguiente, |t| siguiente.min(t));
         if anterior.progreso_actual == Some(limite) {
@@ -138,6 +142,7 @@ impl Espacio {
         g.titulo.clone_from(&obra.titulo);
         g.estado = if completada { EstadoProposito::Completado } else { EstadoProposito::Pendiente };
         g.elemento = Some(obra.id.clone());
+        g.temporada = obra.temporada;
         g.portada.clone_from(&obra.portada);
         g.ficha = obra.ficha.clone();
         g.actualizado = Some(ahora.clone());
@@ -161,6 +166,8 @@ pub(super) fn obra_de_proposito(g: &PropositoBiblioteca, valoracion: Option<f64>
         portada: g.portada.clone(),
         valoracion,
         ficha,
+        temporada: g.temporada,
+        progreso_temporada: g.temporada,
         proposito: Some(g.id.clone()),
         actividad: Some(ahora.clone()),
         creado: Some(ahora.clone()),

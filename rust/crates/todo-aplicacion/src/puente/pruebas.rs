@@ -152,9 +152,6 @@ impl crate::biblioteca::colecciones::Portadas for SinCopia {
     fn copiar(&self, origen: &str) -> Option<String> {
         Some(format!("copia/{origen}"))
     }
-    fn copiar_con_nombre(&self, origen: &str, _nombre: &str) -> Option<String> {
-        Some(origen.to_owned())
-    }
 }
 
 #[test]

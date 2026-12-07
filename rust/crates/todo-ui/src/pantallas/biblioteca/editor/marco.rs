@@ -102,24 +102,14 @@ fn tipos(e: &EditorObra, tema: &Tema, cx: &Context<EditorObra>) -> Div {
     div().flex().flex_col().child(Texto::cuerpo("Tipo de contenido", tema.texto_fuerte).peso(700)).child(div().h(px(12.0))).child(fila).child(div().h(px(26.0)))
 }
 
-fn titulo_informacion(tipo: TipoBiblioteca) -> &'static str {
-    match tipo {
-        TipoBiblioteca::Juego => "Información del juego",
-        TipoBiblioteca::Libro => "Información del libro / manga",
-        TipoBiblioteca::PeliSerie => "Información de la película / serie / anime",
-    }
-}
-
-/// Portada a la izquierda y la ficha a la derecha. En el de propósitos el
-/// título va encima de las dos y la fila se centra.
+/// Portada a la izquierda y campos a la derecha.
 fn contenido(e: &EditorObra, tema: &Tema, window: &Window, cx: &Context<EditorObra>) -> AnyElement {
-    let titulo = |peso| Texto::cuerpo(titulo_informacion(e.d.tipo), tema.texto_fuerte).peso(peso);
+    let fila = div().flex().child(portada(e, tema, cx)).child(div().w(px(30.0)).flex_none());
     if e.modo == Modo::Proposito {
-        let fila = div().flex().items_center().child(portada(e, tema, cx)).child(div().w(px(30.0)).flex_none()).child(proposito::campos(e, tema, window, cx));
-        return div().flex().flex_col().child(titulo(700)).child(div().h(px(14.0))).child(fila).into_any_element();
+        return fila.items_center().child(proposito::campos(e, tema, window, cx)).into_any_element();
     }
-    let ficha = div().flex_1().min_w_0().flex().flex_col().child(titulo(800)).child(div().h(px(14.0))).child(lineas::campos(e, tema, window, cx));
-    div().flex().items_start().child(portada(e, tema, cx)).child(div().w(px(30.0)).flex_none()).child(ficha).into_any_element()
+    let ficha = div().flex_1().min_w_0().child(lineas::campos(e, tema, window, cx));
+    fila.items_start().child(ficha).into_any_element()
 }
 
 fn etiqueta_imagen(tipo: TipoBiblioteca) -> &'static str {

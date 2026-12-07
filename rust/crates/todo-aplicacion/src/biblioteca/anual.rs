@@ -222,6 +222,7 @@ impl Anual<'_> {
             etiquetas: (0..24).map(|h| h.to_string()).collect(),
             avisos: (0..24).map(|h| format!("{h}:00 – {}:00 · {}", h + 1, est::duracion(self.horas[h]))).collect(),
             cada: 3,
+            dias: None,
         }
     }
 }

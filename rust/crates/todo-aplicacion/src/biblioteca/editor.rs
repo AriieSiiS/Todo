@@ -41,6 +41,7 @@ pub struct DatosObra {
     pub numero_saga: String,
     pub ver_numero_saga: bool,
     pub temporadas: String,
+    pub temporada: Option<i64>,
     pub nueva_temporada: bool,
     pub progreso_actual: String,
     pub progreso_total: String,
@@ -125,6 +126,7 @@ impl DatosObra {
             numero_saga: numero(e.numero_saga),
             ver_numero_saga: e.ver_numero_saga,
             temporadas: numero(e.temporadas),
+            temporada: e.temporada,
             nueva_temporada: e.nueva_temporada,
             progreso_actual: numero(e.progreso_actual),
             progreso_total: numero(e.progreso_total),
@@ -205,6 +207,12 @@ impl DatosObra {
         e.progreso_actual = entero_desde(&self.progreso_actual, 0).filter(|_| progreso);
         e.progreso_total = entero_desde(&self.progreso_total, 1).filter(|_| progreso);
         e.progreso_temporada = entero_desde(&self.progreso_temporada, 1).filter(|_| self.serie());
+        e.temporada = None;
+        if self.serie() {
+            if let Some(numero) = self.temporada.or_else(|| super::temporadas::numero_del_titulo(&e.titulo)) {
+                super::temporadas::fijar(e, numero);
+            }
+        }
         e.publicacion = self.publicacion.filter(|_| self.manga());
     }
 }

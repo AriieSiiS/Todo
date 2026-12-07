@@ -13,9 +13,6 @@ use todo_ui_kit::tema::{argb, con_alfa};
 
 use super::PantallaBiblioteca;
 
-/// Naranja de «En curso» y de la barra de progreso.
-pub const NARANJA: u32 = 0xFFE8_A23B;
-
 pub fn icono(tipo: TipoBiblioteca) -> char {
     match tipo {
         TipoBiblioteca::Juego => i::SPORTS_ESPORTS_ROUNDED,
@@ -41,12 +38,8 @@ pub fn icono_estado(estado: EstadoBiblioteca) -> char {
 }
 
 /// Borde de la portada según el estado (`_libraryCoverBorderColor`).
-pub fn color_borde(estado: EstadoBiblioteca) -> Option<Rgba> {
-    match estado {
-        EstadoBiblioteca::Completado => Some(argb(0xFF5F_7F49)),
-        EstadoBiblioteca::EnCurso => Some(argb(NARANJA)),
-        EstadoBiblioteca::Pendiente => None,
-    }
+pub fn color_borde(espacio: &todo_aplicacion::Espacio, estado: EstadoBiblioteca) -> Rgba {
+    argb(espacio.color_marco_biblioteca(estado))
 }
 
 /// Ruta local de la portada (las de la app son rutas absolutas de Windows).
@@ -107,10 +100,26 @@ pub fn chapa_coleccion(texto: &str, tipo: TipoBiblioteca, sobre_oscuro: bool, cx
     }))
 }
 
+pub fn titulo_obra(e: &ElementoBiblioteca) -> &str {
+    if todo_aplicacion::biblioteca::colecciones::es_tomo(e) {
+        return todo_aplicacion::biblioteca::progreso::titulo_tomo(e);
+    }
+    todo_aplicacion::biblioteca::temporadas::titulo(e)
+}
+
+/// Número de temporada o tomo junto al título.
+pub fn chapa_entrega(e: &ElementoBiblioteca, oscura: bool, cx: &Context<PantallaBiblioteca>) -> Option<gpui_kit::Stateful<Div>> {
+    let numero = e.temporada.or_else(|| e.numero_saga.filter(|_| todo_aplicacion::biblioteca::colecciones::es_tomo(e)));
+    numero.map(|n| chapa_coleccion(&format!("#{n}"), e.tipo, oscura, cx).flex_none())
+}
+
 /// Clic derecho sobre una obra: abre su menú junto al ratón.
 pub fn con_menu<E: InteractiveElement>(elemento: E, id: &str, cx: &Context<PantallaBiblioteca>) -> E {
     let id = id.to_owned();
-    elemento.on_mouse_down(MouseButton::Right, cx.listener(move |p, ev: &MouseDownEvent, _, cx| p.abrir_menu_obra(&id, ev.position, cx)))
+    elemento.on_mouse_down(MouseButton::Right, cx.listener(move |p, ev: &MouseDownEvent, _, cx| {
+        cx.stop_propagation();
+        p.abrir_menu_obra(&id, ev.position, cx);
+    }))
 }
 
 /// `_detailIcon`: el primer grupo con una palabra que esté en la etiqueta.

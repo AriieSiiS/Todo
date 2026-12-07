@@ -37,18 +37,21 @@ fn coincide(cat: &Catalogo, c: &Coleccion, buscado: &str) -> bool {
     buscado.is_empty() || c.nombres().any(|n| normalizar(n).contains(buscado)) || c.obras().iter().any(|&i| normalizar(&cat.obras[i].titulo).contains(buscado))
 }
 
-/// Con «Todas», cada saga en la sección de su tipo y las que mezclan tipos
-/// al final; con un tipo, una sola sección.
-fn secciones(lista: Vec<Coleccion>, tipo: Option<TipoBiblioteca>, cat: &Catalogo) -> Vec<(String, Vec<Coleccion>)> {
-    if let Some(t) = tipo {
-        return vec![(textos::tipo_plural(t).to_owned(), lista)].into_iter().filter(|(_, l)| !l.is_empty()).collect();
+/// Cada sección de tipo enseña la parte que le corresponde de la colección.
+fn secciones(lista: &[&Coleccion], tipo: Option<TipoBiblioteca>, cat: &Catalogo) -> Vec<(Option<TipoBiblioteca>, Vec<Coleccion>)> {
+    let tipos = tipo.as_slice();
+    let tipos = if tipos.is_empty() { TipoBiblioteca::TODOS } else { tipos };
+    let mut secciones: Vec<_> = tipos.iter().map(|&t| {
+        let colecciones = lista.iter().map(|c| c.de_tipo(Some(t), cat)).filter(|c| !c.grupos.is_empty()).collect::<Vec<_>>();
+        (Some(t), colecciones)
+    }).collect();
+    if tipo.is_none() {
+        let mixtas = lista.iter().copied().filter(|c| {
+            let mut tipos = c.obras().into_iter().map(|i| cat.obras[i].tipo);
+            tipos.next().is_some_and(|primero| tipos.any(|t| t != primero))
+        }).cloned().collect();
+        secciones.push((None, mixtas));
     }
-    let tipos = |c: &Coleccion| c.obras().iter().map(|&i| cat.obras[i].tipo).collect::<std::collections::HashSet<_>>();
-    let mut secciones: Vec<(String, Vec<Coleccion>)> = TipoBiblioteca::TODOS
-        .iter()
-        .map(|&t| (textos::tipo_plural(t).to_owned(), lista.iter().filter(|c| tipos(c).iter().all(|x| *x == t)).cloned().collect()))
-        .collect();
-    secciones.push(("De varios tipos".to_owned(), lista.iter().filter(|c| tipos(c).len() > 1).cloned().collect()));
     secciones.into_iter().filter(|(_, l)| !l.is_empty()).collect()
 }
 
@@ -57,14 +60,12 @@ pub fn vista(p: &PantallaBiblioteca, tema: &Tema, window: &Window, cx: &Context<
     let cat = catalogo();
     let tipo = p.filtros[0].tipo;
     let buscado = normalizar(p.colecciones.busqueda.read(cx).texto().trim());
-    let lista: Vec<Coleccion> = cat
+    let lista: Vec<_> = cat
         .colecciones
         .iter()
         .filter(|c| coincide(cat, c, &buscado) && cat.vigente(e, c))
-        .map(|c| c.de_tipo(tipo, cat))
-        .filter(|c| !c.grupos.is_empty())
         .collect();
-    let secciones = secciones(lista, tipo, cat);
+    let secciones = secciones(&lista, tipo, cat);
     let enfocado = p.colecciones.busqueda.read(cx).enfocado(window);
     let buscar = div().w(px(280.0)).child(marco::campo(tema, enfocado, Some(i::SEARCH_ROUNDED), p.colecciones.busqueda.clone(), None));
     let barra = div().flex().flex_wrap().justify_between().items_center().gap_x(px(16.0)).gap_y(px(10.0)).child(barra::chips(tipo, tema, cx)).child(buscar);
@@ -80,8 +81,12 @@ pub fn vista(p: &PantallaBiblioteca, tema: &Tema, window: &Window, cx: &Context<
         let x = Contexto { e, cat, portadas: Catalogo::portadas_enlazadas(e), tema };
         let ancho = f32::from(p.colecciones.medida.limites().size.width);
         let mut lista = div().id("colecciones").absolute().top_0().left_0().size_full().overflow_y_scroll().flex().flex_col();
-        for (nombre, colecciones) in &secciones {
-            lista = lista.child(seccion(&x, nombre, colecciones, ancho, cx));
+        if let [(tipo, colecciones)] = secciones.as_slice() {
+            lista = lista.child(rejilla(&x, colecciones, *tipo, ancho, cx));
+        } else {
+            for (tipo, colecciones) in &secciones {
+                lista = lista.child(seccion(&x, *tipo, colecciones, ancho, cx));
+            }
         }
         lista.into_any_element()
     };
@@ -90,7 +95,8 @@ pub fn vista(p: &PantallaBiblioteca, tema: &Tema, window: &Window, cx: &Context<
 }
 
 /// Cabecera plegable «Libros · 5» y, si está abierta, la rejilla.
-fn seccion(x: &Contexto, nombre: &str, lista: &[Coleccion], ancho: f32, cx: &Context<PantallaBiblioteca>) -> Div {
+fn seccion(x: &Contexto, tipo: Option<TipoBiblioteca>, lista: &[Coleccion], ancho: f32, cx: &Context<PantallaBiblioteca>) -> Div {
+    let nombre = tipo.map_or("De varios tipos", textos::tipo_plural);
     let clave = clave_seccion(nombre);
     let plegada = x.e.coleccion_oculta(&clave);
     let aviso = if plegada { format!("Mostrar {nombre}") } else { format!("Ocultar {nombre}") };
@@ -113,14 +119,18 @@ fn seccion(x: &Contexto, nombre: &str, lista: &[Coleccion], ancho: f32, cx: &Con
     if plegada {
         return div().flex_none().child(arriba).child(div().h(px(14.0)));
     }
+    div().flex_none().child(arriba).child(rejilla(x, lista, tipo, ancho, cx))
+}
+
+fn rejilla(x: &Contexto, lista: &[Coleccion], tipo: Option<TipoBiblioteca>, ancho: f32, cx: &Context<PantallaBiblioteca>) -> Div {
     let extension = if ancho >= 980.0 { 210.0 } else { 180.0 };
     let columnas = ((ancho / (extension + 20.0)).ceil() as usize).max(1);
     let lado = ((ancho - 20.0 * (columnas as f32 - 1.0)) / columnas as f32).max(1.0);
     let mut rejilla = div().pb(px(28.0)).flex().flex_col().gap(px(22.0));
     for fila in lista.chunks(columnas) {
-        rejilla = rejilla.child(div().flex().gap(px(20.0)).children(fila.iter().map(|c| tarjeta(x, c, (lado, lado / 0.56), cx))));
+        rejilla = rejilla.child(div().flex().gap(px(20.0)).children(fila.iter().map(|c| tarjeta(x, c, tipo, (lado, lado / 0.56), cx))));
     }
-    div().flex_none().child(arriba).child(rejilla)
+    rejilla.flex_none()
 }
 
 /// Obras de la tarjeta sin las quitadas, ya editadas.
@@ -158,7 +168,7 @@ fn mosaico(x: &Contexto, c: &Coleccion, visibles: &[(usize, ElementoBiblioteca)]
 }
 
 /// `_ColeccionTarjeta`: mosaico, nombre, cuántas hay y el progreso.
-fn tarjeta(x: &Contexto, c: &Coleccion, (ancho, alto): (f32, f32), cx: &Context<PantallaBiblioteca>) -> AnyElement {
+fn tarjeta(x: &Contexto, c: &Coleccion, tipo: Option<TipoBiblioteca>, (ancho, alto): (f32, f32), cx: &Context<PantallaBiblioteca>) -> AnyElement {
     let obras = visibles(x, c);
     let estados: Vec<Option<EstadoBiblioteca>> = obras.iter().map(|(_, o)| estado_obra(x.e, o)).collect();
     let completadas = estados.iter().filter(|s| **s == Some(EstadoBiblioteca::Completado)).count();
@@ -169,7 +179,7 @@ fn tarjeta(x: &Contexto, c: &Coleccion, (ancho, alto): (f32, f32), cx: &Context<
         format!("{} {} · {} en tu Biblioteca", obras.len(), unidad(obras.iter().map(|(_, o)| o)), estados.iter().flatten().count())
     };
     let parte = if obras.is_empty() { 0.0 } else { completadas as f32 / obras.len() as f32 };
-    let grupo = SharedString::from(format!("coleccion-{}", c.id));
+    let grupo = SharedString::from(format!("coleccion-{}-{}", c.id, tipo.map_or("mixta", TipoBiblioteca::texto)));
     let borde = div()
         .absolute()
         .inset_0()
@@ -181,7 +191,7 @@ fn tarjeta(x: &Contexto, c: &Coleccion, (ancho, alto): (f32, f32), cx: &Context<
     let (id, id_menu) = (c.id.clone(), c.id.clone());
     div()
         .id(grupo.clone())
-        .group(grupo)
+        .group(grupo.clone())
         .w(px(ancho))
         .h(px(alto))
         .flex_none()
@@ -189,24 +199,24 @@ fn tarjeta(x: &Contexto, c: &Coleccion, (ancho, alto): (f32, f32), cx: &Context<
         .flex_col()
         .cursor_pointer()
         .child(caja)
-        .child(pie(c, texto, parte, x.tema))
-        .on_click(cx.listener(move |p, _, _, cx| p.abrir_coleccion(&id, cx)))
+        .child(pie(c, format!("nombre-{grupo}"), texto, parte, x.tema))
+        .on_click(cx.listener(move |p, _, _, cx| p.abrir_saga(&id, tipo, cx)))
         .on_mouse_down(
             MouseButton::Right,
-            cx.listener(move |p, ev: &MouseDownEvent, _, cx| p.con_colecciones(cx, |c| c.menu = Some((id_menu.clone(), Ancla::Raton(ev.position))))),
+            cx.listener(move |p, ev: &MouseDownEvent, _, cx| p.con_colecciones(cx, |c| c.menu = Some((id_menu.clone(), tipo, Ancla::Raton(ev.position))))),
         )
         .into_any_element()
 }
 
 /// Nombre, cuántas hay y la barra de las completadas.
-fn pie(c: &Coleccion, texto: String, parte: f32, tema: &Tema) -> Div {
+fn pie(c: &Coleccion, id: String, texto: String, parte: f32, tema: &Tema) -> Div {
     let barra = div().h(px(5.0)).w_full().rounded_full().overflow_hidden().bg(tema.borde_panel).child(div().h_full().w(relative(parte)).bg(argb(VERDE)));
     div()
         .flex_none()
         .flex()
         .flex_col()
         .pt(px(10.0))
-        .child(Texto::new(c.nombre.clone(), tema.texto_fuerte).tam(15.0).peso(800).una_linea())
+        .child(Texto::new(c.nombre.clone(), tema.texto_fuerte).tam(15.0).peso(800).una_linea().seleccionable(id))
         .child(div().h(px(2.0)).flex_none())
         .child(Texto::new(texto, tema.texto_suave).tam(12.5).una_linea())
         .child(div().h(px(7.0)).flex_none())

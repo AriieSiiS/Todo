@@ -93,16 +93,16 @@ pub struct Rotulos {
 
 const LIBROS: Rotulos = Rotulos {
     seccion: "Libros",
-    uno: "libro",
-    varios: "libros",
+    uno: "lectura",
+    varios: "lecturas",
     terminaste: "Este año terminaste",
     titulo_inicio: "Tu año en libros",
     creador: "La pluma de tu año",
-    destacado: "Y tu libro del año es…",
-    espera_uno: "libro te espera en la estantería",
-    esperan_varios: "libros te esperan en la estantería",
+    destacado: "Y tu lectura del año es…",
+    espera_uno: "lectura te espera en la estantería",
+    esperan_varios: "lecturas te esperan en la estantería",
     en_resumen: "en libros",
-    sin_datos: "Este año aún no hay libros terminados ni lectura en el Kindle.",
+    sin_datos: "Este año aún no hay lecturas terminadas ni lectura en el Kindle.",
     firma: "firma",
     firmas: "firmas",
     nueva: "nueva",
@@ -235,7 +235,7 @@ impl<'a> Resumen<'a> {
             Resumen::Pantalla(_) => plural("título visto", "títulos vistos"),
             Resumen::Juegos(_) => plural("juego completado", "juegos completados"),
             Resumen::General(_) => plural("obra terminada", "obras terminadas"),
-            Resumen::Libros(_) => plural("libro terminado", "libros terminados"),
+            Resumen::Libros(_) => plural("lectura terminada", "lecturas terminadas"),
         };
         let extra = match self {
             Resumen::Libros(l) if l.segundos_por_mes[mes] > 0 => format!(" y {} en el Kindle", duracion_larga(l.segundos_por_mes[mes])),

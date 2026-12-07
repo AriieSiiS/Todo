@@ -136,8 +136,9 @@ fn par(valor: impl ToString, texto: &str) -> (String, String) {
 fn datos_libros(l: &ResumenLibros<'_>, comunes: Vec<(String, String)>) -> Vec<(String, String)> {
     let c = &l.comun;
     let mut d = Vec::new();
-    if !c.terminados.is_empty() {
-        d.push(par(c.terminados.len(), "libros"));
+    lecturas(&mut d, l);
+    if l.capitulos > 0 {
+        d.push(par(l.capitulos, "capítulos registrados"));
     }
     if l.paginas > 0 {
         d.push(par(miles(l.paginas), "páginas"));
@@ -165,14 +166,14 @@ fn datos_pantalla(p: &ResumenPantalla<'_>, comunes: Vec<(String, String)>) -> Ve
         d.push(par(p.peliculas.len(), "películas"));
     }
     if !p.series.is_empty() {
-        d.push(par(p.series.len(), "series"));
+        d.push(par(p.series.len(), plural(p.series.len(), "temporada", "temporadas")));
     }
     if p.minutos_totales() > 0 {
         let horas = (p.minutos_totales() as f64 / 60.0).round() as i64;
         d.push(par(format!("{}{horas} h", if p.hay_estimaciones { "≈" } else { "" }), "frente a la pantalla"));
     }
     if p.episodios > 0 {
-        d.push(par(p.episodios, "episodios"));
+        d.push(par(p.episodios, "episodios registrados"));
     }
     if !p.paises.is_empty() {
         d.push(par(p.paises.len(), plural(p.paises.len(), "país", "países")));
@@ -204,7 +205,8 @@ fn datos_juegos(j: &ResumenJuegos<'_>, comunes: Vec<(String, String)>) -> Vec<(S
 
 fn datos_general(g: &ResumenGeneral<'_>, comunes: Vec<(String, String)>) -> Vec<(String, String)> {
     let mut d = vec![par(g.comun.terminados.len(), "obras")];
-    for (tipo, texto) in [(TipoBiblioteca::Libro, "libros"), (TipoBiblioteca::PeliSerie, "series y pelis"), (TipoBiblioteca::Juego, "juegos")] {
+    lecturas(&mut d, &g.libros);
+    for (tipo, texto) in [(TipoBiblioteca::PeliSerie, "series y pelis"), (TipoBiblioteca::Juego, "juegos")] {
         if g.cuantos(tipo) > 0 {
             d.push(par(g.cuantos(tipo), texto));
         }
@@ -219,8 +221,21 @@ fn datos_general(g: &ResumenGeneral<'_>, comunes: Vec<(String, String)>) -> Vec<
     d
 }
 
+fn lecturas(datos: &mut Vec<(String, String)>, l: &ResumenLibros<'_>) {
+    for (n, singular, plural_) in [(l.libros_terminados(), "libro", "libros"), (l.tomos, "tomo de manga", "tomos de manga"), (l.mangas, "manga", "mangas")] {
+        if n > 0 {
+            datos.push(par(n, plural(n, singular, plural_)));
+        }
+    }
+}
+
 fn curiosidades_libros(l: &ResumenLibros<'_>) -> Vec<Curiosidad> {
     let mut lista = Vec::new();
+    for manga in &l.mangas_al_dia {
+        let detalle = if manga.terminado { "Terminaste el manga" } else { "Leíste todos los tomos registrados" };
+        let capitulos = manga.capitulos.map_or_else(String::new, |n| format!(" · {n} capítulos"));
+        lista.push((format!("«{}» al día", manga.titulo), format!("{detalle}. {} tomos{capitulos}.", manga.tomos), Icono::Libros));
+    }
     if l.fisicos > 0 && l.digitales > 0 {
         let gana = if l.fisicos >= l.digitales { "El papel sigue ganando" } else { "La pantalla se impone" };
         lista.push((format!("{} · {}", l.fisicos, l.digitales), format!("en papel y en pantalla. {gana}."), Icono::Capas));
@@ -241,13 +256,22 @@ fn curiosidades_libros_final(l: &ResumenLibros<'_>) -> Vec<Curiosidad> {
     }
     let n = l.comun.en_curso.len();
     if n > 0 && l.comun.terminados.len() < 3 {
-        lista.push((n.to_string(), plural(n, "libro a medias ahora mismo.", "libros a medias ahora mismo.").to_owned(), Icono::Marcador));
+        lista.push((n.to_string(), plural(n, "lectura a medias ahora mismo.", "lecturas a medias ahora mismo.").to_owned(), Icono::Marcador));
     }
     lista
 }
 
 fn curiosidades_pantalla(p: &ResumenPantalla<'_>) -> Vec<Curiosidad> {
     let mut lista = Vec::new();
+    for serie in &p.series_vistas {
+        let episodios = serie.episodios.map_or_else(String::new, |n| format!(" · {n} {}", if n == 1 { "episodio" } else { "episodios" }));
+        let temporadas = if serie.temporadas == 1 { "temporada" } else { "temporadas" };
+        lista.push((
+            format!("«{}» al día", serie.titulo),
+            format!("Viste todas las temporadas disponibles. {} {temporadas}{episodios}.", serie.temporadas),
+            Icono::Cine,
+        ));
+    }
     let n = p.estrenos.len();
     if n > 0 {
         lista.push((
@@ -362,7 +386,7 @@ fn rasgos_propios(r: &Resumen<'_>) -> Vec<String> {
                 lista.push(format!("Vuelta al mundo: {} países", p.paises.len()));
             }
             if !p.series.is_empty() && !p.peliculas.is_empty() {
-                lista.push(format!("{} películas y {} series", p.peliculas.len(), p.series.len()));
+                lista.push(format!("{} películas y {} temporadas", p.peliculas.len(), p.series.len()));
             }
         }
         Resumen::Juegos(j) => {

@@ -124,7 +124,7 @@ pub fn dialogo(p: &PantallaBiblioteca, window: &mut Window, cx: &Context<Pantall
         .child(divisor(&tema))
         .child(div().flex_1().min_h_0().px(px(28.0)).py(px(14.0)).child(cuerpo(f, e, window, cx)))
         .child(divisor(&tema))
-        .child(super::ficha_pie::pie(f, e, &tema, cx));
+        .child(super::ficha_pie::pie(f, e, espacio, &tema, cx));
     let yo = cx.weak_entity();
     let cerrar: dialogo::Accion = Rc::new(move |_, cx| {
         let _ = yo.update(cx, |p, cx| p.cerrar_ficha(cx));
@@ -134,7 +134,8 @@ pub fn dialogo(p: &PantallaBiblioteca, window: &mut Window, cx: &Context<Pantall
 
 /// Icono del tipo, título, chapas de colección y pestañas (96 de alto).
 fn cabecera(e: &ElementoBiblioteca, chapas: Option<&progreso::Chapas>, pestana: usize, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div {
-    let titulo = Texto::new(e.titulo.clone(), tema.texto_fuerte).tam(23.0).alto(1.2).peso(800).max_lineas(2);
+    let titulo = Texto::new(comun::titulo_obra(e).to_owned(), tema.texto_fuerte).tam(23.0).alto(1.2).peso(800).max_lineas(2)
+        .seleccionable(format!("titulo-biblioteca-{}", e.id));
     let maximo = if e.tipo == TipoBiblioteca::Libro { 0.38 } else { 0.42 } * (ANCHO - 52.0);
     let chapas = chapas.map(|c| {
         let universo = c.universo.as_deref().map(|u| comun::chapa_coleccion(u, e.tipo, false, cx));
@@ -153,7 +154,8 @@ fn cabecera(e: &ElementoBiblioteca, chapas: Option<&progreso::Chapas>, pestana: 
         .items_center()
         .child(Icono::new(comun::icono(e.tipo), comun::color(e.tipo)).tam(30.0))
         .child(div().w(px(14.0)).flex_none())
-        .child(div().flex_1().min_w_0().child(titulo))
+        .child(div().flex_1().min_w_0().flex().items_center().gap(px(8.0))
+            .child(div().min_w_0().child(titulo)).children(comun::chapa_entrega(e, false, cx)))
         .children(chapas)
         .children(pestanas)
 }
@@ -268,7 +270,7 @@ fn linea(etiqueta: &'static str, valor: String, estado: EstadoBiblioteca, tema: 
     let valor: AnyElement = match etiqueta {
         "Estado" => selector_estado(estado, cx).into_any_element(),
         "Notas" if largo => notas_largas(valor, tema, cx).into_any_element(),
-        _ => Texto::new(if valor.is_empty() { "-".into() } else { valor }, tema.texto_fuerte).tam(14.0).peso(700).max_lineas(2).into_any_element(),
+        _ => Texto::new(if valor.is_empty() { "-".into() } else { valor }, tema.texto_fuerte).tam(14.0).peso(700).max_lineas(2).seleccionable(etiqueta).into_any_element(),
     };
     linea_con(etiqueta, valor, tema)
 }
@@ -299,7 +301,7 @@ fn notas_largas(valor: String, tema: &Tema, cx: &Context<PantallaBiblioteca>) ->
         .flex()
         .flex_col()
         .cursor_pointer()
-        .child(Texto::new(valor, tema.texto_fuerte).tam(14.0).peso(700).max_lineas(3))
+        .child(Texto::new(valor, tema.texto_fuerte).tam(14.0).peso(700).max_lineas(3).seleccionable("notas-resumidas"))
         .child(div().h(px(5.0)))
         .child(enlace)
         .on_click(cx.listener(|p, _, _, cx| p.ver_notas_ficha(true, cx)))
@@ -416,7 +418,7 @@ pub fn capas(p: &PantallaBiblioteca, window: &mut Window, cx: &Context<PantallaB
                 .child(todo_ui_kit::boton::etiqueta("Cerrar", tema.texto_fuerte))
                 .on_click(move |_, w, cx| cerrar(w, cx))
         };
-        let texto = div().w(px(560.0)).child(dialogo::texto(nota, &tema));
+        let texto = div().w(px(560.0)).child(dialogo::texto(nota, &tema).seleccionable("notas-completas"));
         capas.push(Dialogo::new("Notas", texto, move |w, cx| cerrar(w, cx)).accion(boton).prioridad(PRIORIDAD + 2).into_any_element());
     }
     capas

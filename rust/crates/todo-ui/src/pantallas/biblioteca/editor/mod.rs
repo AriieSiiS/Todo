@@ -414,7 +414,7 @@ impl EditorObra {
         for clave in CLAVES {
             *valor_mut(&mut d, clave) = self.texto(clave, cx);
         }
-        if d.estado == EstadoBiblioteca::Completado && d.completado.is_none() {
+        if d.estado == EstadoBiblioteca::Completado && d.completado.is_none() && d.temporada.is_none() {
             d.completado = Some(FechaHora::local(self.fecha().and_time(NaiveTime::MIN)));
         }
         d

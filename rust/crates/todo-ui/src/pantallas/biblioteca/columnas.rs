@@ -3,7 +3,7 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{div, prelude::*, px, AnyElement, Context, Div, SharedString};
+use gpui_kit::{div, prelude::*, px, AnyElement, Context, Div, MouseButton, SharedString};
 use todo_aplicacion::biblioteca::progreso::{self, Chapas};
 use todo_aplicacion::biblioteca::textos;
 use todo_dominio::biblioteca::ElementoBiblioteca;
@@ -104,6 +104,7 @@ fn pie(tipo: TipoBiblioteca, (cuenta, estado): (usize, Estado), tema: &Tema, cx:
         .hover(|s| s.bg(tema.velo_raton()))
         .child(div().flex_1().child(Texto::cuerpo(textos::ver_todos(tipo, cuenta, estado), tema.texto_suave)))
         .child(Icono::new(i::CHEVRON_RIGHT_ROUNDED, tema.m3_icono).tam(24.0))
+        .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
         .on_click(cx.listener(move |p, _, _, cx| p.ver_lista_tipo(Some(tipo), cx)))
 }
 
@@ -115,7 +116,10 @@ pub(super) fn fila_elemento(
     cx: &Context<PantallaBiblioteca>,
 ) -> impl IntoElement {
     let id = e.id.clone();
-    let mut texto = div().flex_1().min_w_0().flex().flex_col().child(Texto::cuerpo(e.titulo.clone(), tema.texto_fuerte).peso(600).una_linea());
+    let titulo = comun::titulo_obra(e).to_owned();
+    let mut texto = div().flex_1().min_w_0().flex().flex_col().child(div().flex().items_center().gap(px(5.0))
+        .child(div().min_w_0().child(Texto::cuerpo(titulo, tema.texto_fuerte).peso(600).una_linea()))
+        .children(comun::chapa_entrega(e, false, cx)));
     if let Some(fila) = chapas_de_fila(e, chapas.as_ref(), cx) {
         texto = texto.child(div().h(px(6.0))).child(fila);
     }

@@ -7,6 +7,7 @@ use gpui_kit::AnimationExt as _;
 use gpui_kit::{div, linear_color_stop, linear_gradient, point, prelude::*, px, relative, AnyElement, BoxShadow, Context, Div, Rgba, SharedString};
 use todo_aplicacion::biblioteca::progreso::{self, Chapas, Franja};
 use todo_aplicacion::biblioteca::textos;
+use todo_aplicacion::Espacio;
 use todo_dominio::biblioteca::ElementoBiblioteca;
 use todo_dominio::enumerados::EstadoBiblioteca;
 use todo_ui_kit::icono::Icono;
@@ -80,7 +81,7 @@ pub fn rejilla(p: &PantallaBiblioteca, tema: &Tema, cx: &Context<PantallaBibliot
         .iter()
         .map(|e| {
             let datos = Tarjeta { e, logros: p.logros.get(&e.id).copied(), chapas: progreso::chapas(e, todos), ids: ids.clone(), sobre: p.sobre_portada(&e.id) };
-            datos.dibujar(r, cx).into_any_element()
+            datos.dibujar(r, espacio, cx).into_any_element()
         })
         .collect();
     let mut columna = div().flex().flex_col().gap(px(SEPARACION_FILAS)).pl(px(MARGEN[0])).pt(px(MARGEN[1])).pr(px(MARGEN[2])).pb(px(MARGEN[3]));
@@ -114,13 +115,14 @@ impl Tarjeta<'_> {
         self.e.tipo == todo_dominio::enumerados::TipoBiblioteca::Juego && self.logros.is_some_and(|(h, t)| t > 0 && h >= t)
     }
 
-    fn dibujar(self, r: Reparto, cx: &Context<PantallaBiblioteca>) -> impl IntoElement {
+    fn dibujar(self, r: Reparto, espacio: &Espacio, cx: &Context<PantallaBiblioteca>) -> impl IntoElement {
         let e = self.e;
         let platino = self.todos_los_logros();
         let franja = progreso::franja(e, self.logros);
-        let (borde, ancho_borde) = if platino { (Some(argb(0xFFE8_F0FD)), 2.0) } else { (comun::color_borde(e.estado), 4.0) };
+        let (borde, ancho_borde) = if platino { (argb(0xFFE8_F0FD), 2.0) } else { (comun::color_borde(espacio, e.estado), 4.0) };
+        let avance = comun::color_borde(espacio, EstadoBiblioteca::EnCurso);
         let id = SharedString::from(format!("portada-{}", e.id));
-        let mut tarjeta = div()
+        let tarjeta = div()
             .id(id)
             .group("portada")
             .relative()
@@ -136,11 +138,9 @@ impl Tarjeta<'_> {
             .child(velo())
             .children(chapas_derecha(e, platino))
             .child(rotulo(e, self.chapas.as_ref(), franja.is_some(), cx))
-            .children(franja.map(barra_progreso))
-            .child(div().absolute().top(px(8.0)).left(px(8.0)).child(chapa_tipo(e)));
-        if let Some(color) = borde {
-            tarjeta = tarjeta.child(div().absolute().inset_0().rounded(px(7.0)).border(px(ancho_borde)).border_color(color));
-        }
+            .children(franja.map(|f| barra_progreso(f, avance)))
+            .child(div().absolute().top(px(8.0)).left(px(8.0)).child(chapa_tipo(e)))
+            .child(div().absolute().inset_0().rounded(px(7.0)).border(px(ancho_borde)).border_color(borde));
         let (id, ids) = (e.id.clone(), self.ids);
         let sobre = self.sobre;
         let clave = e.id.clone();
@@ -273,28 +273,34 @@ fn rotulo(e: &ElementoBiblioteca, chapas: Option<&Chapas>, con_franja: bool, cx:
         .items_center()
         .opacity(0.0)
         .group_hover("portada", |s| s.opacity(1.0).bottom(px(abajo_encima)))
-        .child(div().w_full().child(Texto::new(e.titulo.clone(), BLANCO).tam(13.0).peso(800).una_linea().centrado()))
-        .children(chapas.map(|c| div().pt(px(6.0)).child(chapas_coleccion(e, c, cx))))
+        .child(div().w_full().flex().justify_center().items_center().gap(px(5.0))
+            .child(div().min_w_0().child(Texto::new(comun::titulo_obra(e).to_owned(), BLANCO).tam(13.0).peso(800).una_linea()))
+            .children(comun::chapa_entrega(e, true, cx)))
+        .children(chapas.map(|c| div().max_w_full().pt(px(6.0)).child(chapas_coleccion(e, c, cx))))
         .children(fecha)
 }
 
-/// Chapas compactas sobre fondo oscuro: universo encima y saga con entrega.
+/// Universo, saga y entrega en una fila si caben; saga y entrega juntas.
 fn chapas_coleccion(e: &ElementoBiblioteca, c: &Chapas, cx: &Context<PantallaBiblioteca>) -> Div {
     let chapa = |texto: &str| comun::chapa_coleccion(texto, e.tipo, true, cx);
     let fila = div().flex().max_w_full().gap(px(5.0)).child(chapa(&c.saga)).children(c.entrega.as_deref().map(|n| chapa(n).flex_none()));
-    let columna = div().flex().flex_col().items_center().max_w_full();
-    match &c.universo {
-        Some(u) => columna.child(chapa(u)).child(div().h(px(4.0))).child(fila),
-        None => columna.child(fila),
-    }
+    div()
+        .flex()
+        .flex_wrap()
+        .justify_center()
+        .max_w_full()
+        .gap_x(px(5.0))
+        .gap_y(px(4.0))
+        .children(c.universo.as_deref().map(|u| chapa(u).max_w_full()))
+        .child(fila)
 }
 
 /// Franja degradada con el texto, el porcentaje y la barra.
-pub(super) fn barra_progreso(franja: Franja) -> Div {
+pub(super) fn barra_progreso(franja: Franja, color: Rgba) -> Div {
     let porcentaje = franja.porcentaje().map(|n| div().pl(px(6.0)).flex_none().child(Texto::new(format!("{n} %"), argb(0xFFF3_C77A)).tam(12.0).peso(800)));
     let texto = div().flex_1().min_w_0().child(Texto::new(franja.texto.clone(), BLANCO).tam(12.0).peso(700).una_linea());
     let barra = franja.fraccion.map(|f| {
-        let lleno = div().h_full().w(relative(f as f32)).bg(argb(comun::NARANJA));
+        let lleno = div().h_full().w(relative(f as f32)).bg(color);
         div().mt(px(6.0)).h(px(4.0)).w_full().rounded(px(3.0)).overflow_hidden().bg(con_alfa(BLANCO, 0.22)).child(lleno)
     });
     let fondo = linear_gradient(180.0, linear_color_stop(argb(0x0000_0000), 0.0), linear_color_stop(argb(0xE000_0000), 0.6));

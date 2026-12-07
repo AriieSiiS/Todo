@@ -197,7 +197,7 @@ fn filas(r: &Resumen<'_>, a: &Resumen<'_>) -> Vec<Fila> {
         }
         (Resumen::Pantalla(p), Resumen::Pantalla(pa)) => {
             filas.push(fila("Películas", pa.peliculas.len() as f64, p.peliculas.len() as f64));
-            filas.push(fila("Series", pa.series.len() as f64, p.series.len() as f64));
+            filas.push(fila("Temporadas", pa.series.len() as f64, p.series.len() as f64));
             filas.push(fila("Horas de pantalla", pa.minutos_totales() as f64 / 60.0, p.minutos_totales() as f64 / 60.0));
         }
         (Resumen::Juegos(j), Resumen::Juegos(ja)) => filas.push(fila("Logros", ja.logros.len() as f64, j.logros.len() as f64)),

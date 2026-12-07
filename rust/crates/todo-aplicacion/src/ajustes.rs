@@ -3,10 +3,20 @@
 
 use chrono::{Duration, NaiveDate, Timelike};
 use serde_json::{json, Map, Value};
-use todo_dominio::enumerados::Seccion;
+use todo_dominio::enumerados::{EstadoBiblioteca, Seccion};
 use todo_dominio::fecha::FechaHora;
 
 use crate::Espacio;
+
+const MARCOS_BIBLIOTECA: &str = "libraryFrameColors";
+
+fn clave_marco(estado: EstadoBiblioteca) -> &'static str {
+    match estado {
+        EstadoBiblioteca::Pendiente => "pending",
+        EstadoBiblioteca::EnCurso => "inProgress",
+        EstadoBiblioteca::Completado => "completed",
+    }
+}
 
 /// Secciones que se pueden ocultar (`_seccionesOcultables`).
 pub const OCULTABLES: [Seccion; 11] = [
@@ -80,6 +90,21 @@ fn objeto(valor: &mut Value) -> &mut Map<String, Value> {
 }
 
 impl Espacio {
+    pub fn color_marco_biblioteca(&self, estado: EstadoBiblioteca) -> u32 {
+        let defecto = match estado {
+            EstadoBiblioteca::Pendiente => 0xFF76_8DB0,
+            EstadoBiblioteca::EnCurso => 0xFFE8_A23B,
+            EstadoBiblioteca::Completado => 0xFF5F_7F49,
+        };
+        let guardado = self.estado.visibilidad.get(MARCOS_BIBLIOTECA).and_then(|v| v.get(clave_marco(estado)));
+        guardado.and_then(Value::as_u64).and_then(|v| u32::try_from(v).ok()).unwrap_or(defecto) | 0xFF00_0000
+    }
+
+    pub fn poner_color_marco_biblioteca(&mut self, estado: EstadoBiblioteca, color: u32) {
+        let marcos = self.visibilidad_mut().entry(MARCOS_BIBLIOTECA).or_insert_with(|| json!({}));
+        objeto(marcos).insert(clave_marco(estado).into(), json!(color | 0xFF00_0000));
+    }
+
     // --- Visibilidad --------------------------------------------------
 
     pub(crate) fn visibilidad_mut(&mut self) -> &mut Map<String, Value> {

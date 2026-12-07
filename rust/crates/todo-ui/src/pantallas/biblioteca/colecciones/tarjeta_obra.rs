@@ -28,7 +28,7 @@ const VERDE_BOTON: u32 = 0xFF60_7A4D;
 /// Lo que comparten las portadas de la saga.
 pub struct Contexto<'a> {
     pub d: &'a Detalle,
-    pub v: &'a Vista,
+    pub v: &'a Vista<'a>,
     pub e: &'a Espacio,
     /// Las obras que se ven, para pasar de una a otra en su ficha.
     pub lista: Rc<Vec<ElementoBiblioteca>>,
@@ -76,7 +76,7 @@ fn boton_cubierta(id: String, aviso: &'static str, icono: char, color: u32) -> S
 }
 
 /// Título y fecha, que aparecen con el ratón.
-fn rotulo(obra: &ElementoBiblioteca, fecha: Option<String>, con_franja: bool) -> Div {
+fn rotulo(obra: &ElementoBiblioteca, fecha: Option<String>, con_franja: bool, cx: &Context<PantallaBiblioteca>) -> Div {
     let fecha = fecha.map(|f| {
         div().pt(px(5.0)).opacity(0.0).group_hover("portada", |s| s.opacity(1.0)).child(Texto::new(f, con_alfa(argb(BLANCO), 0.70)).tam(12.0).peso(600))
     });
@@ -90,7 +90,9 @@ fn rotulo(obra: &ElementoBiblioteca, fecha: Option<String>, con_franja: bool) ->
         .items_center()
         .opacity(0.0)
         .group_hover("portada", |s| s.opacity(1.0))
-        .child(div().w_full().child(Texto::new(obra.titulo.clone(), argb(BLANCO)).tam(13.0).peso(800).max_lineas(2).centrado()))
+        .child(div().w_full().flex().justify_center().items_center().gap(px(5.0))
+            .child(div().min_w_0().child(Texto::new(comun::titulo_obra(obra).to_owned(), argb(BLANCO)).tam(13.0).peso(800).max_lineas(2)))
+            .children(comun::chapa_entrega(obra, true, cx)))
         .children(fecha)
 }
 
@@ -111,7 +113,8 @@ pub fn tarjeta(x: &Contexto, obra: &ElementoBiblioteca, (ancho, alto): (f32, f32
     let franja = ficha.and_then(|f| progreso::franja(f, x.logros.get(&f.id).copied()));
     let seleccionando = x.d.seleccionando && !x.v.ver_quitadas;
     let seleccionada = x.d.seleccion.contains(&obra.id);
-    let borde: Option<Rgba> = if seleccionada { Some(argb(VERDE_CLARO)) } else { estado.and_then(comun::color_borde) };
+    let borde: Option<Rgba> = if seleccionada { Some(argb(VERDE_CLARO)) } else { estado.map(|s| comun::color_borde(x.e, s)) };
+    let avance = comun::color_borde(x.e, EstadoBiblioteca::EnCurso);
     let mut tarjeta = div()
         .id(SharedString::from(format!("coleccion-obra-{}", obra.id)))
         .group("portada")
@@ -126,8 +129,8 @@ pub fn tarjeta(x: &Contexto, obra: &ElementoBiblioteca, (ancho, alto): (f32, f32
         .hover(|s| s.shadow(vec![sombra(0.26, (11.0, 22.0))]))
         .child(div().absolute().inset_0().rounded(px(7.0)).overflow_hidden().child(comun::portada_de(obra.portada.as_deref(), obra.tipo, 44.0, 7.0)))
         .child(portadas::velo())
-        .child(rotulo(obra, fecha(obra, estado, ficha), franja.is_some()))
-        .children(franja.map(portadas::barra_progreso));
+        .child(rotulo(obra, fecha(obra, estado, ficha), franja.is_some(), cx))
+        .children(franja.map(|f| portadas::barra_progreso(f, avance)));
     if let Some(color) = borde {
         tarjeta = tarjeta.child(div().absolute().inset_0().rounded(px(7.0)).border(px(4.0)).border_color(color));
     }
@@ -187,7 +190,10 @@ fn esquinas(
 /// Clic: marca la selección o abre la ficha; clic derecho: el menú.
 fn acciones(x: &Contexto, obra: &ElementoBiblioteca, tarjeta: Stateful<Div>, seleccionando: bool, cx: &Context<PantallaBiblioteca>) -> Stateful<Div> {
     let (id, lista, quitada) = (obra.id.clone(), x.lista.clone(), x.v.ver_quitadas);
-    let clic = cx.listener(move |p, _, window, cx| {
+    let clic = cx.listener(move |p, evento, window, cx| {
+        if super::arrastre::fue_arrastre(evento) {
+            return;
+        }
         if seleccionando {
             let id = id.clone();
             p.con_detalle(cx, |d| {

@@ -81,8 +81,9 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
       carpeta (Flutter lo hace tras reiniciar).
 - [x] Calendario: mes, semana, agenda, día, detalle y diálogos de evento y
       de bloque, con selectores de fecha y hora propios del kit.
-      Sin Google Calendar (por decisión de Ale la versión en Rust no se
-      sincroniza).
+      En Mes, la navegación y «Hoy» comparten barra con las pestañas. La
+      cuadrícula usa las semanas que incluyen algún día del mes y muestra las
+      entradas que caben en cada día. «+N más» cuenta las que quedan fuera.
 - [x] Ropa: Armario (búsqueda, píldoras, rejilla), ficha, editor de prenda
       (imagen elegida o pegada, normalizada como en Flutter), Conjuntos (ver,
       nuevo, editar, render), Planificador, Lavandería, Maletas (lista,
@@ -129,6 +130,37 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
       plantillas, emoji, categorías e imágenes, archivadas y nota rápida desde
       Hoy (también con Ctrl+Mayús+N).
 - [x] Biblioteca: portadas, columnas y panel de un tipo con sus filtros;
+  Ajustes → Marcos de Biblioteca permite elegir un color para cada estado.
+  Los menús separan las acciones de estado de «Editar portada y datos» y
+  se puede seleccionar y copiar el texto de las fichas y de la colección.
+  Los botones del pie mantienen sus etiquetas en una línea. Los editores
+  empiezan directamente por sus campos y Colecciones muestra la rejilla
+  sin cabecera plegable cuando solo hay un grupo visible.
+  Las colecciones mixtas aparecen en cada sección aplicable y en «De varios
+  tipos». Cada tarjeta abre la colección filtrada como se está mostrando.
+  En Biblioteca y Propósitos, el botón derecho sobre el espacio libre
+  abre las opciones de alta manual. Las acciones de cabecera tienen
+  ayuda al pasar el ratón y las etiquetas de portada comparten fila si caben.
+  Las series se guardan por temporadas numeradas y comparten la portada
+  al incorporarse. Los propósitos también se cuentan por temporada.
+  La ficha muestra el número de temporada y abre «Ver temporadas», con
+  las acciones de edición de Colecciones. Wrapped cuenta las temporadas
+  por separado y destaca las series cuyas temporadas conocidas ya has visto.
+  Los mangas con tomos se registran por entrega desde «Ver tomos». Cada
+  entrega conserva estado, portada y capítulos propios. Wrapped distingue
+  libros y tomos, y señala cuándo se terminan todos los tomos disponibles.
+  La portada del tomo omite la etiqueta de saga si repite su título.
+  En una colección abierta, arrastrar una portada dentro de su apartado
+  o una cabecera cambia el orden. Se guarda la posición en la que se
+  soltó y el orden de las obras ocultas se conserva.
+  Al dividir una ficha antigua, la fecha y el progreso detallado quedan en
+  la temporada identificada. Las anteriores se marcan vistas si el progreso
+  indica que ya se llegó a una posterior, sin asignarles un día de visionado.
+  Las películas con título en castellano conservan el título original
+  al comienzo de sus notas, junto con la sinopsis y las notas previas.
+  Cuando el original está en otro idioma, se anota también el título en
+  inglés. El incremento de episodios y capítulos se ofrece en obras
+  pendientes o en curso.
       panel lateral (Recientes, Años y Totales); menú del clic derecho,
       borrar, progreso y valoración al completar; editor de obras y de
       propósitos; ficha con Información, Citas, Estadísticas y Logros; lista

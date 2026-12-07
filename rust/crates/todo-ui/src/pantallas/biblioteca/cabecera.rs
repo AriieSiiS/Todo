@@ -5,35 +5,44 @@ use chrono::Datelike;
 use gpui_kit::{div, prelude::*, px, Context, Div, SharedString};
 use todo_aplicacion::biblioteca::textos;
 use todo_dominio::enumerados::{EstadoBiblioteca, TipoBiblioteca};
-use todo_ui_kit::{boton, iconos as i, pagina, pastilla, pestanas, Tema};
+use todo_ui_kit::{boton, globo, iconos as i, pagina, pastilla, pestanas, Tema};
 
 use super::{comun, Area, PantallaBiblioteca};
 
 pub fn cabecera(p: &PantallaBiblioteca, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div {
     let f = &p.filtros[p.cual()];
-    let mut acciones = div().flex().flex_wrap().justify_end().items_start().gap(px(12.0));
+    let mut acciones = div().flex().flex_wrap().justify_end().items_center().gap(px(12.0));
     let tipo = (p.area != Area::Colecciones).then_some(f.tipo).flatten();
     if tipo == Some(TipoBiblioteca::Juego) {
         let ocupado = p.actualizando == Some(super::steam::Actualizando::Vista);
         acciones = acciones.child(super::steam::boton_actualizar("actualizar-logros", super::steam::ICONO_VISTA, ocupado, tema, cx));
     }
-    acciones = acciones
-        .child(boton::de_icono("wrapped-biblioteca", i::AUTO_AWESOME_ROUNDED, tema.m3_icono).on_click(cx.listener(|p, _, _, cx| p.abrir_centro_wrapped(cx))));
+    acciones = acciones.child(
+        boton::de_icono("wrapped-biblioteca", i::AUTO_AWESOME_ROUNDED, tema.m3_icono)
+            .tooltip(globo::de("Wrapped de Biblioteca"))
+            .on_click(cx.listener(|p, _, _, cx| p.abrir_centro_wrapped(cx))),
+    );
     if tipo == Some(TipoBiblioteca::Libro) {
         let club = p.datos.read(cx).espacio.club_lectura_visible();
         if club {
-            let club = boton::de_icono("club-lectura", i::GROUPS_OUTLINED, tema.m3_icono).on_click(cx.listener(|p, _, _, cx| p.abrir_club(cx)));
+            let club = boton::de_icono("club-lectura", i::GROUPS_OUTLINED, tema.m3_icono)
+                .tooltip(globo::de("Club de lectura"))
+                .on_click(cx.listener(|p, _, _, cx| p.abrir_club(cx)));
             acciones = acciones.child(club);
         }
-        let citas = boton::de_icono("citas-libros", i::FORMAT_QUOTE_ROUNDED, tema.m3_icono).on_click(cx.listener(|p, _, window, cx| p.abrir_citas(window, cx)));
-        let anual = boton::de_icono("estadisticas-lectura", i::INSIGHTS_OUTLINED, tema.m3_icono).on_click(cx.listener(|p, _, _, cx| p.abrir_anual(cx)));
+        let citas = boton::de_icono("citas-libros", i::FORMAT_QUOTE_ROUNDED, tema.m3_icono)
+            .tooltip(globo::de("Citas de tus libros"))
+            .on_click(cx.listener(|p, _, window, cx| p.abrir_citas(window, cx)));
+        let anual = boton::de_icono("estadisticas-lectura", i::INSIGHTS_OUTLINED, tema.m3_icono)
+            .tooltip(globo::de("Estadísticas de lectura"))
+            .on_click(cx.listener(|p, _, _, cx| p.abrir_anual(cx)));
         acciones = acciones.child(citas).child(anual);
     }
     if p.propositos() || f.estado == Some(EstadoBiblioteca::Completado) {
         acciones = acciones.child(anios(p, tema, cx));
     }
     let texto = if p.propositos() { "Añadir propósito" } else { "Añadir a Biblioteca" };
-    let anadir = boton::accion_cabecera("anadir-biblioteca", i::ADD_ROUNDED, texto).on_click(cx.listener(|p, _, window, cx| {
+    let anadir = boton::accion_cabecera("anadir-biblioteca", i::ADD_ROUNDED, texto).h(px(38.0)).min_w(px(0.0)).px(px(15.0)).on_click(cx.listener(|p, _, window, cx| {
         let estado = p.filtros[0].estado.unwrap_or(EstadoBiblioteca::Completado);
         p.anadir(None, estado, window, cx);
     }));

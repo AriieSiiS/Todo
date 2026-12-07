@@ -1,8 +1,8 @@
-//! Pie de la ficha: Cerrar, Wiki (Obsidian), el enlace externo, la guía de
-//! Platino, Anterior / Siguiente y Editar.
+//! Acciones de la ficha, incluidos los tomos de un manga con colección.
 
 use gpui_kit::{div, prelude::*, px, Context, Div, MouseButton, SharedString, Stateful};
 use todo_aplicacion::biblioteca::ficha;
+use todo_aplicacion::Espacio;
 use todo_dominio::biblioteca::ElementoBiblioteca;
 use todo_dominio::enumerados::TipoBiblioteca;
 use todo_ui_kit::icono::Icono;
@@ -17,14 +17,26 @@ use super::PantallaBiblioteca;
 /// Icono y su tamaño.
 type ConIcono = Option<(char, f32)>;
 
-pub fn pie(f: &Ficha, e: &ElementoBiblioteca, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div {
-    let mut fila = div().pl(px(28.0)).pr(px(28.0)).pt(px(16.0)).pb(px(18.0)).flex().items_center().gap(px(10.0));
+pub fn pie(f: &Ficha, e: &ElementoBiblioteca, espacio: &Espacio, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div {
+    let mut fila = div().pl(px(28.0)).pr(px(28.0)).pt(px(16.0)).pb(px(18.0)).flex().flex_wrap().items_center().gap(px(10.0));
     fila = fila.child(secundario("ficha-cerrar", (None, None), "Cerrar", tema).on_click(cx.listener(|p, _, _, cx| p.cerrar_ficha(cx))));
     // Clic: abre la wiki (o deja elegirla); botón derecho: cambiarla.
     let wiki = secundario("ficha-wiki", (Some((i::AUTO_STORIES_OUTLINED, 18.0)), None), "Wiki", tema)
         .on_click(cx.listener(|p, _, window, cx| p.wiki(false, window, cx)))
         .on_mouse_down(MouseButton::Right, cx.listener(|p, _, window, cx| p.wiki(true, window, cx)));
     fila = fila.child(wiki);
+    if let Some(coleccion) = super::colecciones::catalogo().coleccion_de_tomos(espacio, e) {
+        let nombre = coleccion.nombre.clone();
+        let tomos = secundario("ficha-tomos", (Some((i::MENU_BOOK_OUTLINED, 18.0)), None), "Ver tomos", tema)
+            .on_click(cx.listener(move |p, _, _, cx| p.abrir_coleccion_de(&nombre, cx)));
+        fila = fila.child(tomos);
+    }
+    if e.temporada.is_some() {
+        let id = e.id.clone();
+        let temporadas = secundario("ficha-temporadas", (Some((i::MOVIE_CREATION_OUTLINED, 18.0)), None), "Ver temporadas", tema)
+            .on_click(cx.listener(move |p, _, _, cx| p.abrir_temporadas(&id, cx)));
+        fila = fila.child(temporadas);
+    }
     if let Some(enlace) = ficha::enlace_externo(e.enlace.as_deref()) {
         let texto = format!("Abrir en {}", ficha::nombre_ficha_externa(e.tipo));
         fila = fila.child(secundario("ficha-enlace", (Some((i::OPEN_IN_NEW_ROUNDED, 18.0)), None), texto, tema).on_click(move |_, _, cx| cx.open_url(&enlace)));
@@ -68,6 +80,7 @@ pub(super) fn secundario(id: &'static str, (antes, despues): (ConIcono, ConIcono
     div()
         .id(id)
         .relative()
+        .flex_none()
         .h(px(ALTO))
         .min_w(px(100.0 - DENSIDAD))
         .pl(px(izquierda))
@@ -82,7 +95,7 @@ pub(super) fn secundario(id: &'static str, (antes, despues): (ConIcono, ConIcono
         .hover(move |s| s.bg(encima))
         .child(borde(tema, 8.0))
         .children(antes.map(icono))
-        .child(Texto::boton(texto, tinta))
+        .child(Texto::boton(texto, tinta).una_linea())
         .children(despues.map(icono))
 }
 
@@ -96,6 +109,7 @@ pub(super) fn verde(id: &'static str, icono: char, texto: &'static str) -> State
     let blanco = argb(0xFFFF_FFFF);
     div()
         .id(id)
+        .flex_none()
         .h(px(ALTO))
         .min_w(px(124.0 - DENSIDAD))
         .pl(px(16.0))
@@ -108,5 +122,5 @@ pub(super) fn verde(id: &'static str, icono: char, texto: &'static str) -> State
         .bg(argb(0xFF60_7A4D))
         .cursor_pointer()
         .child(Icono::new(icono, blanco).tam(18.0))
-        .child(Texto::boton(texto, blanco))
+        .child(Texto::boton(texto, blanco).una_linea())
 }

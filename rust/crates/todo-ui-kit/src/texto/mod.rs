@@ -10,9 +10,11 @@
 
 pub(crate) mod elemento;
 pub(crate) mod maquetar;
+mod seleccion;
 
 use gpui_kit::{prelude::*, App, FontWeight, Rgba, SharedString, Window};
 
+use crate::campo::marcas::Tramo;
 use crate::fuentes;
 use elemento::ElementoTexto;
 
@@ -40,9 +42,15 @@ pub struct Texto {
     cursiva: bool,
     tabular: bool,
     alineacion: Alineacion,
+    tramos: Vec<Tramo>,
 }
 
 impl Texto {
+    /// Texto de solo lectura que se puede seleccionar y copiar.
+    pub fn seleccionable(self, id: impl Into<gpui_kit::ElementId>) -> impl IntoElement {
+        seleccion::Seleccionable::new(id.into(), self)
+    }
+
     pub fn new(contenido: impl Into<SharedString>, color: Rgba) -> Self {
         Self {
             contenido: contenido.into(),
@@ -59,7 +67,13 @@ impl Texto {
             cursiva: false,
             tabular: false,
             alineacion: Alineacion::Inicio,
+            tramos: Vec::new(),
         }
+    }
+
+    pub fn tramos(mut self, tramos: Vec<Tramo>) -> Self {
+        self.tramos = tramos;
+        self
     }
 
     /// Tamaño de letra actual.

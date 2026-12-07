@@ -69,7 +69,7 @@ fn de_tipo(tipo: TipoBiblioteca) -> (gpui_kit::Rgba, char) {
 fn reparto(r: &Resumen<'_>, l: &Lienzo, _: &mut Window) -> AnyElement {
     let Some(g) = de(r) else { return vacio() };
     let filas: Vec<(TipoBiblioteca, &str, &[Obra<'_>])> = [
-        (TipoBiblioteca::Libro, "libros", g.libros.comun.terminados.as_slice()),
+        (TipoBiblioteca::Libro, "lecturas", g.libros.comun.terminados.as_slice()),
         (TipoBiblioteca::PeliSerie, "series y pelis", g.pantalla.comun.terminados.as_slice()),
         (TipoBiblioteca::Juego, "juegos", g.juegos.comun.terminados.as_slice()),
     ]

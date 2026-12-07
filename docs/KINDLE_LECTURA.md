@@ -147,8 +147,15 @@ Solo cambia `footer.lua`; sus copias de mantenimiento en Windows se actualizan
 por hash, sin recompilar Flutter porque no cambia su código.
 
 Las fichas de los libros integran una tercera pestaña «Estadísticas», con tiempo
-leído, páginas registradas, días de lectura, ritmo y actividad. Biblioteca ofrece
-«Tu año de lectura» desde su cabecera: selector de año, tiempo, días, páginas,
+leído, páginas registradas, días de lectura, ritmo y actividad. El calendario de
+calor y «Por días» marcan la primera lectura registrada con una estrella y el
+día de finalización con una marca de verificación. La fecha de finalización se
+toma de la ficha completada, aunque ese día no tenga lectura registrada. La
+leyenda muestra las fechas disponibles incluso si quedan fuera del tramo visible.
+«Por meses» marca el inicio y el fin cuando corresponden a meses distintos.
+Si abarcan varios años, muestra ambos meses y los demás meses con actividad,
+identificados por año. Biblioteca ofrece «Tu año de lectura» desde su cabecera:
+selector de año, tiempo, días, páginas,
 libros terminados, actividad mensual y libros con más tiempo de lectura. El
 resumen abre en Actividad → Mes a mes. Desde esa fila se puede cambiar a
 «Calendario» o «Ritmo». El gráfico «Ritmo de lectura» muestra las páginas por
@@ -303,6 +310,19 @@ Usar las herramientas de Calibre con un único escritor y comprobar que texto,
 La columna «Páginas» de Calibre recoge el total de la edición de referencia.
 Si el EPUB no trae un mapa editorial, se puede incorporar una lista de páginas
 fijas sobre el texto, señalando en sus metadatos que sus saltos son calculados.
+
+Para *Horus, señor de la guerra* y *Falsos dioses* la referencia física es
+Minotauro (ISBN 9788445003091 y 9788445003107), de 352 páginas cada uno.
+KOReader calcula los saltos sobre el texto y aplica el mismo mapa al progreso,
+las citas y las estadísticas. En *Horus* se sustituye el mapa calculado anterior
+de 320 páginas sin modificar el EPUB, las posiciones ni la base nativa de
+estadísticas de KOReader.
+Las citas resuelven su capítulo desde la posición del subrayado. En ambos libros
+se conserva la numeración original y se añade la parte y los títulos del capítulo.
+
+El EPUB de *Panza de burro* de Editorial Barrett (ISBN 9788412135374) tiene
+176 páginas en el catálogo del Instituto Cervantes. Su archivo carece de
+saltos editoriales, así que KOReader calcula un mapa fijo con ese total.
 
 Al incorporar los libros de un Kindle se contrastan antes sus títulos, autores,
 ediciones y vínculos con las fichas existentes, incluidas las ya completadas.

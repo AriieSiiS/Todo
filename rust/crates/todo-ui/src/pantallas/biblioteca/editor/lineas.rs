@@ -208,7 +208,7 @@ fn peli(f: &mut Filas) {
         f.texto(Clave::Temporadas, "Temporadas disponibles");
         let encendido = f.e.d.nueva_temporada;
         f.interruptor(("nueva-temporada", "Próxima temporada", "Temporada confirmada"), encendido, |d| d.nueva_temporada = !d.nueva_temporada);
-        f.texto(Clave::ProgresoTemporada, "Temporada actual (opcional)");
+        f.si(f.e.d.temporada.is_none(), |f| f.texto(Clave::ProgresoTemporada, "Temporada actual (opcional)"));
         f.texto(Clave::ProgresoActual, "Episodios vistos");
         f.texto(Clave::ProgresoTotal, "Total de episodios de la temporada");
     });

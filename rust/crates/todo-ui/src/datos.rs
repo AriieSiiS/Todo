@@ -26,11 +26,16 @@ pub struct Datos {
 }
 
 impl Datos {
-    pub fn crear(espacio: Espacio, ruta: std::path::PathBuf, avisos: Avisos, cx: &mut App) -> Entity<Self> {
+    pub fn crear(mut espacio: Espacio, ruta: std::path::PathBuf, avisos: Avisos, cx: &mut App) -> Entity<Self> {
         let (envio, recepcion) = unbounded();
         let escritor = Escritor::iniciar(ruta, move |resultado| {
             let _ = envio.unbounded_send(resultado);
         });
+        let series = espacio.desglosar_series_guardadas();
+        let mangas = crate::pantallas::biblioteca::colecciones::catalogo().desglosar_mangas(&mut espacio);
+        if series || mangas {
+            escritor.guardar(espacio.estado.clone());
+        }
         avisos.programar(espacio.planes_de_aviso());
         let datos = cx.new(|_| Self { espacio, escritor, guardado: None, ultimo_guardado: None, avisos, tarea_pedida: None, google: Default::default() });
         escuchar_guardados(&datos, recepcion, cx);

@@ -5,6 +5,25 @@ use std::ops::Range;
 
 use unicode_segmentation::UnicodeSegmentation;
 
+use super::{marcas, Instantanea};
+
+/// Rodea la selección sin reemplazar sus letras ni su formato.
+pub(super) fn entre_comillas(estado: &mut Instantanea) {
+    let inicio = estado.seleccion.start;
+    let fin = estado.seleccion.end;
+    let largo = estado.texto.len();
+    let apertura = '«';
+    let cierre = '»';
+    if !estado.tramos.is_empty() {
+        let liso = marcas::Formato::default();
+        let tramos = marcas::reemplazar(&estado.tramos, largo, fin..fin, cierre.len_utf8(), &liso);
+        estado.tramos = marcas::reemplazar(&tramos, largo + cierre.len_utf8(), inicio..inicio, apertura.len_utf8(), &liso);
+    }
+    estado.texto.insert(fin, cierre);
+    estado.texto.insert(inicio, apertura);
+    estado.seleccion = (inicio + apertura.len_utf8())..(fin + apertura.len_utf8());
+}
+
 /// Límite de letra anterior a `i` (una letra puede ocupar varios bytes).
 pub fn anterior(texto: &str, i: usize) -> usize {
     texto.grapheme_indices(true).rev().find_map(|(j, _)| (j < i).then_some(j)).unwrap_or(0)
@@ -70,6 +89,25 @@ pub fn rango_desde_utf16(texto: &str, r: &Range<usize>) -> Range<usize> {
 #[cfg(test)]
 mod pruebas {
     use super::*;
+    use crate::campo::marcas::{Formato, Tramo, NEGRITA};
+
+    #[test]
+    fn las_comillas_conservan_el_formato_y_la_seleccion() {
+        let formato = Formato { bits: NEGRITA, enlace: None };
+        let mut estado = Instantanea { texto: "Una raíz viva".into(), tramos: vec![Tramo { rango: 4..9, formato: formato.clone() }], seleccion: 4..14 };
+        entre_comillas(&mut estado);
+        assert_eq!(estado.texto, "Una «raíz viva»");
+        assert_eq!(&estado.texto[estado.seleccion], "raíz viva");
+        assert_eq!(estado.tramos, [Tramo { rango: 6..11, formato }]);
+    }
+
+    #[test]
+    fn sin_seleccion_el_cursor_queda_entre_las_comillas() {
+        let mut estado = Instantanea { texto: "Sí".into(), tramos: Vec::new(), seleccion: 3..3 };
+        entre_comillas(&mut estado);
+        assert_eq!(estado.texto, "Sí«»");
+        assert_eq!(estado.seleccion, 5..5);
+    }
 
     #[test]
     fn letras_de_varios_bytes() {

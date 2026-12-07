@@ -4,15 +4,16 @@
 use std::rc::Rc;
 
 use gpui_kit::{div, prelude::*, px, AnyElement, App, AppContext, ClipboardItem, Context, Div, Entity, SharedString, Window};
-use todo_aplicacion::biblioteca::citas::{self, CambioCita, Cita};
+use todo_aplicacion::biblioteca::citas::{self, CambioCita, Cita, TramoCita};
 use todo_dominio::biblioteca::ElementoBiblioteca;
+use todo_ui_kit::campo::marcas::{Formato, Tramo, CURSIVA, NEGRITA, SUBRAYADO, TACHADO};
 use todo_ui_kit::campo::{Campo, Estilo};
 use todo_ui_kit::dialogo::{self, Dialogo};
 use todo_ui_kit::icono::Icono;
 use todo_ui_kit::superficie::borde_de_color;
 use todo_ui_kit::tema::con_alfa;
 use todo_ui_kit::texto::Texto;
-use todo_ui_kit::{boton, iconos as i, marco, Tema};
+use todo_ui_kit::{boton, globo, iconos as i, marco, Tema};
 
 use super::ficha_ui::{superficie, PRIORIDAD};
 use super::PantallaBiblioteca;
@@ -41,11 +42,19 @@ struct Medicion {
 }
 
 fn texto_cita(c: &Cita, tema: &Tema) -> Texto {
-    Texto::new(c.texto.clone(), tema.m3_sobre_menu).tam(14.0).alto(1.35).max_lineas(5)
+    Texto::new(c.texto.clone(), tema.m3_sobre_menu).tam(14.0).alto(1.35).max_lineas(5).tramos(tramos(&c.formato_texto, 0))
 }
 
 pub(super) fn texto_nota(c: &Cita, tema: &Tema) -> Option<Texto> {
-    (!c.nota.is_empty()).then(|| Texto::new(format!("Nota: {}", c.nota), tema.m3_variante).tam(13.0).alto(1.3).cursiva().max_lineas(2))
+    nota_formateada(c, tema).map(|t| t.tam(13.0).alto(1.3).max_lineas(2))
+}
+
+pub(super) fn nota_formateada(c: &Cita, tema: &Tema) -> Option<Texto> {
+    (!c.nota.is_empty()).then(|| Texto::cuerpo(format!("Nota: {}", c.nota), tema.m3_variante).cursiva().tramos(tramos(&c.formato_nota, "Nota: ".len())))
+}
+
+pub(super) fn tramos(formato: &[TramoCita], desplazamiento: usize) -> Vec<Tramo> {
+    formato.iter().map(|t| Tramo { rango: (t.inicio + desplazamiento)..(t.fin + desplazamiento), formato: Formato { bits: t.marcas, enlace: None } }).collect()
 }
 
 /// `_BookQuoteLayout`: 26 de relleno, 32 de cabecera, 8 y el texto.
@@ -184,13 +193,14 @@ impl PantallaBiblioteca {
 
     fn editar_cita(&mut self, obra: &str, cita: &Cita, window: &mut Window, cx: &mut Context<Self>) {
         let estilo = Estilo::campo(&Tema::actual(cx));
-        let etiquetas = ["Texto de la cita", cita.etiqueta_pagina, "Capítulo", "Nota personal"];
         let valores = [&cita.texto, &cita.pagina, &cita.capitulo, &cita.nota];
-        let lineas = [(3, Some(5)), (1, Some(1)), (1, Some(1)), (2, Some(3))];
-        let campos =
-            [0, 1, 2, 3].map(|n| cx.new(|cx| Campo::new(valores[n].clone(), estilo, window, cx).etiqueta(etiquetas[n]).lineas(lineas[n].0, lineas[n].1)));
+        let lineas = [(4, Some(6)), (1, Some(1)), (1, Some(1)), (2, Some(4))];
+        let campos = [0, 1, 2, 3].map(|n| cx.new(|cx| Campo::new(valores[n].clone(), estilo, window, cx).lineas(lineas[n].0, lineas[n].1)));
+        for (n, formato) in [(0, &cita.formato_texto), (3, &cita.formato_nota)] {
+            campos[n].update(cx, |c, cx| c.poner_contenido(valores[n].clone(), tramos(formato, 0), cx));
+        }
         for campo in &campos {
-            cx.subscribe(campo, |_, _, _: &todo_ui_kit::campo::EventoCampo, cx| cx.notify()).detach();
+            cx.observe(campo, |_, _, cx| cx.notify()).detach();
         }
         campos[0].update(cx, |c, cx| c.enfocar(window, cx));
         self.con_citas(cx, |c| c.editar = Some(Edicion { obra: obra.to_owned(), cita: cita.clone(), campos }));
@@ -200,7 +210,10 @@ impl PantallaBiblioteca {
         let Some(edicion) = self.estado_citas().and_then(|c| c.editar.as_ref()) else { return };
         let obra = edicion.obra.clone();
         let texto = |n: usize| edicion.campos[n].read(cx).texto().to_owned();
-        let cambio = CambioCita { texto: texto(0), pagina: texto(1), capitulo: texto(2), nota: texto(3) };
+        let formato = |n: usize| {
+            edicion.campos[n].read(cx).tramos().iter().map(|t| TramoCita { inicio: t.rango.start, fin: t.rango.end, marcas: t.formato.bits }).collect()
+        };
+        let cambio = CambioCita { texto: texto(0), pagina: texto(1), capitulo: texto(2), nota: texto(3), formato_texto: formato(0), formato_nota: formato(3) };
         let id = edicion.cita.id.clone();
         let mut hecho = false;
         self.cambiar(cx, |e| hecho = e.editar_cita(&obra, &id, &cambio));
@@ -241,8 +254,13 @@ pub fn capas(estado: &EstadoCitas, window: &Window, cx: &Context<PantallaBibliot
     let mut capas = Vec::new();
     if let Some(c) = &estado.completa {
         let cerrar = con_yo(&yo, |c| c.completa = None);
-        let nota = texto_nota(c, &tema).map(|t| div().pt(px(16.0)).child(t));
-        let contenido = div().id("cita-completa").max_h(px(480.0)).overflow_y_scroll().child(Texto::cuerpo(c.texto.clone(), tema.m3_sobre_menu)).children(nota);
+        let nota = nota_formateada(c, &tema).map(|t| div().pt(px(16.0)).child(t));
+        let contenido = div()
+            .id("cita-completa")
+            .max_h(px(480.0))
+            .overflow_y_scroll()
+            .child(Texto::cuerpo(c.texto.clone(), tema.m3_sobre_menu).tramos(tramos(&c.formato_texto, 0)))
+            .children(nota);
         let boton = contorno("cerrar-cita", "Cerrar", cerrar.clone(), &tema);
         capas.push(Dialogo::new("Cita completa", contenido, move |w, cx| cerrar(w, cx)).accion(boton).prioridad(PRIORIDAD + 2).into_any_element());
     }
@@ -269,14 +287,95 @@ pub fn capas(estado: &EstadoCitas, window: &Window, cx: &Context<PantallaBibliot
 
 /// `_BookQuoteEditDialog`.
 fn editor(e: &Edicion, yo: &Yo, tema: &Tema, window: &Window, cx: &App) -> AnyElement {
-    let campo = |n: usize| marco::con_etiqueta(tema, &e.campos[n], None, window, cx);
-    let fila = div().flex().child(div().flex_1().min_w_0().child(campo(1))).child(div().w(px(12.0))).child(div().flex_1().min_w_0().child(campo(2)));
-    let contenido = div().flex().flex_col().gap(px(10.0)).child(campo(0)).child(fila).child(campo(3));
+    let ancho_ventana = f32::from(window.viewport_size().width);
+    let ancho = (ancho_ventana - 96.0).clamp(232.0, 680.0);
+    let campo = |n: usize, etiqueta: &'static str| {
+        let entidad = &e.campos[n];
+        let activo = entidad.read(cx).enfocado(window);
+        let color = if activo { tema.m3_primario } else { tema.m3_variante };
+        let titulo = div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .gap(px(4.0))
+            .child(Texto::pequeno(etiqueta, color))
+            .when(n == 0 || n == 3, |d| d.child(barra_formato(n, entidad, tema, cx)));
+        div().flex().flex_col().gap(px(4.0)).child(titulo).child(marco::campo(tema, activo, None, entidad.clone(), None))
+    };
+    let fila = div()
+        .flex()
+        .gap(px(12.0))
+        .child(div().w(px((ancho * 0.3).min(168.0))).child(campo(1, e.cita.etiqueta_pagina)))
+        .child(div().flex_1().min_w_0().child(campo(2, "Capítulo")));
+    let contenido = div()
+        .id("campos-editar-cita")
+        .w(px(ancho))
+        .max_h(px((f32::from(window.viewport_size().height) - 190.0).max(100.0)))
+        .overflow_y_scroll()
+        .flex()
+        .flex_col()
+        .gap(px(14.0))
+        .child(campo(0, "Texto de la cita"))
+        .child(fila)
+        .child(campo(3, "Nota personal"));
     let cerrar = con_yo(yo, |c| c.editar = None);
     let cancelar = contorno("cancelar-cita", "Cancelar", cerrar.clone(), tema);
+    let cerrar_cruz = cerrar.clone();
+    let cruz =
+        boton::de_icono("cerrar-editor-cita", i::CLOSE_ROUNDED, tema.m3_variante).tooltip(globo::de("Cerrar")).on_click(move |_, w, cx| cerrar_cruz(w, cx));
     let yo = yo.clone();
     let guardar = boton::relleno("guardar-cita", tema).child(boton::etiqueta("Guardar cita", tema.m3_sobre_primario)).on_click(move |_, _, cx| {
         let _ = yo.update(cx, |p, cx| p.guardar_cita(cx));
     });
-    Dialogo::new("Editar cita", contenido, move |w, cx| cerrar(w, cx)).accion(cancelar).accion(guardar).prioridad(PRIORIDAD + 2).into_any_element()
+    Dialogo::new("Editar cita", contenido, move |w, cx| cerrar(w, cx))
+        .sin_ancho_maximo()
+        .junto_al_titulo(cruz)
+        .accion(cancelar)
+        .accion(guardar)
+        .prioridad(PRIORIDAD + 2)
+        .into_any_element()
+}
+
+fn barra_formato(n: usize, campo: &Entity<Campo>, tema: &Tema, cx: &App) -> Div {
+    let botones = [
+        ("Negrita", "N", Some(NEGRITA)),
+        ("Cursiva", "C", Some(CURSIVA)),
+        ("Subrayado", "S", Some(SUBRAYADO)),
+        ("Tachado", "T", Some(TACHADO)),
+        ("Comillas angulares", "«»", None),
+    ];
+    let hover = con_alfa(tema.m3_primario, 0.10);
+    let fondo_activo = con_alfa(tema.m3_primario, 0.22);
+    div().flex().gap(px(2.0)).children(botones.into_iter().map(|(nombre, letra, marca)| {
+        let activa = marca.is_some_and(|m| campo.read(cx).formato_activo(m));
+        let campo = campo.clone();
+        let texto = Texto::new(letra, tema.m3_sobre_menu).tam(14.0).peso(if marca == Some(NEGRITA) { 700 } else { 500 }).tachado(marca == Some(TACHADO));
+        let texto = match marca {
+            Some(CURSIVA) => texto.cursiva(),
+            Some(SUBRAYADO) => texto.subrayado(),
+            _ => texto,
+        };
+        div()
+            .id((nombre, n))
+            .size(px(30.0))
+            .rounded(px(7.0))
+            .flex()
+            .items_center()
+            .justify_center()
+            .cursor_pointer()
+            .when(activa, |d| d.bg(fondo_activo))
+            .hover(move |d| d.bg(hover))
+            .tooltip(globo::de(nombre))
+            .child(texto)
+            .on_click(move |_, window, cx| {
+                campo.update(cx, |c, cx| {
+                    c.enfocar(window, cx);
+                    if let Some(marca) = marca {
+                        c.alternar_formato(marca, cx);
+                    } else {
+                        c.entre_comillas(window, cx);
+                    }
+                })
+            })
+    }))
 }

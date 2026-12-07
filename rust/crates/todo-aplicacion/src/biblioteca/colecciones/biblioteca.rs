@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use chrono::NaiveDate;
 use serde_json::Value;
 use todo_dominio::biblioteca::ElementoBiblioteca;
-use todo_dominio::enumerados::{EstadoBiblioteca, EstadoPublicacion, TipoBiblioteca};
+use todo_dominio::enumerados::{EstadoBiblioteca, TipoBiblioteca};
 
 use super::{clave_borrada, clave_obra, clave_orden, clave_orden_apartados, clave_portada, es_tomo, segun_orden, Catalogo, Coleccion, Grupo};
 use crate::biblioteca::editor::DatosObra;
@@ -17,42 +17,34 @@ use crate::Espacio;
 pub trait Portadas {
     /// `_copyLibraryCoverBytes`: copia con un nombre nuevo y da la ruta.
     fn copiar(&self, origen: &str) -> Option<String>;
-    /// `_portadaDeTomo`: copia una sola vez, con el nombre dado.
-    fn copiar_con_nombre(&self, origen: &str, nombre: &str) -> Option<String>;
 }
 
-/// `_obraEnBiblioteca`: la ficha de la obra, si existe. Los tomos de un
-/// manga comparten la de la serie; las enlazadas se reconocen por su clave y
-/// las demás por tipo y título.
+/// Busca la ficha individual de la obra en Biblioteca.
 pub fn obra_en_biblioteca<'a>(e: &'a Espacio, obra: &ElementoBiblioteca) -> Option<&'a ElementoBiblioteca> {
     let lista = &e.estado.biblioteca;
-    if es_tomo(obra) {
-        let serie = normalizar(obra.saga.as_deref().unwrap_or_default());
-        return lista
-            .iter()
-            .find(|i| i.tipo == TipoBiblioteca::Libro && (normalizar(&i.titulo) == serie || i.saga.as_deref().map(normalizar) == Some(serie.clone())));
+    if obra.temporada.is_some() {
+        if let Some(guardada) = e.obra(&obra.id).filter(|o| o.temporada == obra.temporada) {
+            return Some(guardada);
+        }
     }
     if let Some(clave) = obra.claves_catalogo.first() {
         if let Some(i) = lista.iter().find(|i| i.claves_catalogo.contains(clave)) {
             return Some(i);
         }
     }
+    if es_tomo(obra) {
+        return lista.iter().find(|i| es_tomo(i) && i.numero_saga == obra.numero_saga && clave_manga(i) == clave_manga(obra));
+    }
     let titulo = normalizar(&obra.titulo);
     lista.iter().find(|i| i.claves_catalogo.is_empty() && i.tipo == obra.tipo && normalizar(&i.titulo) == titulo)
 }
 
-/// `_estadoObra`: en un tomo, el suyo (leído, leyéndose o `None` sin leer).
 pub fn estado_obra(e: &Espacio, obra: &ElementoBiblioteca) -> Option<EstadoBiblioteca> {
-    let item = obra_en_biblioteca(e, obra)?;
-    if !es_tomo(obra) {
-        return Some(item.estado);
-    }
-    let tomo = obra.numero_saga?;
-    if item.tomos_leidos.contains(&tomo) {
-        Some(EstadoBiblioteca::Completado)
-    } else {
-        (item.tomo_actual == Some(tomo)).then_some(EstadoBiblioteca::EnCurso)
-    }
+    obra_en_biblioteca(e, obra).map(|i| i.estado)
+}
+
+fn clave_manga(obra: &ElementoBiblioteca) -> String {
+    normalizar(obra.saga.as_deref().unwrap_or(&obra.titulo))
 }
 
 /// `_estadoEnPlural`.
@@ -90,26 +82,6 @@ pub fn dia_de_salida(texto: &str) -> Option<NaiveDate> {
         (v[1] == "de" && v[3] == "de").then_some(())?;
         NaiveDate::from_ymd_opt(anio, mes, dia)
     })
-}
-
-/// Nombre de la copia de la portada de un tomo (`_portadaDeTomo`).
-fn nombre_portada_tomo(tomo: &ElementoBiblioteca) -> String {
-    let mut slug = String::new();
-    for c in normalizar(tomo.saga.as_deref().unwrap_or_default()).chars() {
-        if c.is_ascii_lowercase() || c.is_ascii_digit() {
-            slug.push(c);
-        } else if !slug.ends_with('-') {
-            slug.push('-');
-        }
-    }
-    format!("cover_tomo_{slug}_{}.jpg", tomo.numero_saga.unwrap_or_default())
-}
-
-/// La sinopsis del primer tomo sin la frase de la edición.
-fn sin_edicion(nota: &str) -> String {
-    let Some(inicio) = nota.find("Tomo 1 de la edición") else { return nota.trim().to_owned() };
-    let fin = nota[inicio..].find('.').map_or(nota.len(), |p| inicio + p + 1);
-    format!("{}{}", nota[..inicio].trim_end(), &nota[fin..]).trim().to_owned()
 }
 
 impl Espacio {
@@ -156,6 +128,20 @@ impl Espacio {
 }
 
 impl Catalogo {
+    pub fn coleccion_de_tomos(&self, espacio: &Espacio, manga: &ElementoBiblioteca) -> Option<&Coleccion> {
+        if manga.tipo != TipoBiblioteca::Libro || manga.ficha.creador.as_deref() != Some("Manga") {
+            return None;
+        }
+        [manga.saga.as_deref(), Some(manga.titulo.as_str())].into_iter().flatten().find_map(|nombre| {
+            let coleccion = self.por_nombre(nombre)?;
+            let enlazada = coleccion.obras().into_iter().any(|i| {
+                let tomo = &self.obras[i];
+                es_tomo(tomo) && obra_en_biblioteca(espacio, tomo).is_some_and(|ficha| ficha.id == manga.id)
+            });
+            (enlazada && self.vigente(espacio, coleccion)).then_some(coleccion)
+        })
+    }
+
     /// `_coleccionVigente`: con menos de dos obras sin quitar ya no es saga.
     pub fn vigente(&self, e: &Espacio, c: &Coleccion) -> bool {
         let ocultas = e.colecciones_ocultas();
@@ -242,7 +228,12 @@ impl Catalogo {
                 serde_json::from_value(Value::Object(campos)).unwrap_or_else(|_| obra.clone())
             }
         };
-        if let Some(p) = portadas.get(&clave).filter(|_| !es_tomo(obra)) {
+        if let Some(numero) = obra.temporada {
+            if super::super::temporadas::es_serie(&editada) {
+                super::super::temporadas::fijar(&mut editada, numero);
+            }
+        }
+        if let Some(p) = portadas.get(&clave) {
             editada.portada = Some(p.clone());
         }
         editada
@@ -250,7 +241,9 @@ impl Catalogo {
 
     /// `_portadaColeccion`: la elegida a mano para la tarjeta, si la hay.
     pub fn portada_coleccion(&self, e: &Espacio, c: &Coleccion) -> Option<String> {
-        let seleccion = e.edicion_coleccion(&clave_portada(c))?;
+        let Some(seleccion) = e.edicion_coleccion(&clave_portada(c)) else {
+            return c.portada.clone();
+        };
         let ruta = seleccion.get("coverUrl").and_then(Value::as_str);
         let clave = seleccion.get("workKey").and_then(Value::as_str);
         let original = self.por_id(&c.id).unwrap_or(c);
@@ -263,7 +256,7 @@ impl Catalogo {
                 None => ruta.is_some_and(|r| Some(r) == obra.portada.as_deref() || Some(r) == editada),
             };
             if coincide {
-                let enlazada = (!es_tomo(obra)).then(|| obra_en_biblioteca(e, obra)).flatten().and_then(|i| i.portada.clone());
+                let enlazada = obra_en_biblioteca(e, obra).and_then(|i| i.portada.clone());
                 return enlazada.or(editada.map(str::to_owned)).or_else(|| obra.portada.clone());
             }
         }
@@ -272,13 +265,6 @@ impl Catalogo {
 
     /// `_ponerEstadoObra`: la añade con ese estado o cambia el que tenía.
     pub fn poner_estado(&self, e: &mut Espacio, obra: &ElementoBiblioteca, estado: EstadoBiblioteca, portadas: &dyn Portadas) {
-        if es_tomo(obra) {
-            if obra_en_biblioteca(e, obra).is_none() {
-                self.anadir_serie(e, obra, portadas);
-            }
-            self.poner_estado_tomo(e, obra, estado, portadas);
-            return;
-        }
         match obra_en_biblioteca(e, obra).map(|i| i.id.clone()) {
             Some(id) => {
                 e.poner_estado_obra(&id, estado, None);
@@ -289,11 +275,14 @@ impl Catalogo {
 
     /// `_anadirObraABiblioteca`: copia la portada y la crea enlazada.
     fn anadir_obra(&self, e: &mut Espacio, obra: &ElementoBiblioteca, estado: EstadoBiblioteca, portadas: &dyn Portadas) {
-        let portada = obra.portada.as_deref().and_then(|p| portadas.copiar(p));
+        let portada = obra.portada.as_deref().and_then(|p| portadas.copiar(p).or_else(|| Some(p.to_owned())));
         if obra_en_biblioteca(e, obra).is_some() {
             return;
         }
         let mut d = DatosObra::de(obra);
+        if es_tomo(obra) {
+            d.ver_numero_saga = true;
+        }
         d.estado = estado;
         d.completado = None;
         d.portada = portada.unwrap_or_default();
@@ -307,74 +296,48 @@ impl Catalogo {
         e.enlazar_con_catalogo(&HashMap::from([(id, claves)]));
     }
 
-    /// `_anadirSerieABiblioteca`: la ficha del manga a partir de su primer
-    /// tomo.
-    fn anadir_serie(&self, e: &mut Espacio, tomo: &ElementoBiblioteca, portadas: &dyn Portadas) {
-        let mut tomos = self.tomos_de(tomo);
-        tomos.sort_by_key(|t| t.numero_saga);
-        let primero = tomos.first().copied().unwrap_or(tomo);
-        let portada = primero.portada.as_deref().and_then(|p| portadas.copiar(p));
-        if obra_en_biblioteca(e, tomo).is_some() {
-            return;
-        }
-        let serie = tomo.saga.clone().unwrap_or_default();
-        let base = ElementoBiblioteca {
-            tipo: TipoBiblioteca::Libro,
-            titulo: serie.clone(),
-            estado: EstadoBiblioteca::Pendiente,
-            portada,
-            enlace: primero.enlace.clone(),
-            universo: primero.universo.clone(),
-            saga: Some(serie),
-            publicacion: Some(EstadoPublicacion::EnEmision),
-            ..ElementoBiblioteca::default()
-        };
-        let mut d = DatosObra::de(&base);
-        d.nota = primero.ficha.note.as_deref().map(sin_edicion).unwrap_or_default();
-        d.autor = primero.ficha.author.clone().unwrap_or_default();
-        d.anio_salida = primero.ficha.anio_salida.map(|a| a.to_string()).unwrap_or_default();
-        d.creador = "Manga".into();
-        d.genero = primero.ficha.genre.clone().unwrap_or_default();
-        e.crear_obra(&d);
-    }
-
-    /// `_ponerEstadoTomo`: marca el tomo y ajusta la serie (pendiente sin nada
-    /// leído, completada con todo leído de una serie terminada y en curso en
-    /// los demás casos); la portada pasa a ser la del tomo por el que se va.
-    fn poner_estado_tomo(&self, e: &mut Espacio, obra: &ElementoBiblioteca, estado: EstadoBiblioteca, portadas: &dyn Portadas) {
-        let (Some(item), Some(tomo)) = (obra_en_biblioteca(e, obra).cloned(), obra.numero_saga) else { return };
-        let mut leidos: Vec<i64> = item.tomos_leidos.iter().copied().filter(|&t| t != tomo).collect();
-        let mut actual = item.tomo_actual.filter(|&t| t != tomo);
-        match estado {
-            EstadoBiblioteca::Completado => leidos.push(tomo),
-            EstadoBiblioteca::EnCurso => actual = Some(tomo),
-            EstadoBiblioteca::Pendiente => {}
-        }
-        leidos.sort_unstable();
-        leidos.dedup();
-        let tomos = self.tomos_de(obra);
-        let por_leer = actual.or_else(|| leidos.last().map(|&u| if tomos.iter().any(|t| t.numero_saga == Some(u + 1)) { u + 1 } else { u }));
-        let portada = tomos.iter().find(|t| t.numero_saga == por_leer && por_leer.is_some()).and_then(|t| {
-            let origen = t.portada.as_deref()?;
-            if origen.starts_with("assets/") {
-                portadas.copiar_con_nombre(origen, &nombre_portada_tomo(t))
-            } else {
-                Some(origen.to_owned())
+    /// Conserva la ficha anterior como el tomo identificado y separa los tomos leídos explícitamente.
+    pub fn desglosar_mangas(&self, espacio: &mut Espacio) -> bool {
+        let antiguas: Vec<_> = espacio.estado.biblioteca.iter()
+            .filter(|o| o.tipo == TipoBiblioteca::Libro && o.ficha.creador.as_deref() == Some("Manga") && o.numero_saga.is_none())
+            .cloned().collect();
+        let mut cambiado = false;
+        for antigua in antiguas {
+            let nombre = clave_manga(&antigua);
+            let plantillas: Vec<_> = self.obras.iter().filter(|o| es_tomo(o) && clave_manga(o) == nombre).collect();
+            let elegido = antigua.tomo_actual.or_else(|| antigua.tomos_leidos.iter().copied().max()).unwrap_or(1);
+            let Some(plantilla) = plantillas.iter().copied().find(|o| o.numero_saga == Some(elegido)) else { continue };
+            let mut principal = antigua.clone();
+            principal.titulo = plantilla.titulo.clone();
+            principal.saga = plantilla.saga.clone();
+            principal.numero_saga = Some(elegido);
+            principal.ver_numero_saga = true;
+            principal.claves_catalogo.clone_from(&plantilla.claves_catalogo);
+            principal.portada = principal.portada.or_else(|| plantilla.portada.clone());
+            principal.publicacion = principal.publicacion.or(plantilla.publicacion);
+            principal.ficha.pages = plantilla.ficha.pages.clone().or(principal.ficha.pages);
+            principal.progreso_total = plantilla.progreso_total.or(principal.progreso_total);
+            if antigua.tomos_leidos.contains(&elegido) {
+                principal.estado = EstadoBiblioteca::Completado;
             }
-        });
-        let terminada = item.publicacion == Some(EstadoPublicacion::Terminada);
-        let nuevo = if leidos.is_empty() && actual.is_none() {
-            EstadoBiblioteca::Pendiente
-        } else if leidos.len() >= tomos.len() && actual.is_none() && terminada {
-            EstadoBiblioteca::Completado
-        } else {
-            EstadoBiblioteca::EnCurso
-        };
-        let mut vigente = obra_en_biblioteca(e, obra).cloned().unwrap_or(item);
-        vigente.estado = nuevo;
-        vigente.portada = portada.or(vigente.portada);
-        vigente.tomos_leidos = leidos;
-        vigente.tomo_actual = actual;
-        e.actualizar_obra(vigente);
+            principal.tomo_actual = None;
+            principal.tomos_leidos.clear();
+            if let Some(guardada) = espacio.estado.biblioteca.iter_mut().find(|o| o.id == antigua.id) {
+                *guardada = principal;
+            }
+            cambiado = true;
+            for tomo in plantillas.into_iter().filter(|o| o.numero_saga.is_some_and(|n| n != elegido && antigua.tomos_leidos.contains(&n))) {
+                if obra_en_biblioteca(espacio, tomo).is_some() {
+                    continue;
+                }
+                let mut nuevo = tomo.clone();
+                nuevo.id = format!("{}-tomo-{}", antigua.id, tomo.numero_saga.unwrap_or_default());
+                nuevo.estado = EstadoBiblioteca::Completado;
+                nuevo.creado.clone_from(&antigua.creado);
+                nuevo.ver_numero_saga = true;
+                espacio.estado.biblioteca.push(nuevo);
+            }
+        }
+        cambiado
     }
 }

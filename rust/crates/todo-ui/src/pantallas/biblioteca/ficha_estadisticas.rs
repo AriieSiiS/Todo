@@ -6,7 +6,9 @@ use std::rc::Rc;
 
 use gpui_kit::{div, prelude::*, px, AnyElement, Context, Div};
 use todo_aplicacion::biblioteca::estadisticas::Estadisticas;
+use todo_aplicacion::biblioteca::{colecciones::es_tomo, progreso};
 use todo_dominio::biblioteca::ElementoBiblioteca;
+use todo_dominio::enumerados::EstadoBiblioteca;
 use todo_ui_kit::texto::Texto;
 use todo_ui_kit::{iconos as i, Tema};
 
@@ -22,6 +24,9 @@ const ALTO_SELECTOR: f32 = 3.0 + 6.0 + 12.0 * 1.5 + 6.0 + 3.0 + 14.0;
 
 pub fn panel(e: &ElementoBiblioteca, (vista, hoy): (usize, chrono::NaiveDate), (ancho, alto): (f32, f32), cx: &Context<PantallaBiblioteca>) -> AnyElement {
     let tema = Tema::actual(cx);
+    if es_tomo(e) && e.lectura().is_none() {
+        return capitulos(e, &tema).into_any_element();
+    }
     let datos = Estadisticas::de(e, hoy);
     let compacto = alto < 380.0;
     let (hueco_arriba, hueco_abajo) = if compacto { (12.0, 10.0) } else { (24.0, 20.0) };
@@ -29,13 +34,17 @@ pub fn panel(e: &ElementoBiblioteca, (vista, hoy): (usize, chrono::NaiveDate), (
     let grafica = match vista {
         1 => graficas::barras(&datos.por_dias(hoy), alto_grafica, &tema),
         2 => graficas::barras(&datos.por_hora(), alto_grafica, &tema),
-        3 => graficas::meses(&datos.mensuales, &format!("Actividad de {}", datos.anio), alto_grafica, &tema),
+        3 => graficas::meses_libro(&datos, alto_grafica, &tema),
         _ => {
-            let calor = DatosCalor { diarios: &datos.resumen.diarios, paginas: &datos.paginas_diarias, unidad: datos.unidad, hoy };
+            let calor = DatosCalor { diarios: &datos.resumen.diarios, paginas: &datos.paginas_diarias, unidad: datos.unidad, hoy, hitos: datos.hitos() };
             graficas::calor(&calor, (ancho, alto_grafica), None, &tema)
         }
     };
-    let cifras = datos.cifras().into_iter().zip(ICONOS).map(|((etiqueta, valor), icono)| Cifra { icono, etiqueta, valor, comparacion: None }).collect();
+    let mut cifras: Vec<_> = datos.cifras().into_iter().zip(ICONOS).map(|((etiqueta, valor), icono)| Cifra { icono, etiqueta, valor, comparacion: None }).collect();
+    if es_tomo(e) {
+        let total = e.progreso_total.filter(|&n| n > 0).map_or_else(|| "—".into(), |n| n.to_string());
+        cifras.push(Cifra { icono: i::MENU_BOOK_OUTLINED, etiqueta: "Capítulos del tomo".into(), valor: total, comparacion: None });
+    }
     let elegir = Rc::new(|p: &mut PantallaBiblioteca, n: usize, cx: &mut Context<PantallaBiblioteca>| p.con_ficha(cx, |f| f.vista_estadisticas = n));
     div()
         .size_full()
@@ -49,6 +58,22 @@ pub fn panel(e: &ElementoBiblioteca, (vista, hoy): (usize, chrono::NaiveDate), (
         .child(div().h(px(hueco_abajo)))
         .child(notas(&datos, &tema))
         .into_any_element()
+}
+
+fn capitulos(e: &ElementoBiblioteca, tema: &Tema) -> Div {
+    let total = e.progreso_total.filter(|&n| n > 0);
+    let leidos = match e.estado {
+        EstadoBiblioteca::Completado => total.or(e.progreso_actual),
+        EstadoBiblioteca::EnCurso => Some(progreso::actual_efectivo(e)),
+        EstadoBiblioteca::Pendiente => Some(0),
+    };
+    let cifras = [("Capítulos leídos", leidos), ("Capítulos del tomo", total)].into_iter().map(|(etiqueta, n)| Cifra {
+        icono: i::MENU_BOOK_OUTLINED,
+        etiqueta: etiqueta.into(),
+        valor: n.map_or_else(|| "—".into(), |n| n.to_string()),
+        comparacion: None,
+    }).collect();
+    graficas::cifras(cifras, tema)
 }
 
 /// `_ReadingNote` de dos en dos líneas, 28 entre ellas.

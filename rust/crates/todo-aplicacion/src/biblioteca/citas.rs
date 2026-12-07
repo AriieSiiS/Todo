@@ -1,11 +1,17 @@
 //! Citas de un libro (`orderedBookQuotes`, `updateBookQuote`,
 //! `deleteBookQuote`).
 
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use todo_dominio::biblioteca::ElementoBiblioteca;
 use todo_dominio::enumerados::TipoBiblioteca;
+use todo_dominio::fecha::FechaHora;
 
 use crate::{busqueda, Espacio};
+
+mod orden_libros;
+pub use orden_libros::orden_libros;
 
 /// Una cita guardada del Kindle.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -15,8 +21,24 @@ pub struct Cita {
     pub pagina: String,
     pub capitulo: String,
     pub nota: String,
+    pub formato_texto: Vec<TramoCita>,
+    pub formato_nota: Vec<TramoCita>,
+    pub fecha: Option<DateTime<Utc>>,
     /// «Página», «Pantalla» o «Posición en KOReader» (`bookQuotePageLabel`).
     pub etiqueta_pagina: &'static str,
+}
+
+/// Intervalo en bytes UTF-8 y marcas tipográficas sobre el texto original.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+pub struct TramoCita {
+    pub inicio: usize,
+    pub fin: usize,
+    pub marcas: u8,
+}
+
+fn leer_formato(v: &Value, clave: &str, texto: &str) -> Vec<TramoCita> {
+    let tramos: Vec<TramoCita> = v.get(clave).and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or_default();
+    tramos.into_iter().filter(|t| t.inicio < t.fin && texto.get(t.inicio..t.fin).is_some()).collect()
 }
 
 fn cadena(v: &Value, clave: &str) -> String {
@@ -25,6 +47,8 @@ fn cadena(v: &Value, clave: &str) -> String {
 
 impl Cita {
     fn de(v: &Value) -> Self {
+        let texto = cadena(v, "text");
+        let nota = cadena(v, "note");
         let etiqueta_pagina = match v.get("page_unit").and_then(Value::as_str) {
             Some("screen") => "Pantalla",
             Some("page" | "estimated_page") => "Página",
@@ -33,10 +57,13 @@ impl Cita {
         };
         Self {
             id: cadena(v, "id"),
-            texto: cadena(v, "text"),
+            formato_texto: leer_formato(v, "text_format", &texto),
+            formato_nota: leer_formato(v, "note_format", &nota),
+            fecha: v.get("created_at").and_then(Value::as_str).and_then(FechaHora::leer).map(|fecha| fecha.instante()),
+            texto,
             pagina: cadena(v, "page"),
             capitulo: cadena(v, "chapter"),
-            nota: cadena(v, "note"),
+            nota,
             etiqueta_pagina,
         }
     }
@@ -94,6 +121,27 @@ pub struct CambioCita {
     pub pagina: String,
     pub capitulo: String,
     pub nota: String,
+    pub formato_texto: Vec<TramoCita>,
+    pub formato_nota: Vec<TramoCita>,
+}
+
+fn guardar_formato(c: &mut serde_json::Map<String, Value>, clave: &str, texto: &str, tramos: &[TramoCita]) {
+    let inicio = texto.len() - texto.trim_start().len();
+    let fin = inicio + texto.trim().len();
+    let ajustados: Vec<TramoCita> = tramos
+        .iter()
+        .filter_map(|t| {
+            let desde = t.inicio.max(inicio);
+            let hasta = t.fin.min(fin);
+            let marcas = t.marcas & 15;
+            (desde < hasta && marcas != 0 && texto.get(desde..hasta).is_some()).then(|| TramoCita { inicio: desde - inicio, fin: hasta - inicio, marcas })
+        })
+        .collect();
+    if ajustados.is_empty() {
+        c.remove(clave);
+    } else {
+        c.insert(clave.into(), json!(ajustados));
+    }
 }
 
 impl Espacio {
@@ -111,6 +159,8 @@ impl Espacio {
         c.insert("page".into(), json!(cambio.pagina.trim()));
         c.insert("chapter".into(), json!(cambio.capitulo.trim()));
         c.insert("note".into(), json!(cambio.nota.trim()));
+        guardar_formato(c, "text_format", &cambio.texto, &cambio.formato_texto);
+        guardar_formato(c, "note_format", &cambio.nota, &cambio.formato_nota);
         c.insert("manual_edit".into(), json!(true));
         c.insert("observed_at".into(), json!(chrono::Utc::now().timestamp()));
         self.actualizar_obra(e);
@@ -143,12 +193,49 @@ impl Espacio {
 mod pruebas {
     use super::*;
 
+    #[test]
+    fn usa_la_fecha_del_subrayado_y_no_la_de_edicion() {
+        let cita = Cita::de(&json!({"created_at": "2026-11-20T23:59:00Z", "observed_at": 1796300000, "manual_edit": true}));
+        assert_eq!(cita.fecha.map(|f| f.to_rfc3339()).as_deref(), Some("2026-11-20T23:59:00+00:00"));
+        assert!(Cita::de(&json!({"observed_at": 1796300000})).fecha.is_none());
+    }
+
     fn libro() -> ElementoBiblioteca {
         serde_json::from_value(json!({"id": "l", "type": "book", "title": "L", "status": "inProgress", "reading": {
             "progress": 0.5, "observedAt": 1, "page": "10", "position": "", "documents": [], "cursors": {},
             "quotes": [{"id": "b", "text": "Dos", "page": "20"}, {"id": "a", "text": "Uno", "page": "5", "document_id": "d"}, {"id": "c", "text": "Tres"}]
         }}))
         .unwrap()
+    }
+
+    #[test]
+    fn editar_cita_sin_formato_retira_las_marcas_anteriores() {
+        let mut libro = libro();
+        libro.reading.as_mut().unwrap()["quotes"][1]["text_format"] = json!([{"inicio": 0, "fin": 3, "marcas": 1}]);
+        let mut espacio = Espacio::new(serde_json::from_value(json!({"libraryItems": [libro]})).unwrap());
+        assert!(espacio.editar_cita("l", "a", &CambioCita { texto: "Otra cita".into(), ..Default::default() }));
+        let cita = espacio.obra("l").unwrap().lectura().unwrap().citas().into_iter().find(|c| c["id"] == "a").unwrap();
+        assert!(cita.get("text_format").is_none());
+    }
+
+    #[test]
+    fn guarda_el_formato_junto_al_texto_y_ajusta_los_margenes() {
+        let mut espacio = Espacio::new(serde_json::from_value(json!({"libraryItems": [libro()]})).unwrap());
+        let cambio = CambioCita {
+            texto: "  Árbol y raíz ".into(),
+            nota: " Una nota ".into(),
+            formato_texto: vec![TramoCita { inicio: 2, fin: 8, marcas: 3 }],
+            formato_nota: vec![TramoCita { inicio: 1, fin: 9, marcas: 12 }],
+            ..Default::default()
+        };
+        assert!(espacio.editar_cita("l", "a", &cambio));
+        let estado = serde_json::to_value(&espacio.estado).unwrap();
+        let nuevo = Espacio::new(serde_json::from_value(estado).unwrap());
+        let cita = ordenadas(nuevo.obra("l").unwrap()).into_iter().find(|c| c.id == "a").unwrap();
+        assert_eq!(cita.texto, "Árbol y raíz");
+        assert_eq!(cita.nota, "Una nota");
+        assert_eq!(cita.formato_texto, [TramoCita { inicio: 0, fin: 6, marcas: 3 }]);
+        assert_eq!(cita.formato_nota, [TramoCita { inicio: 0, fin: 8, marcas: 12 }]);
     }
 
     #[test]

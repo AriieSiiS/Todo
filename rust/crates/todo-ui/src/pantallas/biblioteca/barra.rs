@@ -11,7 +11,7 @@ use todo_ui_kit::menu::{Ancla, Medida, Menu, Opcion};
 use todo_ui_kit::superficie::borde_de_color;
 use todo_ui_kit::tema::argb;
 use todo_ui_kit::texto::Texto;
-use todo_ui_kit::{boton, iconos as i, pastilla, Tema};
+use todo_ui_kit::{boton, globo, iconos as i, pastilla, Tema};
 
 use super::{comun, MenuBiblioteca, Modo, PantallaBiblioteca};
 
@@ -174,6 +174,7 @@ fn conmutador(modo: Modo, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div 
             .rounded_full()
             .cursor_pointer()
             .child(Icono::new(icono, color).tam(19.0))
+            .tooltip(globo::de(if propio == Modo::Columnas { "Vista de columnas" } else { "Vista de portadas" }))
             .on_click(cx.listener(move |p, _, _, cx| {
                 let cual = p.cual();
                 p.modos[cual] = propio;

@@ -5,7 +5,7 @@
 use gpui_kit::{div, prelude::*, px, AnyElement, Context};
 use todo_almacen::steam_red::{self, vista};
 use todo_dominio::enumerados::TipoBiblioteca;
-use todo_ui_kit::{boton, iconos as i, Tema};
+use todo_ui_kit::{boton, globo, iconos as i, Tema};
 
 use super::PantallaBiblioteca;
 use crate::pantallas::miniaturas::comun::girando;
@@ -25,6 +25,7 @@ pub fn boton_actualizar(id: &'static str, icono: char, ocupado: bool, tema: &Tem
     let ficha = id == "actualizar-logros-ficha";
     let color = if ficha { tema.m3_variante } else { tema.m3_icono };
     boton::de_icono(id, icono, color)
+        .tooltip(globo::de(if ficha { "Actualizar logros" } else { "Actualizar logros de esta vista" }))
         .on_click(cx.listener(move |p, _, _, cx| if ficha { p.actualizar_logros_ficha(cx) } else { p.actualizar_logros_vista(cx) }))
         .into_any_element()
 }

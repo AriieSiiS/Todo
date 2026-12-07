@@ -13,6 +13,16 @@ fn obra(id: &str, titulo: &str, fecha: &str, extra: serde_json::Value) -> Elemen
 }
 
 #[test]
+fn la_portada_del_tomo_no_repite_el_titulo_en_la_chapa() {
+    let mut tomo = obra("manga", "BLAME! 1", "2026-04-01", json!({
+        "creatorOrDirector": "Manga", "collectionName": "Blame", "collectionNumber": 1
+    }));
+    assert!(super::progreso::chapas(&tomo, [&tomo]).is_none());
+    tomo.universo = Some("Universo de Nihei".into());
+    assert_eq!(super::progreso::chapas(&tomo, [&tomo]).unwrap().saga, "Universo de Nihei");
+}
+
+#[test]
 fn recientes_junta_sagas_por_numero() {
     let lista = [
         obra("a", "Dune 2", "2026-05-01T00:00:00.000", json!({"collectionName": "Dune", "collectionNumber": 2})),
@@ -75,6 +85,50 @@ fn un_proposito_crea_su_obra_pendiente() {
 }
 
 #[test]
+fn la_migracion_de_series_conserva_progreso_portada_y_objetivo() {
+    use todo_dominio::enumerados::EstadoBiblioteca;
+    let mut e = espacio(r#"{
+        "libraryItems":[{"id":"serie","type":"movieSeries","mediaType":"series","title":"Serie","status":"inProgress",
+            "seasonCount":3,"progressSeason":2,"progressCurrent":4,"progressTotal":8,"coverUrl":"portada.jpg","linkedGoalId":"objetivo"}],
+        "libraryGoals":[{"id":"objetivo","type":"movieSeries","mediaType":"series","title":"Serie","targetYear":2027,"linkedLibraryItemId":"serie"}]
+    }"#);
+    assert!(e.desglosar_series_guardadas());
+    assert!(!e.desglosar_series_guardadas());
+    let obras = &e.estado.biblioteca;
+    assert_eq!(obras.iter().map(|o| o.estado).collect::<Vec<_>>(), [EstadoBiblioteca::Completado, EstadoBiblioteca::EnCurso, EstadoBiblioteca::Pendiente]);
+    assert_eq!(obras.iter().map(|o| o.progreso_actual).collect::<Vec<_>>(), [None, Some(4), None]);
+    assert!(obras.iter().all(|o| o.portada.as_deref() == Some("portada.jpg") && o.completado.is_none()));
+    assert_eq!(obras[1].id, "serie");
+    assert_eq!(obras[1].titulo, "Serie · Temporada 2");
+    assert_eq!(e.estado.propositos.len(), 3);
+    for obra in obras {
+        let g = e.proposito_de(&obra.id).unwrap();
+        assert_eq!((g.anio, g.temporada), (Some(2027), obra.temporada));
+    }
+}
+
+#[test]
+fn alta_de_serie_y_propositos_permite_contar_las_temporadas_por_separado() {
+    use super::editor::DatosObra;
+    use todo_dominio::enumerados::{EstadoBiblioteca, TipoBiblioteca, TipoMedio};
+    let mut e = espacio("{}");
+    let mut d = DatosObra::nuevo(TipoBiblioteca::PeliSerie, EstadoBiblioteca::Completado);
+    d.medio = TipoMedio::Serie;
+    d.titulo = "Serie".into();
+    d.temporadas = "2".into();
+    let id = e.crear_obra(&d);
+    assert_eq!(e.obra(&id).unwrap().temporada, Some(2));
+    assert_eq!(e.estado.biblioteca[0].anio(), Some(2026));
+    assert!(e.estado.biblioteca[0].completado.is_none());
+    d.titulo = "Otra serie".into();
+    d.estado = EstadoBiblioteca::Pendiente;
+    e.crear_proposito(&d, 2027);
+    assert_eq!(e.estado.propositos.iter().map(|p| p.temporada).collect::<Vec<_>>(), [Some(1), Some(2)]);
+    assert_eq!(e.estado.biblioteca.len(), 4);
+    assert!(!e.desglosar_series_guardadas());
+}
+
+#[test]
 fn pagina_manual_valida() {
     use super::editor::DatosObra;
     let mut e = espacio(r#"{"libraryItems":[{"id":"l","type":"book","title":"Libro","status":"inProgress","pages":"320 páginas"}]}"#);
@@ -85,4 +139,26 @@ fn pagina_manual_valida() {
     assert_eq!(e.editar_obra("l", &d), Ok(true));
     let l = e.obra("l").unwrap().lectura().unwrap();
     assert_eq!((l.pagina(), l.paginas_totales(), l.porcentaje()), ("160", 320, 50));
+}
+
+#[test]
+fn marcar_episodio_solo_incrementa_una_temporada_abierta() {
+    use todo_dominio::enumerados::EstadoBiblioteca;
+    let mut e = espacio(r#"{"libraryItems":[{
+        "id":"t1","type":"movieSeries","mediaType":"series","title":"Serie · Temporada 1","seasonNumber":1,
+        "status":"completed","completedDate":"2026-10-14T00:00:00","progressCurrent":4,"progressTotal":6
+    }]}"#);
+    assert!(!super::progreso::puede_marcar_unidad(e.obra("t1").unwrap()));
+    assert!(e.marcar_unidad("t1").is_none());
+    assert_eq!(e.obra("t1").unwrap().progreso_actual, Some(4));
+    e.poner_estado_obra("t1", EstadoBiblioteca::EnCurso, None);
+    assert!(e.marcar_unidad("t1").is_some());
+    assert_eq!(e.obra("t1").unwrap().progreso_actual, Some(5));
+}
+#[test]
+fn la_portada_muestra_el_total_editorial_antes_de_registrar_progreso() {
+    let e = espacio(r#"{"libraryItems":[{"id":"l","type":"book","title":"Falsos dioses","status":"inProgress","pages":"400"}]}"#);
+    let franja = super::progreso::franja(e.obra("l").unwrap(), None).unwrap();
+    assert_eq!(franja.texto, "0 / 400 páginas");
+    assert_eq!(franja.porcentaje(), Some(0));
 }

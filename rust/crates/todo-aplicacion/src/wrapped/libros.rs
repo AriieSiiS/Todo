@@ -6,10 +6,11 @@ use std::collections::{BTreeMap, HashMap};
 
 use chrono::{DateTime, Datelike, Local, NaiveDate, Timelike};
 use serde_json::Value;
-use todo_dominio::enumerados::TipoBiblioteca;
+use todo_dominio::enumerados::{EstadoBiblioteca, EstadoPublicacion, TipoBiblioteca};
 
 use super::modelo::{normalizar, AjustesTipo};
 use super::obras::{dia_terminado, obras_de, terminado_en, Comun, Criterio, Entrada, Obra};
+use crate::biblioteca::colecciones::{es_tomo, Catalogo};
 use crate::biblioteca::estadisticas::{con_mapa, recientes};
 use crate::biblioteca::progreso::paginas_libro;
 
@@ -59,6 +60,10 @@ pub fn racha(dias: impl Iterator<Item = NaiveDate>) -> Racha {
 #[derive(Clone, Debug, Default)]
 pub struct ResumenLibros<'a> {
     pub comun: Comun<'a>,
+    pub mangas: usize,
+    pub tomos: usize,
+    pub capitulos: i64,
+    pub mangas_al_dia: Vec<MangaAlDia<'a>>,
     pub segundos: i64,
     pub segundos_anterior: i64,
     pub paginas_kindle: i64,
@@ -81,6 +86,49 @@ pub struct ResumenLibros<'a> {
     pub digitales: usize,
     pub citas: Vec<Cita<'a>>,
     pub cita_destacada: Option<Cita<'a>>,
+}
+
+#[derive(Clone, Debug)]
+pub struct MangaAlDia<'a> {
+    pub titulo: &'a str,
+    pub tomos: usize,
+    pub capitulos: Option<i64>,
+    pub terminado: bool,
+}
+
+fn capitulos(obra: Obra<'_>) -> Option<i64> {
+    obra.progreso_total.filter(|&n| n > 0)
+}
+
+fn mangas_al_dia<'a>(obras: &[Obra<'a>], catalogo: &Catalogo, anio: i32) -> Vec<MangaAlDia<'a>> {
+    let mut grupos: BTreeMap<String, Vec<Obra<'a>>> = BTreeMap::new();
+    for &obra in obras.iter().filter(|o| es_tomo(o)) {
+        grupos.entry(normalizar(obra.saga.as_deref().unwrap_or_default())).or_default().push(obra);
+    }
+    let mut resultados: Vec<_> = grupos.into_values().filter_map(|grupo| {
+        let plantillas = catalogo.tomos_de(grupo[0]);
+        let total = plantillas.iter().copied().chain(grupo.iter().copied()).filter_map(|o| o.numero_saga).max()?;
+        if total < 2 || plantillas.is_empty() {
+            return None;
+        }
+        let leidos: Vec<_> = (1..=total).map(|numero| {
+            grupo.iter().copied().filter(|o| o.numero_saga == Some(numero) && o.estado == EstadoBiblioteca::Completado)
+                .filter_map(|o| dia_terminado(o).map(|d| (o, d))).min_by_key(|(_, d)| *d)
+        }).collect::<Option<_>>()?;
+        let (ultimo, dia) = leidos.iter().max_by_key(|(_, d)| *d)?;
+        if dia.year() != anio {
+            return None;
+        }
+        let capitulos = leidos.iter().map(|(o, _)| capitulos(o).or_else(|| {
+            plantillas.iter().find(|t| t.numero_saga == o.numero_saga).and_then(|t| capitulos(t))
+        })).sum();
+        let publicacion = plantillas.iter().find(|o| o.numero_saga == Some(total)).and_then(|o| o.publicacion)
+            .or_else(|| leidos.iter().find(|(o, _)| o.numero_saga == Some(total)).and_then(|(o, _)| o.publicacion));
+        let terminado = publicacion == Some(EstadoPublicacion::Terminada);
+        Some(MangaAlDia { titulo: ultimo.saga.as_deref()?, tomos: leidos.len(), capitulos, terminado })
+    }).collect();
+    resultados.sort_by_key(|m| std::cmp::Reverse(m.tomos));
+    resultados
 }
 
 /// Peso de un libro: sus segundos de Kindle.
@@ -144,12 +192,27 @@ impl<'a> ResumenLibros<'a> {
     pub fn calcular(entrada: Entrada<'a>, ajustes: AjustesTipo) -> Self {
         let libros = obras_de(entrada.biblioteca, |e| e.tipo == TipoBiblioteca::Libro, &ajustes);
         let mut r = ResumenLibros { comun: Comun::nuevo(entrada.anio, ajustes, &libros), ..Self::default() };
+        for &obra in &r.comun.terminados {
+            if es_tomo(obra) {
+                r.tomos += 1;
+                let total = capitulos(obra).or_else(|| entrada.catalogo.tomos_de(obra).into_iter()
+                    .find(|t| t.numero_saga == obra.numero_saga).and_then(capitulos));
+                r.capitulos += total.unwrap_or_default();
+            } else if obra.ficha.creador.as_deref() == Some("Manga") {
+                r.mangas += 1;
+            }
+        }
+        r.mangas_al_dia = mangas_al_dia(&libros, entrada.catalogo, entrada.anio);
         r.calcular_kindle(&libros);
         r.calcular_paginas(&libros);
         r.comun.completar(entrada, &libros, |m| m.tipo == TipoBiblioteca::Libro, &PorTiempo(&r.por_tiempo));
         r.calcular_formatos();
         r.calcular_citas(&libros);
         r
+    }
+
+    pub fn libros_terminados(&self) -> usize {
+        self.comun.terminados.len() - self.tomos - self.mangas
     }
 
     pub fn hay_kindle(&self) -> bool {

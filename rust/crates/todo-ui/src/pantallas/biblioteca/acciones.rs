@@ -1,5 +1,4 @@
-//! Menú del botón derecho de una obra (`_showLibraryContextMenu`), la
-//! confirmación de borrar y la valoración al completar.
+//! Menús del botón derecho, confirmación de borrado y valoración al completar.
 
 use std::rc::Rc;
 
@@ -21,6 +20,11 @@ use crate::editores::Cerrar;
 
 const PRIORIDAD: usize = 14;
 
+pub(super) enum MenuContextual {
+    Obra(String),
+    Anadir,
+}
+
 /// Valoración que se está escribiendo y su error.
 pub struct Valorar {
     pub id: String,
@@ -41,7 +45,7 @@ fn opcion(
     let yo = yo.clone();
     Opcion::new(texto, move |window, cx| {
         let _ = yo.update(cx, |p, cx| {
-            p.menu_obra = None;
+            p.menu_contextual = None;
             accion(p, window, cx);
             cx.notify();
         });
@@ -54,11 +58,10 @@ fn se_puede_empezar(e: &ElementoBiblioteca) -> bool {
     e.estado == EstadoBiblioteca::Pendiente && (e.tipo != TipoBiblioteca::PeliSerie || e.ficha.medio == Some(TipoMedio::Serie))
 }
 
-/// Opciones de la obra (empezar, completar, valorar, progreso, editar y
-/// borrar) y, tras una raya, las de añadir.
-fn opciones(e: &ElementoBiblioteca, tipos: &[TipoBiblioteca], yo: &Yo) -> Vec<Opcion> {
+/// Estado, valoración, progreso, edición y borrado de la obra.
+fn opciones(e: &ElementoBiblioteca, yo: &Yo) -> Vec<Opcion> {
     let id = Rc::<str>::from(e.id.as_str());
-    let mut lista = vec![opcion(yo, "Abrir páginas", i::DESCRIPTION_OUTLINED, |p, _, cx| p.avisar("Las páginas siguen en la app de siempre.", cx))];
+    let mut lista = Vec::new();
     let con_id = |f: Accion| {
         let id = id.clone();
         move |p: &mut PantallaBiblioteca, window: &mut Window, cx: &mut Context<PantallaBiblioteca>| f(p, &id, window, cx)
@@ -89,36 +92,36 @@ fn opciones(e: &ElementoBiblioteca, tipos: &[TipoBiblioteca], yo: &Yo) -> Vec<Op
     if e.estado == EstadoBiblioteca::Completado {
         lista.push(opcion(yo, "Cambiar/añadir valoración", i::STAR_OUTLINE_ROUNDED, con_id(|p, id, window, cx| p.editar_obra(id, true, window, cx))));
     }
-    if progreso::admite_manual(e) {
+    if progreso::puede_marcar_unidad(e) {
         let texto = if e.tipo == TipoBiblioteca::Libro { "Marcar capítulo leído" } else { "Marcar episodio visto" };
         lista.push(opcion(yo, texto, i::ADD_TASK_ROUNDED, con_id(|p, id, _, cx| p.marcar_unidad(id, cx))));
     }
-    lista.push(opcion(yo, "Editar", i::EDIT_OUTLINED, con_id(|p, id, window, cx| p.editar_obra(id, false, window, cx))));
+    lista.push(
+        opcion(yo, "Editar portada y datos", i::EDIT_OUTLINED, con_id(|p, id, window, cx| p.editar_obra(id, false, window, cx))).con_separador(),
+    );
     lista.push(opcion(yo, "Borrar", i::DELETE_OUTLINE_ROUNDED, con_id(|p, id, _, _| p.borrar = Some(id.to_owned()))));
-    lista.extend(opciones_de_anadir(tipos, yo));
     lista
 }
 
-/// «Añadir juego», «Añadir libro»… (`_libraryAddMenuEntries`), tras una raya.
-pub fn opciones_de_anadir(tipos: &[TipoBiblioteca], yo: &Yo) -> Vec<Opcion> {
-    tipos
+/// Alta manual desde el espacio libre de la vista.
+fn opciones_de_anadir(yo: &Yo) -> Vec<Opcion> {
+    TipoBiblioteca::TODOS
         .iter()
-        .enumerate()
-        .map(|(n, &t)| {
+        .map(|&t| {
             let texto = format!("Añadir {}", textos::tipo_singular(t).to_lowercase());
-            let o = opcion(yo, texto, comun::icono(t), move |p, window, cx| p.anadir(Some(t), EstadoBiblioteca::Pendiente, window, cx));
-            if n == 0 {
-                o.con_separador()
-            } else {
-                o
-            }
+            opcion(yo, texto, comun::icono(t), move |p, window, cx| p.anadir(Some(t), EstadoBiblioteca::Pendiente, window, cx))
         })
         .collect()
 }
 
 impl PantallaBiblioteca {
     pub(super) fn abrir_menu_obra(&mut self, id: &str, raton: Point<Pixels>, cx: &mut Context<Self>) {
-        self.menu_obra = Some((id.to_owned(), Ancla::Raton(raton)));
+        self.abrir_menu_contextual(MenuContextual::Obra(id.to_owned()), raton, cx);
+    }
+
+    pub(super) fn abrir_menu_contextual(&mut self, menu: MenuContextual, raton: Point<Pixels>, cx: &mut Context<Self>) {
+        self.menu = None;
+        self.menu_contextual = Some((menu, Ancla::Raton(raton)));
         cx.notify();
     }
 
@@ -197,13 +200,14 @@ pub fn capas(p: &PantallaBiblioteca, window: &Window, cx: &Context<PantallaBibli
     let mut capas = Vec::new();
     let yo = cx.weak_entity();
     let espacio = &p.datos.read(cx).espacio;
-    if let Some((id, ancla)) = &p.menu_obra {
-        if let Some(e) = espacio.obra(id) {
-            // Desde una saga abierta no se ofrece añadir otras obras.
-            let tipos: Vec<TipoBiblioteca> =
-                if p.colecciones.detalle.is_some() { Vec::new() } else { p.filtros[p.cual()].tipo.map_or_else(|| TipoBiblioteca::TODOS.to_vec(), |t| vec![t]) };
-            let cerrar = cerrar(&yo, |p| p.menu_obra = None);
-            capas.push(Menu::new(opciones(e, &tipos, &yo), *ancla, cerrar).sobre(PRIORIDAD).into_any_element());
+    if let Some((menu, ancla)) = &p.menu_contextual {
+        let opciones = match menu {
+            MenuContextual::Obra(id) => espacio.obra(id).map(|e| opciones(e, &yo)),
+            MenuContextual::Anadir => Some(opciones_de_anadir(&yo)),
+        };
+        if let Some(opciones) = opciones {
+            let cerrar = cerrar(&yo, |p| p.menu_contextual = None);
+            capas.push(Menu::new(opciones, *ancla, cerrar).sobre(PRIORIDAD).into_any_element());
         }
     }
     if let Some(e) = p.borrar.as_deref().and_then(|id| espacio.obra(id)) {

@@ -62,6 +62,8 @@ pub struct ElementoBiblioteca {
     pub veces: Option<i64>,
     #[serde(rename = "seasonCount", default, deserialize_with = "entero")]
     pub temporadas: Option<i64>,
+    #[serde(rename = "seasonNumber", default, deserialize_with = "entero", skip_serializing_if = "Option::is_none")]
+    pub temporada: Option<i64>,
     #[serde(rename = "nextSeasonConfirmed", default)]
     pub nueva_temporada: bool,
     #[serde(rename = "progressCurrent", default, deserialize_with = "entero")]
@@ -105,7 +107,10 @@ impl ElementoBiblioteca {
 
     /// Año en que se completó (`yearGroup`, que se deriva de la fecha).
     pub fn anio(&self) -> Option<i32> {
-        self.completado.as_ref().map(|c| chrono::Datelike::year(&c.dia()))
+        self.completado.as_ref().map(|c| chrono::Datelike::year(&c.dia())).or_else(|| {
+            self.temporada.filter(|_| self.estado == EstadoBiblioteca::Completado)?;
+            self.anio_grupo.and_then(|a| i32::try_from(a).ok())
+        })
     }
 
     /// Cambia la fecha de finalización y, con ella, `yearGroup`.
@@ -202,6 +207,8 @@ pub struct PropositoBiblioteca {
     pub ficha: Ficha,
     #[serde(rename = "linkedLibraryItemId")]
     pub elemento: Option<String>,
+    #[serde(rename = "seasonNumber", default, deserialize_with = "entero", skip_serializing_if = "Option::is_none")]
+    pub temporada: Option<i64>,
     #[serde(rename = "createdAt")]
     pub creado: Option<FechaHora>,
     #[serde(rename = "updatedAt")]

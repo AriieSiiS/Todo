@@ -32,6 +32,8 @@ pub struct Coleccion {
     pub nombre: String,
     /// Otros nombres de saga o universo que abren esta colección.
     pub alias: Vec<String>,
+    /// Portada inicial de la tarjeta, antes de elegir una desde la app.
+    pub portada: Option<String>,
     /// Imagen apaisada para el fondo de su vista.
     pub fondo: Option<String>,
     /// Fecha prevista de las obras que aún no han salido, por su id (vacía
@@ -99,7 +101,7 @@ fn obra(coleccion: &Campos, campos: &Campos) -> ElementoBiblioteca {
 
 /// `_coleccion`: la colección con sus apartados; las referencias usan las
 /// obras ya creadas.
-fn coleccion(campos: &Campos, indice: &HashMap<String, usize>) -> Coleccion {
+fn coleccion(campos: &Campos, indice: &HashMap<String, Vec<usize>>) -> Coleccion {
     let id = texto(campos, "id").unwrap_or_default().to_owned();
     let fechas = entradas(campos).into_iter().filter_map(|e| Some((texto(e, "id")?.to_owned(), texto(e, "fechaPrevista")?.to_owned()))).collect();
     let grupos = lista(campos, "grupos")
@@ -108,15 +110,25 @@ fn coleccion(campos: &Campos, indice: &HashMap<String, usize>) -> Coleccion {
             let obras = lista(g, "obras")
                 .into_iter()
                 .filter_map(|e| match texto(e, "ref") {
-                    None => indice.get(&format!("{id}/{}", texto(e, "id").unwrap_or_default())).copied(),
-                    Some(r) => indice.get(r).copied(),
+                    None => indice.get(&format!("{id}/{}", texto(e, "id").unwrap_or_default())),
+                    Some(r) => indice.get(r),
                 })
+                .flatten()
+                .copied()
                 .collect();
             Grupo { nombre: texto(g, "nombre").unwrap_or_default().to_owned(), obras }
         })
         .collect();
     let alias = campos.get("alias").and_then(Value::as_array).map_or(Vec::new(), |l| l.iter().filter_map(Value::as_str).map(str::to_owned).collect());
-    Coleccion { id, nombre: texto(campos, "nombre").unwrap_or_default().to_owned(), alias, fondo: texto(campos, "fondo").map(str::to_owned), fechas, grupos }
+    Coleccion {
+        id,
+        nombre: texto(campos, "nombre").unwrap_or_default().to_owned(),
+        alias,
+        portada: texto(campos, "portada").map(str::to_owned),
+        fondo: texto(campos, "fondo").map(str::to_owned),
+        fechas,
+        grupos,
+    }
 }
 
 fn clave_nombre(nombre: Option<&str>) -> String {
@@ -124,6 +136,32 @@ fn clave_nombre(nombre: Option<&str>) -> String {
 }
 
 impl Catalogo {
+    /// Colección de una serie, con temporadas guardadas y del catálogo.
+    pub fn de_temporadas(&self, espacio: &crate::Espacio, origen: &ElementoBiblioteca) -> Option<Self> {
+        origen.temporada?;
+        let nombre = super::temporadas::titulo(origen);
+        let clave = crate::busqueda::normalizar(nombre);
+        let mut temporadas = std::collections::BTreeMap::new();
+        let hermanas = |obra: &ElementoBiblioteca| {
+            super::temporadas::es_serie(obra) && crate::busqueda::normalizar(super::temporadas::titulo(obra)) == clave
+        };
+        for obra in self.obras.iter().chain(&espacio.estado.biblioteca).filter(|o| hermanas(o)) {
+            if let Some(numero) = obra.temporada {
+                temporadas.insert(numero, obra.clone());
+            }
+        }
+        temporadas.insert(origen.temporada?, origen.clone());
+        let mut obras: Vec<_> = temporadas.into_values().collect();
+        for obra in &mut obras {
+            if espacio.obra(&obra.id).is_some() {
+                obra.claves_catalogo.clear();
+            }
+        }
+        let grupos = vec![Grupo { nombre: "Temporadas".into(), obras: (0..obras.len()).collect() }];
+        let coleccion = Coleccion { id: format!("temporadas:{clave}"), nombre: nombre.into(), grupos, ..Coleccion::default() };
+        Some(Self { obras, colecciones: vec![coleccion] })
+    }
+
     /// `Coleccion.desdeJson`: lee `assets/colecciones/colecciones.json`. Un
     /// universo incluye las colecciones cuyo `universo` es su nombre, y
     /// también las que indique `incluye`.
@@ -134,9 +172,14 @@ impl Catalogo {
         let mut indice = HashMap::new();
         for campos in &crudas {
             for entrada in entradas(campos).into_iter().filter(|e| !e.contains_key("ref")) {
-                let nueva = obra(campos, entrada);
-                indice.insert(nueva.claves_catalogo[0].clone(), obras.len());
-                obras.push(nueva);
+                let original = obra(campos, entrada);
+                let clave = original.claves_catalogo[0].clone();
+                let inicio = obras.len();
+                for mut nueva in super::temporadas::desglosar(original.clone()) {
+                    nueva.id = nueva.temporada.map_or_else(|| original.id.clone(), |n| super::temporadas::clave_temporada(&original.id, n));
+                    obras.push(nueva);
+                }
+                indice.insert(clave, (inicio..obras.len()).collect());
             }
         }
         let propias: Vec<Coleccion> = crudas.iter().map(|c| coleccion(c, &indice)).collect();
@@ -174,7 +217,8 @@ impl Catalogo {
 
     /// `_tomosDe`: tomos del catálogo de la misma serie.
     pub fn tomos_de(&self, obra: &ElementoBiblioteca) -> Vec<&ElementoBiblioteca> {
-        self.obras.iter().filter(|o| es_tomo(o) && o.saga == obra.saga).collect()
+        let saga = clave_nombre(obra.saga.as_deref());
+        self.obras.iter().filter(|o| es_tomo(o) && clave_nombre(o.saga.as_deref()) == saga).collect()
     }
 
     /// `_clavesPorTitulo`: claves de las obras con el mismo tipo y título
@@ -244,7 +288,7 @@ fn con_incluidas(base: &Coleccion, otras: &[Coleccion]) -> Coleccion {
     c
 }
 
-/// `_esTomo`: tomo de un manga; sus tomos comparten una única ficha.
+/// Tomo individual de un manga.
 pub fn es_tomo(obra: &ElementoBiblioteca) -> bool {
     obra.tipo == TipoBiblioteca::Libro && obra.ficha.creador.as_deref() == Some("Manga") && obra.numero_saga.is_some() && obra.saga.is_some()
 }
@@ -299,13 +343,16 @@ pub fn segun_orden<T>(elementos: Vec<T>, orden: Option<&[String]>, clave: impl F
 /// `vista` (o tras la que la precede), para que las obras que no se ven
 /// conserven su sitio.
 pub fn orden_tras_soltar(mut orden: Vec<String>, vista: &[String], movida: &str) -> Vec<String> {
-    orden.retain(|id| id != movida);
     let Some(i) = vista.iter().position(|id| id == movida) else { return orden };
+    if vista.len() < 2 {
+        return orden;
+    }
+    orden.retain(|id| id != movida);
     let buscar = |id: &String| orden.iter().position(|o| o == id);
     let sitio = match (vista.get(i + 1), i.checked_sub(1)) {
         (Some(siguiente), _) => buscar(siguiente),
         (None, Some(anterior)) => buscar(&vista[anterior]).map(|p| p + 1),
-        (None, None) => Some(0),
+        (None, None) => None,
     };
     orden.insert(sitio.unwrap_or(orden.len()), movida.to_owned());
     orden
@@ -324,6 +371,10 @@ pub fn resumen(obras: &[(&ElementoBiblioteca, Option<EstadoBiblioteca>)]) -> Str
     let completadas = obras.iter().filter(|(_, e)| *e == Some(EstadoBiblioteca::Completado)).count();
     if !obras.is_empty() && obras.iter().all(|(o, _)| es_tomo(o)) {
         return format!("{} tomos · {completadas} leídos", obras.len());
+    }
+    if !obras.is_empty() && obras.iter().all(|(o, _)| o.temporada.is_some()) {
+        let unidad = if obras.len() == 1 { "temporada" } else { "temporadas" };
+        return format!("{} {unidad} · {completadas} vistas", obras.len());
     }
     let nombre = unidad(obras.iter().map(|(o, _)| *o));
     let en_biblioteca = obras.iter().filter(|(_, e)| e.is_some()).count();

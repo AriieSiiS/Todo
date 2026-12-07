@@ -51,7 +51,7 @@ impl Espacio {
 
     /// Con el estado (y el año, si son completados) aplicado (`_filteredItems`).
     pub fn biblioteca_por_estado(&self, f: &Filtros) -> Vec<&ElementoBiblioteca> {
-        let del_anio = |e: &ElementoBiblioteca| e.completado.as_ref().map(|c| c.dia().year()) == Some(f.anio);
+        let del_anio = |e: &ElementoBiblioteca| e.anio() == Some(f.anio);
         self.biblioteca_fuente(f)
             .into_iter()
             .filter(|e| f.estado.is_none_or(|s| e.estado == s))
@@ -95,7 +95,7 @@ impl Espacio {
             anios.insert(actual + 1);
             anios.extend(self.estado.propositos.iter().filter_map(|p| p.anio).map(|a| a as i32));
         } else {
-            anios.extend(self.estado.biblioteca.iter().filter_map(|e| e.completado.as_ref()).map(|c| c.dia().year()));
+            anios.extend(self.estado.biblioteca.iter().filter_map(ElementoBiblioteca::anio));
         }
         anios.into_iter().rev().collect()
     }

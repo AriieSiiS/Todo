@@ -3,6 +3,7 @@ local ui={document={info={has_pages=false},getPageCount=function() return 1300 e
     doc_settings={readSetting=function() return string.rep('a',32) end},
     rolling={getLastPercent=function() return .14 end,getLastProgress=function() return '/p[42]' end},
     view={state={page=42}},toc={getTocTitleByPage=function(_,page)
+        if page=='/p[5]:0' then return 'Parte II · Capítulo 1 · El título' end
         assert(page==42); return 'Capítulo siete'
     end},annotation={annotations={
         {page='/p[4]',pageno=4},
@@ -14,6 +15,8 @@ assert(snapshot.total_pages==1300)
 assert(snapshot.page_unit=='screen','Un EPUB informa pantallas, no páginas de la edición')
 assert(snapshot.chapter=='Capítulo siete','Capturar el capítulo de la página actual, no el de una cita')
 assert(#snapshot.quotes==1 and snapshot.quotes[1].page=='5' and snapshot.quotes[1].note=='Mi nota')
+assert(snapshot.quotes[1].chapter=='Parte II · Capítulo 1 · El título',
+    'Las citas existentes usan el índice actual desde su posición exacta')
 ui.document.info.has_pages=true
 ui.paging=ui.rolling
 assert(Reading.snapshot(ui,100).page_unit=='page','Los PDF conservan su paginación fija')
@@ -25,6 +28,7 @@ item.pos0={page=5,y=1,x=2}; item.pos1={y=1,x=10,page=5}
 assert(Reading.snapshot(ui,100).quotes[1].anchor==first)
 ui.toc.getTocTitleByPage=function() error('Índice no disponible') end
 assert(Reading.snapshot(ui,100).chapter=='')
+assert(Reading.snapshot(ui,100).quotes[1].chapter=='Uno')
 ui.toc=nil
 assert(Reading.snapshot(ui,100).chapter=='')
 ui.document.info.has_pages=false
@@ -55,4 +59,14 @@ end
 local estimated=Reading.snapshot(ui,100)
 assert(estimated.page_unit=='estimated_page' and estimated.quotes[1].page_unit=='estimated_page')
 assert(estimated.progress==.14 and estimated.position=='/p[42]')
+
+ui.doc_settings.readSetting=function(_,key) if key=='partial_md5_checksum' then return 'e0ccb8b6a7f49aed39bdfb93605099ee' end end
+ui.toc={getTocTitleByPage=function() return 'UNO' end,
+    getTocIndexByPage=function(_,pos) return pos==42 and 2 or 4 end,
+    toc={{title='Primera parte',depth=1},{title='Uno',depth=2},
+         {title='Segunda parte',depth=1},{title='UNO',depth=2}}}
+local horus=Reading.snapshot(ui,100)
+assert(horus.chapter:match('Parte I · Capítulo 1'))
+assert(horus.quotes[1].chapter=='Parte II · Capítulo 1 · Aborrecimiento y amor / Este mundo es muerte / Un ansia de gloria',
+    'La cita distingue los capítulos de igual número de partes distintas sin modificar el EPUB')
 print('Lectura: porcentaje, páginas estables, notas y posiciones EPUB/PDF correctos')

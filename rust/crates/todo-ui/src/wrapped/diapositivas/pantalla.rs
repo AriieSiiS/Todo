@@ -81,7 +81,7 @@ fn horas(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
         .child(cifra(l, 0.04, (horas, 132.0, 200.0), move |v| format!("{}{}", if aprox { "≈" } else { "" }, v.round() as i64), window))
         .child(l.ancho(8.0))
         .child(div().pb(l.px(16.0)).child(l.aparece(0.2, l.titular("horas", 36.0))));
-    let episodios = if p.episodios > 0 { format!(" y {} episodios", p.episodios) } else { String::new() };
+    let episodios = if p.episodios > 0 { format!(" y {} episodios registrados", p.episodios) } else { String::new() };
     let (np, ns) = (p.peliculas.len(), p.series.len());
     let mut hijos = vec![
         etiqueta(l, 0.0, "Frente a la pantalla").into_any_element(),
@@ -93,7 +93,7 @@ fn horas(r: &Resumen<'_>, l: &Lienzo, window: &mut Window) -> AnyElement {
         div().flex_1().into_any_element(),
         barra(l, ("Películas", p.minutos_peliculas), format!("{np} {}", if np == 1 { "película" } else { "películas" }), AMARILLO, 0.36).into_any_element(),
         l.alto(10.0).into_any_element(),
-        barra(l, ("Series", p.minutos_series), format!("{ns} {}", if ns == 1 { "serie" } else { "series" }), VERDE, 0.44).into_any_element(),
+        barra(l, ("Series", p.minutos_series), format!("{ns} {}", if ns == 1 { "temporada" } else { "temporadas" }), VERDE, 0.44).into_any_element(),
     ];
     if aprox {
         hijos.push(l.alto(10.0).into_any_element());

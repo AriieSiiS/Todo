@@ -13,6 +13,7 @@ pub mod ficha;
 pub mod orden;
 pub mod progreso;
 pub mod steam;
+pub mod temporadas;
 pub mod textos;
 pub mod wikis;
 

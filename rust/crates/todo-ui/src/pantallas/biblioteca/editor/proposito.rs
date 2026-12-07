@@ -72,6 +72,9 @@ pub(super) fn campos(e: &EditorObra, tema: &Tema, window: &Window, cx: &Context<
         TipoBiblioteca::PeliSerie => {
             let medio = if e.d.medio == TipoMedio::Serie { "Serie" } else { "Película" };
             filas.push(pareja(p.lista(Lista::Medio, "Tipo *", medio.to_owned()), t(Clave::AnioSalida, "Año de estreno")));
+            if e.d.serie() {
+                filas.push(t(Clave::Temporadas, "Temporadas disponibles"));
+            }
             filas.push(pareja(t(Clave::Duracion, "Duración"), t(Clave::Pais, "País de origen")));
             filas.push(pareja(t(Clave::Creador, "Director / Creador"), t(Clave::Genero, "Género")));
         }

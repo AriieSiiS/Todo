@@ -5,6 +5,10 @@ local estimates={
     ['Hábitos atómicos']={author='James Clear',pages=336},
     ['La mascarada del carnicero']={author='Matt Dinniman',pages=744},
     ['Proyecto Hail Mary']={author='Andy Weir',pages=544},
+    ['Horus, señor de la guerra']={author='Dan Abnett',pages=352,
+        replace_map_for='e0ccb8b6a7f49aed39bdfb93605099ee'},
+    ['Falsos dioses']={author='Graham McNeill',pages=352},
+    ['Panza de burro']={author='Andrea Abreu',pages=176},
     ['Frankenstein']={editions={
         ['13c6ef2271fc12c14e7e0a64e971c03e']={author='Mary Wollstonecraft Shelley',chars=1500},
         ['0bbf91db00a9fd0b729eea6e749d8083']={author='Mary Shelley',pages=304},
@@ -28,18 +32,19 @@ end
 
 function Pagination.prepare(ui)
     local map,document=ui.pagemap,ui.document
-    if not map or not document or document.info.has_pages or Pagination.publisher(ui) then return false end
-    local selected,unit=Pagination.selected(ui)
-    if selected then
-        local target=ui.doc_settings:readSetting('todo_estimated_pages')
-        if unit~='estimated_page' or #document:getPageMap()==target then return false end
-    end
+    if not map or not document or document.info.has_pages then return false end
     local props=ui.doc_props or {}
     local profile=estimates[props.title]
-    if profile and profile.editions then
-        profile=profile.editions[ui.doc_settings:readSetting('partial_md5_checksum')]
-    end
+    local checksum=ui.doc_settings:readSetting('partial_md5_checksum')
+    if profile and profile.editions then profile=profile.editions[checksum] end
     if not profile or props.authors~=profile.author then return false end
+    local replace_map=checksum and profile.replace_map_for==checksum
+    if Pagination.publisher(ui) and not replace_map then return false end
+    local selected,unit=Pagination.selected(ui)
+    if selected and unit~='page' then
+        local target=ui.doc_settings:readSetting('todo_estimated_pages')
+        if target==(profile.pages or target) and #document:getPageMap()==target then return false end
+    end
     local chars,count
     if profile.chars then
         chars=profile.chars

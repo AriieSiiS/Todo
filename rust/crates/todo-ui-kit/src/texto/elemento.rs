@@ -5,11 +5,13 @@ use std::rc::Rc;
 
 use gpui_kit::{
     fill, point, px, size, App, AvailableSpace, Bounds, Element, ElementId, FontId, FontWeight, GlobalElementId, GlyphId, Hsla, InspectorElementId, LayoutId,
-    Pixels, Size, Style, TextRun, Window,
+    FocusHandle, Pixels, Size, Style, TextRun, Window,
 };
 
 use super::maquetar::{self, Glifo, Linea};
 use super::{Alineacion, Texto};
+use super::seleccion::{Fila, Seleccion};
+use crate::campo::marcas::{CURSIVA, NEGRITA, SUBRAYADO, TACHADO};
 use crate::fuentes;
 
 #[derive(Clone, Copy, Debug)]
@@ -17,6 +19,9 @@ struct Dato {
     fuente: FontId,
     id: GlyphId,
     emoji: bool,
+    marcas: u8,
+    indice: usize,
+    fin: usize,
 }
 
 /// Glifos medidos una vez y líneas del último ancho maquetado.
@@ -33,11 +38,18 @@ struct Forma {
 pub struct ElementoTexto {
     texto: Texto,
     forma: Rc<RefCell<Option<Forma>>>,
+    seleccion: Option<(Rc<RefCell<Seleccion>>, FocusHandle)>,
 }
 
 impl ElementoTexto {
     pub fn new(texto: Texto) -> Self {
-        Self { texto, forma: Rc::new(RefCell::new(None)) }
+        Self { texto, forma: Rc::new(RefCell::new(None)), seleccion: None }
+    }
+
+    pub(super) fn con_seleccion(texto: Texto, seleccion: Rc<RefCell<Seleccion>>, foco: FocusHandle) -> Self {
+        let mut elemento = Self::new(texto);
+        elemento.seleccion = Some((seleccion, foco));
+        elemento
     }
 }
 
@@ -69,27 +81,67 @@ fn medir(t: &Texto, window: &mut Window) -> Forma {
     // Flutter deja cada línea en píxeles enteros (redondeo al par: 22,5 → 22).
     let alto_linea = t.alto.map_or(natural, |a| a * t.tam).round_ties_even();
     let color: Hsla = t.color.into();
-    let mut forma_glifos = |texto: &str| -> Vec<Glifo<Dato>> {
-        let corrida = TextRun { len: texto.len(), font: fuente.clone(), color, background_color: None, underline: None, strikethrough: None };
-        let linea = sistema.layout_line(texto, tam, &[corrida], None);
+    let forma_glifos = |texto: &str, inicio: usize| -> Vec<Glifo<Dato>> {
+        let marcas = |i| t.tramos.iter().find(|tramo| tramo.rango.contains(&i)).map_or(0, |tramo| tramo.formato.bits);
+        let corrida = |len, bits| {
+            let mut font = fuente.clone();
+            if bits & NEGRITA != 0 {
+                font.weight = FontWeight::BOLD;
+            }
+            if bits & CURSIVA != 0 {
+                font.style = gpui_kit::FontStyle::Italic;
+            }
+            TextRun { len, font, color, background_color: None, underline: None, strikethrough: None }
+        };
+        let plana = [corrida(texto.len(), 0)];
+        let mut corridas = Vec::new();
+        if !t.tramos.is_empty() && inicio != usize::MAX {
+            let mut desde = 0;
+            let mut bits = marcas(inicio);
+            for (indice, _) in texto.char_indices().skip(1) {
+                let siguientes = marcas(inicio + indice);
+                if bits != siguientes {
+                    corridas.push(corrida(indice - desde, bits));
+                    desde = indice;
+                    bits = siguientes;
+                }
+            }
+            corridas.push(corrida(texto.len() - desde, bits));
+        }
+        let estilos = if corridas.is_empty() { &plana[..] } else { &corridas[..] };
+        let linea = sistema.layout_line(texto, tam, estilos, None);
         let mut glifos: Vec<(f32, usize, Dato)> = Vec::new();
         for run in &linea.runs {
             for g in &run.glyphs {
-                glifos.push((f32::from(g.position.x), g.index, Dato { fuente: run.font_id, id: g.id, emoji: g.is_emoji }));
+                let marcas = marcas(inicio.saturating_add(g.index));
+                glifos.push((f32::from(g.position.x), g.index, Dato {
+                    fuente: run.font_id, id: g.id, emoji: g.is_emoji, marcas, indice: inicio.saturating_add(g.index), fin: 0,
+                }));
             }
         }
         let ancho = f32::from(linea.width);
         (0..glifos.len())
             .map(|i| {
-                let (x, indice, dato) = glifos[i];
+                let (x, indice, mut dato) = glifos[i];
+                let fin = glifos[i + 1..].iter().find(|g| g.1 > indice).map_or(texto.len(), |g| g.1);
+                dato.fin = inicio.saturating_add(fin);
                 let siguiente = glifos.get(i + 1).map_or(ancho, |g| g.0);
                 let espacio = texto[indice..].starts_with(' ');
                 Glifo { dato, avance: siguiente - x + t.espaciado, espacio }
             })
             .collect()
     };
-    let parrafos = t.contenido.split('\n').map(&mut forma_glifos).collect();
-    let puntos = forma_glifos("…");
+    let mut inicio = 0;
+    let parrafos = t
+        .contenido
+        .split('\n')
+        .map(|texto| {
+            let glifos = forma_glifos(texto, inicio);
+            inicio += texto.len() + 1;
+            glifos
+        })
+        .collect();
+    let puntos = forma_glifos("…", usize::MAX);
     // La altura sobrante (o que falta) se reparte a partes iguales arriba y
     // abajo, como hace Flutter con estas fuentes.
     let ascenso = ascenso + (alto_linea - natural) / 2.0;
@@ -198,6 +250,10 @@ impl Element for ElementoTexto {
         let Some(forma) = guardada.as_ref() else {
             return;
         };
+        let mut seleccion = self.seleccion.as_ref().map(|(s, foco)| (s.borrow_mut(), foco.is_focused(window)));
+        if let Some((s, _)) = &mut seleccion {
+            s.filas.clear();
+        }
         for (fila, (n, linea)) in forma.lineas.iter().enumerate() {
             let arriba = f32::from(limites.origin.y) + forma.alto_linea * fila as f32;
             let base = arriba + forma.ascenso;
@@ -209,6 +265,23 @@ impl Element for ElementoTexto {
                     Alineacion::Fin => libre,
                 };
             let glifos = &forma.parrafos[*n][linea.inicio..linea.fin];
+            if let Some((s, enfocado)) = &mut seleccion {
+                let rango = s.rango();
+                let mut x = izquierda;
+                let mut puntos = Vec::with_capacity(glifos.len() + 1);
+                for g in glifos {
+                    puntos.push((x, g.dato.indice));
+                    if *enfocado && !rango.is_empty() && g.dato.indice < rango.end && g.dato.fin > rango.start {
+                        let limites = Bounds { origin: point(px(x), px(arriba)), size: size(px(g.avance.max(0.0)), px(forma.alto_linea)) };
+                        window.paint_quad(fill(limites, crate::tema::argb(0x8070_9FCE)));
+                    }
+                    x += g.avance;
+                }
+                if let Some(g) = glifos.last() {
+                    puntos.push((x, g.dato.fin));
+                    s.filas.push(Fila { arriba, alto: forma.alto_linea, puntos });
+                }
+            }
             let x = pintar(glifos, (izquierda, base), forma.engorde, &self.texto, window);
             if linea.puntos {
                 pintar(&forma.puntos, (x, base), forma.engorde, &self.texto, window);
@@ -244,6 +317,12 @@ fn pintar(glifos: &[Glifo<Dato>], (mut x, base): (f32, f32), engorde: f32, t: &T
             } else {
                 window.paint_glyph(origen, g.dato.fuente, g.dato.id, px(t.tam), color)
             };
+        }
+        if g.dato.marcas & TACHADO != 0 && !t.tachado {
+            rayar(x, base - t.tam * 0.3, g.avance, t, window);
+        }
+        if g.dato.marcas & SUBRAYADO != 0 && !t.subrayado {
+            rayar(x, base + t.tam * 0.12, g.avance, t, window);
         }
         x += g.avance;
     }

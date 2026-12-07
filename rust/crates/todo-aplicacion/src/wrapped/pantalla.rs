@@ -1,13 +1,14 @@
 //! Datos del Wrapped de series y películas (`resumen_pantalla.dart`).
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use chrono::Datelike;
 use todo_dominio::biblioteca::ElementoBiblioteca;
-use todo_dominio::enumerados::{TipoBiblioteca, TipoMedio};
+use todo_dominio::enumerados::{EstadoBiblioteca, TipoBiblioteca, TipoMedio};
 
 use super::modelo::{normalizar, AjustesTipo};
 use super::obras::{dia_terminado, obras_de, Comun, Criterio, Entrada, Obra};
+use crate::biblioteca::temporadas;
 
 /// Minutos de una obra, si son estimados y sus episodios.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -52,6 +53,16 @@ fn rango(texto: &str) -> Option<i64> {
     derecha[fin..].trim_start().starts_with("min").then_some((a + b) / 2)
 }
 
+fn episodios_registrados(obra: &ElementoBiblioteca, duracion: &str) -> Option<i64> {
+    obra.progreso_total.filter(|n| *n > 0).or_else(|| {
+        if obra.temporada.is_none() || obra.temporadas == Some(1) {
+            numero_antes(duracion, &["episodios", "episodio"]).filter(|n| *n > 0)
+        } else {
+            None
+        }
+    })
+}
+
 /// Cuánto dura una película o serie según su ficha. Entiende «137 min»,
 /// «2 h 52 min», «41-61 min», «24 episodios»…; lo que falta se estima (110
 /// minutos por película, 24 por episodio de anime y 45 de otras series).
@@ -68,9 +79,48 @@ pub fn minutos_de_obra(obra: &ElementoBiblioteca) -> Minutos {
     let pista = normalizar(&pista);
     let anime = pista.contains("anime") || pista.contains("japon");
     let por_episodio = minutos.filter(|m| *m <= 80).unwrap_or(if anime { 24 } else { 45 });
-    let episodios =
-        numero_antes(&texto, &["episodios", "episodio"]).or(obra.progreso_total).unwrap_or_else(|| obra.temporadas.unwrap_or(1) * if anime { 12 } else { 10 });
-    Minutos { minutos: por_episodio * episodios, estimado: minutos.is_none() || !texto.contains("episodio"), episodios }
+    let registrados = episodios_registrados(obra, &texto);
+    let estimados = if obra.temporada.is_some() { 1 } else { obra.temporadas.unwrap_or(1) } * if anime { 12 } else { 10 };
+    Minutos {
+        minutos: por_episodio * registrados.unwrap_or(estimados),
+        estimado: minutos.filter(|m| *m <= 80).is_none() || registrados.is_none(),
+        episodios: registrados.unwrap_or_default(),
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct SerieVista<'a> {
+    pub titulo: &'a str,
+    pub temporadas: i64,
+    pub episodios: Option<i64>,
+}
+
+/// Series que quedaron al día en este año, aunque alguna temporada se viera antes.
+fn series_vistas<'a>(obras: &[Obra<'a>], anio: i32) -> Vec<SerieVista<'a>> {
+    let mut grupos: BTreeMap<String, Vec<Obra<'a>>> = BTreeMap::new();
+    for &obra in obras.iter().filter(|o| o.temporada.is_some() && o.ficha.medio == Some(TipoMedio::Serie)) {
+        grupos.entry(normalizar(temporadas::titulo(obra))).or_default().push(obra);
+    }
+    grupos.into_values().filter_map(|grupo| {
+        let total = grupo.iter().filter_map(|o| o.temporadas).chain(grupo.iter().filter_map(|o| o.temporada)).max()?;
+        if !grupo.iter().any(|o| o.temporadas.is_some()) {
+            return None;
+        }
+        let vistas: Vec<_> = (1..=total).map(|numero| {
+            grupo.iter().copied()
+                .filter(|o| o.temporada == Some(numero) && o.estado == EstadoBiblioteca::Completado)
+                .filter_map(|o| dia_terminado(o).map(|d| (d, o)))
+                .min_by_key(|(d, _)| *d)
+        }).collect::<Option<_>>()?;
+        let (ultimo, obra) = vistas.iter().max_by_key(|(d, _)| *d)?;
+        if ultimo.year() != anio {
+            return None;
+        }
+        let episodios = vistas.iter().map(|(_, o)| {
+            episodios_registrados(o, &o.ficha.duration.as_deref().unwrap_or_default().to_lowercase())
+        }).sum::<Option<i64>>();
+        Some(SerieVista { titulo: temporadas::titulo(obra), temporadas: total, episodios })
+    }).collect()
 }
 
 #[derive(Clone, Debug, Default)]
@@ -78,6 +128,7 @@ pub struct ResumenPantalla<'a> {
     pub comun: Comun<'a>,
     pub peliculas: Vec<Obra<'a>>,
     pub series: Vec<Obra<'a>>,
+    pub series_vistas: Vec<SerieVista<'a>>,
     pub minutos: HashMap<&'a str, Minutos>,
     pub minutos_peliculas: i64,
     pub minutos_series: i64,
@@ -123,6 +174,8 @@ impl<'a> ResumenPantalla<'a> {
         let obras = obras_de(entrada.biblioteca, |e| e.tipo == TipoBiblioteca::PeliSerie, &ajustes);
         let mut r = ResumenPantalla { comun: Comun::nuevo(entrada.anio, ajustes, &obras), ..Self::default() };
         r.calcular_propios();
+        r.series_vistas = series_vistas(&obras, entrada.anio);
+        r.series_vistas.sort_by_key(|s| std::cmp::Reverse(s.temporadas));
         r.comun.completar(entrada, &obras, |m| m.tipo == TipoBiblioteca::PeliSerie, &PorMinutos(&r.minutos));
         r
     }

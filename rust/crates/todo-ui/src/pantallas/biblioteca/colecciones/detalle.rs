@@ -38,6 +38,7 @@ pub enum MenuDetalle {
 /// La saga abierta y sus filtros.
 pub struct Detalle {
     pub id: String,
+    pub temporadas: Option<Catalogo>,
     /// Tipo elegido en la pestaña al abrirla: solo se ven sus obras.
     pub tipo: Option<TipoBiblioteca>,
     pub ver_quitadas: bool,
@@ -58,6 +59,7 @@ impl Detalle {
     pub fn new(id: &str, tipo: Option<TipoBiblioteca>) -> Self {
         Self {
             id: id.to_owned(),
+            temporadas: None,
             tipo,
             ver_quitadas: false,
             seleccionando: false,
@@ -71,11 +73,15 @@ impl Detalle {
             arrastre: None,
         }
     }
+
+    pub fn catalogo(&self) -> &Catalogo {
+        self.temporadas.as_ref().unwrap_or_else(|| catalogo())
+    }
 }
 
 /// Lo que se ve de la saga: sus obras editadas y los apartados que tocan.
-pub struct Vista {
-    pub c: &'static Coleccion,
+pub struct Vista<'a> {
+    pub c: &'a Coleccion,
     pub obras: HashMap<usize, ElementoBiblioteca>,
     pub quitadas: Vec<usize>,
     pub ver_quitadas: bool,
@@ -83,13 +89,24 @@ pub struct Vista {
     pub grupos: Vec<(String, Vec<usize>)>,
 }
 
-impl Vista {
-    pub fn new(d: &Detalle, e: &Espacio) -> Option<Self> {
-        let cat = catalogo();
+impl<'a> Vista<'a> {
+    pub fn new(d: &'a Detalle, e: &Espacio) -> Option<Self> {
+        let cat = d.catalogo();
         let c = cat.por_id(&d.id)?;
         let portadas = Catalogo::portadas_enlazadas(e);
         let de_tipo = c.de_tipo(d.tipo, cat);
-        let obras: HashMap<usize, ElementoBiblioteca> = de_tipo.obras().into_iter().map(|i| (i, cat.editada(e, c, i, &portadas))).collect();
+        let obras: HashMap<usize, ElementoBiblioteca> = de_tipo.obras().into_iter().map(|i| {
+            let original = &cat.obras[i];
+            let mut obra = if d.temporadas.is_some() {
+                e.obra(&original.id).cloned().unwrap_or_else(|| cat.editada(e, c, i, &portadas))
+            } else {
+                cat.editada(e, c, i, &portadas)
+            };
+            if d.temporadas.is_some() {
+                obra.claves_catalogo.clone_from(&original.claves_catalogo);
+            }
+            (i, obra)
+        }).collect();
         let quitadas: Vec<usize> = de_tipo.obras().into_iter().filter(|&i| e.coleccion_oculta(&clave_obra(c, &cat.obras[i]))).collect();
         let ver_quitadas = d.ver_quitadas && !quitadas.is_empty();
         let filtrar = |lista: Vec<usize>| -> Vec<usize> {
@@ -119,7 +136,7 @@ impl Vista {
     }
 
     /// Obras sin quitar con su estado.
-    fn sin_quitar<'a>(&'a self, e: &Espacio) -> Vec<(&'a ElementoBiblioteca, Option<EstadoBiblioteca>)> {
+    fn sin_quitar(&self, e: &Espacio) -> Vec<(&ElementoBiblioteca, Option<EstadoBiblioteca>)> {
         let mut lista: Vec<usize> = self.obras.keys().copied().filter(|i| !self.quitadas.contains(i)).collect();
         lista.sort_unstable();
         lista.iter().map(|i| (&self.obras[i], estado_obra(e, &self.obras[i]))).collect()
@@ -192,7 +209,7 @@ fn cabecera(d: &Detalle, v: &Vista, e: &Espacio, cx: &Context<PantallaBiblioteca
         .min_w_0()
         .flex()
         .flex_col()
-        .child(Texto::new(v.c.nombre.clone(), tema.texto_fuerte).tam(22.0).peso(800).una_linea())
+        .child(Texto::new(v.c.nombre.clone(), tema.texto_fuerte).tam(22.0).peso(800).una_linea().seleccionable("titulo-coleccion"))
         .child(Texto::new(col::resumen(&sin_quitar), tema.texto_suave).tam(13.0).peso(600).una_linea())
         .child(div().h(px(6.0)))
         .child(barra);
@@ -306,12 +323,12 @@ fn rejilla(
         let tarjetas = fila.iter().enumerate().map(|(j, i)| {
             let obra = &x.v.obras[i];
             let tarjeta = tarjeta_obra::tarjeta(x, obra, (lado, lado / 0.66), cx);
-            let realce = |t: AnyElement| super::super::portadas::realzada(t, &format!("c-{}", obra.id), x.sobre_de(&obra.id));
+            let sobre = x.sobre_de(&obra.id);
             if !arrastrable {
-                return realce(tarjeta.into_any_element());
+                return super::super::portadas::realzada(tarjeta, &format!("c-{}", obra.id), sobre);
             }
             let sitio = Sitio { grupo: nombre, indice: desde + j, tam: (lado, lado / 0.66) };
-            realce(arrastre::portada(tarjeta, obra, &sitio, x.d.arrastre.as_ref(), cx))
+            arrastre::portada(tarjeta, obra, &sitio, sobre, x.d.arrastre.as_ref(), cx)
         });
         rejilla = rejilla.child(div().flex().gap(px(20.0)).children(tarjetas));
     }
@@ -362,13 +379,15 @@ impl PantallaBiblioteca {
     /// Quita una obra de la saga o la recupera; con menos de dos obras la
     /// colección desaparece, también de las fichas.
     pub(super) fn alternar_obra(&mut self, obra: &ElementoBiblioteca, cx: &mut Context<Self>) {
-        let Some(c) = self.colecciones.detalle.as_ref().and_then(|d| catalogo().por_id(&d.id)) else { return };
-        let clave = clave_obra(c, obra);
+        let Some(detalle) = &self.colecciones.detalle else { return };
+        let Some(c) = detalle.catalogo().por_id(&detalle.id).cloned() else { return };
+        let fija = detalle.temporadas.is_none();
+        let clave = clave_obra(&c, obra);
         let mut cerrar = false;
         self.cambiar(cx, |e| {
             let quitada = e.coleccion_oculta(&clave);
             e.poner_coleccion_oculta(&clave, !quitada);
-            if !catalogo().vigente(e, c) {
+            if fija && !catalogo().vigente(e, &c) {
                 catalogo().disolver_sin_obras(e);
                 cerrar = true;
             }

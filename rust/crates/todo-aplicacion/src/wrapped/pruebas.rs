@@ -67,6 +67,50 @@ fn duraciones_de_pantalla() {
 }
 
 #[test]
+fn temporadas_completas_y_episodios_por_anio() {
+    let primera = obra(json!({"id": "s1", "type": "movieSeries", "title": "Serie · Temporada 1", "mediaType": "series", "seasonNumber": 1, "seasonCount": 2, "status": "completed", "completedDate": "2025-11-05", "progressTotal": 8, "duration": "45 min, 20 episodios"}));
+    let segunda = obra(json!({"id": "s2", "type": "movieSeries", "title": "Serie · Temporada 2", "mediaType": "series", "seasonNumber": 2, "seasonCount": 2, "status": "completed", "completedDate": "2026-03-03", "progressTotal": 12, "duration": "45 min, 20 episodios"}));
+    let catalogo = Catalogo::default();
+    let calcular = |biblioteca, anio| ResumenPantalla::calcular(Entrada { biblioteca, propositos: &[], catalogo: &catalogo, anio }, Default::default());
+    let biblioteca = [primera.clone(), segunda.clone()];
+    let resumen = calcular(&biblioteca, 2026);
+    assert_eq!(resumen.episodios, 12);
+    let [serie] = resumen.series_vistas.as_slice() else { panic!("Falta la serie completa") };
+    assert_eq!((serie.titulo, serie.temporadas, serie.episodios), ("Serie", 2, Some(20)));
+    assert!(calcular(&biblioteca, 2025).series_vistas.is_empty());
+    assert!(calcular(&biblioteca[..1], 2025).series_vistas.is_empty());
+
+    let mut segunda = segunda;
+    segunda.progreso_total = None;
+    assert_eq!(minutos_de_obra(&segunda).episodios, 0);
+    let biblioteca = [primera, segunda];
+    assert_eq!(calcular(&biblioteca, 2026).series_vistas[0].episodios, None);
+}
+
+#[test]
+fn wrapped_separa_tomos_de_libros_y_detecta_el_manga_completo() {
+    let catalogo = Catalogo::desde_json(r#"{"colecciones":[{"id":"manga","nombre":"Manga","grupos":[{"nombre":"Tomos","obras":[
+        {"id":"m1","title":"Manga 1","type":"book","creatorOrDirector":"Manga","collectionNumber":1,"progressTotal":7},
+        {"id":"m2","title":"Manga 2","type":"book","creatorOrDirector":"Manga","collectionNumber":2,"progressTotal":8}
+    ]}]}]}"#);
+    let tomo = |numero, fecha| obra(json!({
+        "id": format!("t{numero}"), "type": "book", "title": format!("Manga {numero}"), "creatorOrDirector": "Manga",
+        "collectionName": "Manga", "collectionNumber": numero, "status": "completed", "publicationStatus": "finished", "completedDate": fecha
+    }));
+    let biblioteca = [
+        tomo(1, "2025-11-05"),
+        tomo(2, "2026-03-03"),
+        obra(json!({"id":"l","type":"book","title":"Libro","status":"completed","completedDate":"2026-04-04"})),
+    ];
+    let calcular = |biblioteca, anio| ResumenLibros::calcular(Entrada { biblioteca, propositos: &[], catalogo: &catalogo, anio }, Default::default());
+    let resumen = calcular(&biblioteca, 2026);
+    assert_eq!((resumen.libros_terminados(), resumen.tomos, resumen.capitulos), (1, 1, 8));
+    let [manga] = resumen.mangas_al_dia.as_slice() else { panic!("Falta el manga completo") };
+    assert_eq!((manga.titulo, manga.tomos, manga.capitulos, manga.terminado), ("Manga", 2, Some(15), true));
+    assert!(calcular(&biblioteca[..1], 2025).mangas_al_dia.is_empty());
+}
+
+#[test]
 fn racha_de_dias() {
     let d = |n| NaiveDate::from_ymd_opt(2026, 3, n).unwrap();
     let r = racha([d(1), d(2), d(4), d(5), d(6), d(9)].into_iter());

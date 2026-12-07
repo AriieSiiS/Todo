@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use chrono::{DateTime, Datelike, Duration, Local, NaiveDate, Timelike};
 use serde_json::Value;
 use todo_dominio::biblioteca::ElementoBiblioteca;
+use todo_dominio::enumerados::EstadoBiblioteca;
 
 /// Una hora de lectura (`ReadingPeriod`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -189,6 +190,49 @@ impl Resumen {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MarcaLectura {
+    Inicio,
+    Fin,
+}
+
+impl MarcaLectura {
+    pub fn etiqueta(self) -> &'static str {
+        match self {
+            Self::Inicio => "Primera lectura",
+            Self::Fin => "Lectura terminada",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct HitosLectura {
+    pub inicio: Option<NaiveDate>,
+    pub fin: Option<NaiveDate>,
+}
+
+impl HitosLectura {
+    pub fn fechas(self) -> impl Iterator<Item = (MarcaLectura, NaiveDate)> {
+        [(MarcaLectura::Inicio, self.inicio), (MarcaLectura::Fin, self.fin)].into_iter().filter_map(|(marca, dia)| dia.map(|dia| (marca, dia)))
+    }
+
+    pub fn en(self, dia: NaiveDate) -> impl Iterator<Item = MarcaLectura> {
+        self.fechas().filter_map(move |(marca, fecha)| (fecha == dia).then_some(marca))
+    }
+
+    /// La finalización puede quedar fuera de las sesiones registradas.
+    pub fn intervalo(self, diarios: &BTreeMap<NaiveDate, i64>, hoy: NaiveDate) -> (NaiveDate, NaiveDate) {
+        let fechas = [diarios.keys().next().copied(), diarios.keys().next_back().copied(), self.fin].into_iter().flatten();
+        (fechas.clone().min().unwrap_or(hoy), fechas.max().unwrap_or(hoy))
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct DiasMarcados {
+    pub fechas: Vec<NaiveDate>,
+    pub hitos: HitosLectura,
+}
+
 /// Una gráfica de barras (`_ReadingBars`).
 #[derive(Clone, Debug, Default)]
 pub struct Barras {
@@ -198,6 +242,17 @@ pub struct Barras {
     pub avisos: Vec<String>,
     /// Se rotula una de cada tantas barras.
     pub cada: usize,
+    pub dias: Option<DiasMarcados>,
+}
+
+pub struct MesLectura {
+    pub fecha: NaiveDate,
+    pub segundos: i64,
+    pub marca: Option<MarcaLectura>,
+}
+
+fn primer_dia_del_mes(dia: NaiveDate) -> NaiveDate {
+    dia - Duration::days(i64::from(dia.day0()))
 }
 
 /// Todo lo que pinta la pestaña Estadísticas de un libro.
@@ -208,7 +263,7 @@ pub struct Estadisticas {
     pub paginas_diarias: BTreeMap<NaiveDate, i64>,
     pub horas: [i64; 24],
     pub anio: i32,
-    pub mensuales: [i64; 12],
+    pub fin: Option<NaiveDate>,
 }
 
 impl Estadisticas {
@@ -223,8 +278,38 @@ impl Estadisticas {
             *paginas_diarias.entry(momento.date_naive()).or_default() += p.paginas;
         }
         let anio = resumen.diarios.keys().next_back().map_or(hoy.year(), Datelike::year);
-        let mensuales = Resumen::de(&fuentes, Some(anio)).mensuales;
-        Self { unidad: unidad_comun(&fuentes), resumen, paginas_diarias, horas, anio, mensuales }
+        let fin = e.completado.as_ref().filter(|_| e.estado == EstadoBiblioteca::Completado).map(|d| d.dia());
+        Self { unidad: unidad_comun(&fuentes), resumen, paginas_diarias, horas, anio, fin }
+    }
+
+    pub fn hitos(&self) -> HitosLectura {
+        HitosLectura { inicio: self.resumen.diarios.keys().next().copied(), fin: self.fin }
+    }
+
+    pub fn por_meses(&self) -> (HitosLectura, Vec<MesLectura>) {
+        let hitos = self.hitos();
+        let visibles = match (hitos.inicio, hitos.fin) {
+            (Some(inicio), Some(fin)) if primer_dia_del_mes(inicio) != primer_dia_del_mes(fin) => hitos,
+            _ => HitosLectura::default(),
+        };
+        let varios_anios = visibles.fechas().any(|(_, dia)| dia.year() != self.anio);
+        let mut meses = BTreeMap::new();
+        if !varios_anios {
+            meses.extend((1..=12).filter_map(|mes| NaiveDate::from_ymd_opt(self.anio, mes, 1).map(|dia| (dia, 0))));
+        }
+        for (&dia, &segundos) in &self.resumen.diarios {
+            if varios_anios || dia.year() == self.anio {
+                *meses.entry(primer_dia_del_mes(dia)).or_default() += segundos;
+            }
+        }
+        for (_, dia) in visibles.fechas() {
+            meses.entry(primer_dia_del_mes(dia)).or_default();
+        }
+        let columnas = meses.into_iter().map(|(fecha, segundos)| {
+            let marca = visibles.fechas().find_map(|(marca, dia)| (primer_dia_del_mes(dia) == fecha).then_some(marca));
+            MesLectura { fecha, segundos, marca }
+        });
+        (visibles, columnas.collect())
     }
 
     /// Las cuatro cifras de arriba: etiqueta y valor.
@@ -250,11 +335,11 @@ impl Estadisticas {
         [("Ritmo medio", ritmo), ("Media por día de lectura", media), ("Primera lectura", primera), ("Última lectura", ultima)]
     }
 
-    /// «Por días»: entre 14 y 60 días hasta la última lectura.
+    /// «Por días»: entre 14 y 60 días hasta la última lectura o la finalización.
     pub fn por_dias(&self, hoy: NaiveDate) -> Barras {
         let dias = &self.resumen.diarios;
-        let ultimo = dias.keys().next_back().copied().unwrap_or(hoy);
-        let primero = dias.keys().next().copied().unwrap_or(ultimo);
+        let hitos = self.hitos();
+        let (primero, ultimo) = hitos.intervalo(dias, hoy);
         let tramo = ((ultimo - primero).num_days() + 1).clamp(14, 60);
         let fechas: Vec<NaiveDate> = (0..tramo).rev().map(|i| ultimo - Duration::days(i)).collect();
         let segundos = |d: &NaiveDate| dias.get(d).copied().unwrap_or(0);
@@ -274,6 +359,7 @@ impl Estadisticas {
             } else {
                 1
             },
+            dias: Some(DiasMarcados { fechas, hitos }),
         }
     }
 
@@ -285,6 +371,7 @@ impl Estadisticas {
             etiquetas: (0..24).map(|h| h.to_string()).collect(),
             avisos: (0..24).map(|h| format!("{h}:00 – {}:00 · {}", h + 1, duracion(self.horas[h]))).collect(),
             cada: 3,
+            dias: None,
         }
     }
 }
@@ -423,6 +510,66 @@ mod pruebas {
         assert_eq!(s.cifras()[1], ("Páginas leídas", "6".to_owned()));
         assert_eq!(s.notas()[0].1, "100 s / página");
         assert_eq!(s.por_dias(d(2026, 11, 28)).valores.len(), 14);
+    }
+
+    #[test]
+    fn por_dias_incluye_la_finalizacion_sin_inventar_lectura() {
+        let libro: ElementoBiblioteca = serde_json::from_value(json!({
+            "id": "l", "type": "book", "title": "L", "status": "completed", "completedDate": "2026-03-08T12:00:00"
+        }))
+        .unwrap();
+        let hoy = d(2026, 3, 10);
+        let mut estadisticas = Estadisticas::de(&libro, hoy);
+        estadisticas.resumen.diarios.insert(d(2026, 3, 3), 60);
+        let grafica = estadisticas.por_dias(hoy);
+        assert_eq!(grafica.etiquetas.last().map(String::as_str), Some("8"));
+        assert_eq!(grafica.valores.last(), Some(&0));
+        let dias = grafica.dias.unwrap();
+        assert_eq!(dias.hitos.en(d(2026, 3, 3)).collect::<Vec<_>>(), [MarcaLectura::Inicio]);
+        assert_eq!(dias.hitos.en(d(2026, 3, 8)).collect::<Vec<_>>(), [MarcaLectura::Fin]);
+        assert_eq!(dias.hitos.intervalo(&estadisticas.resumen.diarios, hoy), (d(2026, 3, 3), d(2026, 3, 8)));
+        assert_eq!(dias.hitos.en(d(2026, 3, 9)).count(), 0);
+    }
+
+    #[test]
+    fn admite_inicio_y_fin_el_mismo_dia_y_solo_marca_obras_completadas() {
+        let mut libro: ElementoBiblioteca = serde_json::from_value(json!({
+            "id": "l", "type": "book", "title": "L", "status": "inProgress", "completedDate": "2026-03-08T12:00:00"
+        }))
+        .unwrap();
+        let dia = d(2026, 3, 8);
+        assert_eq!(Estadisticas::de(&libro, dia).hitos().fechas().count(), 0);
+        libro.estado = EstadoBiblioteca::Completado;
+        let mut estadisticas = Estadisticas::de(&libro, dia);
+        assert_eq!(estadisticas.hitos().en(dia).collect::<Vec<_>>(), [MarcaLectura::Fin]);
+        estadisticas.resumen.diarios.insert(dia, 60);
+        assert_eq!(estadisticas.hitos().en(dia).collect::<Vec<_>>(), [MarcaLectura::Inicio, MarcaLectura::Fin]);
+    }
+
+    #[test]
+    fn por_meses_marca_el_inicio_y_el_fin_aunque_cambie_el_anio() {
+        let mut datos = Estadisticas { anio: 2026, fin: Some(d(2027, 1, 2)), ..Estadisticas::default() };
+        datos.resumen.diarios.insert(d(2026, 12, 31), 600);
+        let (_, meses) = datos.por_meses();
+        assert_eq!(
+            meses.iter().map(|m| (m.fecha, m.segundos, m.marca)).collect::<Vec<_>>(),
+            [(d(2026, 12, 1), 600, Some(MarcaLectura::Inicio)), (d(2027, 1, 1), 0, Some(MarcaLectura::Fin))]
+        );
+    }
+
+    #[test]
+    fn por_meses_solo_marca_fechas_en_meses_distintos() {
+        let mut datos = Estadisticas { anio: 2026, fin: Some(d(2026, 11, 30)), ..Estadisticas::default() };
+        datos.resumen.diarios.insert(d(2026, 11, 28), 600);
+        let (hitos, meses) = datos.por_meses();
+        assert_eq!(hitos.fechas().count(), 0);
+        assert_eq!(meses.len(), 12);
+        assert_eq!((meses[10].segundos, meses[10].marca), (600, None));
+        datos.fin = Some(d(2026, 12, 4));
+        let (hitos, meses) = datos.por_meses();
+        assert_eq!(hitos.fechas().count(), 2);
+        assert_eq!(meses[10].marca, Some(MarcaLectura::Inicio));
+        assert_eq!((meses[11].segundos, meses[11].marca), (0, Some(MarcaLectura::Fin)));
     }
 
     #[test]

@@ -1,6 +1,6 @@
 //! Pantalla Calendario (`calendar_page.dart`).
 //!
-//! - `mes`: rejilla de seis semanas con chips arrastrables.
+//! - `mes`: cuadrícula de las semanas del mes con entradas arrastrables.
 //! - `semana`: franjas de una hora y la fila «Todo el día».
 //! - `agenda`: grupos por fechas y las tarjetas de la derecha.
 //! - `lateral`: el día elegido (en Mes y Semana).
@@ -65,7 +65,7 @@ pub struct PantallaCalendario {
     elegido: NaiveDate,
     /// Entrada que se está arrastrando (se ve al 35 %).
     arrastrando: Option<String>,
-    /// Alto de las seis semanas del mes (se mide al pintar).
+    /// Alto de la cuadrícula del mes (se mide al pintar).
     alto_semanas: f32,
     /// «Ver todos» de las listas de la agenda.
     todos_vencimientos: bool,
@@ -263,9 +263,18 @@ fn cabecera(tema: &Tema, cx: &Context<PantallaCalendario>) -> Div {
     pagina::cabecera("Calendario", botones, tema)
 }
 
-/// Pestañas Mes, Semana y Agenda; «Hoy» y «Sincronizar ahora» a la derecha.
+/// Pestañas, navegación mensual y las acciones «Hoy» y «Sincronizar ahora».
 fn fila_modos(p: &PantallaCalendario, modos: &[Modo], tema: &Tema, cx: &Context<PantallaCalendario>) -> Div {
-    let mut pestanas = div().relative().w(px(390.0)).h_full().flex().bg(tema.panel).rounded(px(16.0)).child(todo_ui_kit::superficie::borde(tema, 16.0));
+    let mut pestanas = div()
+        .relative()
+        .w(px(390.0))
+        .max_w_full()
+        .h(px(48.0))
+        .flex_none()
+        .flex()
+        .bg(tema.panel)
+        .rounded(px(16.0))
+        .child(todo_ui_kit::superficie::borde(tema, 16.0));
     for &modo in modos {
         let elegida = modo == p.modo;
         let tinta = if elegida { argb(0xFFFF_FFFF) } else { tema.texto_fuerte };
@@ -286,13 +295,13 @@ fn fila_modos(p: &PantallaCalendario, modos: &[Modo], tema: &Tema, cx: &Context<
         pestanas = pestanas.child(pestana);
     }
     let conectado = calendario_conectado(&p.datos.read(cx).espacio.estado);
-    let hoy = (p.modo != Modo::Mes).then(|| {
-        let boton = boton::secundario_cabecera("hoy-calendario", i::CALENDAR_TODAY_OUTLINED, "Hoy", tema).on_click(cx.listener(|p, _, _, cx| {
-            let hoy = p.hoy(cx);
-            p.elegir(hoy, cx);
-        }));
-        div().flex().child(boton).child(div().w(px(10.0)))
+    let es_mes = p.modo == Modo::Mes;
+    let navegacion = es_mes.then(|| mes::navegacion(p, tema, cx));
+    let elegir_hoy = cx.listener(|p, _, _, cx| {
+        let hoy = p.hoy(cx);
+        p.elegir(hoy, cx);
     });
+    let hoy = boton::secundario_cabecera("hoy-calendario", i::CALENDAR_TODAY_OUTLINED, "Hoy", tema).when(es_mes, |b| b.min_w(px(0.0))).on_click(elegir_hoy);
     let sincronizando = p.datos.read(cx).google.sincronizando;
     let sincronizar = conectado.then(|| {
         let texto = if sincronizando { "Sincronizando…" } else { "Sincronizar ahora" };
@@ -302,5 +311,16 @@ fn fila_modos(p: &PantallaCalendario, modos: &[Modo], tema: &Tema, cx: &Context<
             .on_click(move |_, _, cx| datos.update(cx, |d, cx| d.sincronizar_google(cx)));
         div().w(px(190.0)).flex().child(boton)
     });
-    div().h(px(48.0)).flex_none().flex().items_center().child(pestanas).child(div().flex_1()).children(hoy).children(sincronizar)
+    let acciones = div().flex().flex_none().gap(px(10.0)).child(hoy).children(sincronizar);
+    div()
+        .flex_none()
+        .flex()
+        .flex_wrap()
+        .items_center()
+        .gap_x(px(18.0))
+        .gap_y(px(8.0))
+        .child(pestanas)
+        .children(navegacion)
+        .child(div().flex_1())
+        .child(acciones)
 }

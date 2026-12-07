@@ -6776,6 +6776,7 @@ version = "1.0.2"
 dependencies = [
  "chrono",
  "regex",
+ "serde",
  "serde_json",
  "sha2",
  "todo-dominio",

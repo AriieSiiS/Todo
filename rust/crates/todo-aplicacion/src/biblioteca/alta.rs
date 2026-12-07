@@ -9,6 +9,7 @@ use todo_dominio::fecha::FechaHora;
 use super::cambios::{clave_titulo, obra_de_proposito};
 use super::editor::DatosObra;
 use super::progreso::{momento_reciente, paginas_libro};
+use super::temporadas::desglosar;
 use crate::Espacio;
 
 /// Lo que puede salir mal al guardar el editor.
@@ -46,6 +47,9 @@ fn mezclar(e: &ElementoBiblioteca, mut n: ElementoBiblioteca, ahora: &FechaHora)
     m.titulo = if e.titulo.trim().is_empty() { n.titulo.clone() } else { e.titulo.clone() };
     m.estado = estado;
     m.poner_completado(fecha.filter(|_| estado == EstadoBiblioteca::Completado));
+    if m.estado == EstadoBiblioteca::Completado && m.completado.is_none() {
+        m.anio_grupo = e.anio_grupo.or(n.anio_grupo);
+    }
     m.portada = e.portada.clone().or(n.portada.take());
     m.enlace = e.enlace.clone().or(n.enlace.take());
     m.valoracion = e.valoracion.or(n.valoracion);
@@ -72,6 +76,7 @@ fn mezclar_resto(m: &mut ElementoBiblioteca, e: &ElementoBiblioteca, n: Elemento
     m.ver_numero_saga = e.ver_numero_saga || n.ver_numero_saga;
     m.veces = Some(e.veces.unwrap_or(1).max(n.veces.unwrap_or(1)));
     m.temporadas = e.temporadas.or(n.temporadas);
+    m.temporada = e.temporada.or(n.temporada);
     m.nueva_temporada = e.nueva_temporada || n.nueva_temporada;
     m.progreso_actual = e.progreso_actual.or(n.progreso_actual);
     m.progreso_total = e.progreso_total.or(n.progreso_total);
@@ -94,9 +99,24 @@ impl Espacio {
         nueva.actividad = Some(ahora.clone());
         nueva.creado = Some(ahora.clone());
         nueva.actualizado = Some(ahora.clone());
-        let id = match self.obra_igual(&nueva) {
+        let principal = nueva.id.clone();
+        let mut id = principal.clone();
+        for temporada in desglosar(nueva) {
+            let es_principal = temporada.id == principal;
+            let guardada = self.guardar_alta(temporada, &ahora);
+            self.sincronizar_proposito(&guardada);
+            if es_principal {
+                id = guardada;
+            }
+        }
+        self.marcar_cambio();
+        id
+    }
+
+    fn guardar_alta(&mut self, nueva: ElementoBiblioteca, ahora: &FechaHora) -> String {
+        match self.obra_igual(&nueva) {
             Some(i) => {
-                let mezclada = mezclar(&self.estado.biblioteca[i], nueva, &ahora);
+                let mezclada = mezclar(&self.estado.biblioteca[i], nueva, ahora);
                 let id = mezclada.id.clone();
                 self.estado.biblioteca[i] = mezclada;
                 id
@@ -106,10 +126,7 @@ impl Espacio {
                 self.estado.biblioteca.push(nueva);
                 id
             }
-        };
-        self.sincronizar_proposito(&id);
-        self.marcar_cambio();
-        id
+        }
     }
 
     fn obra_igual(&self, nueva: &ElementoBiblioteca) -> Option<usize> {
@@ -141,6 +158,17 @@ impl Espacio {
         };
         let mut obra = anterior.clone();
         d.aplicar(&mut obra);
+        let series = super::temporadas::es_serie(&obra) && obra.temporada.is_none();
+        if series {
+            for temporada in desglosar(obra) {
+                if temporada.id == id {
+                    self.actualizar_obra(temporada);
+                } else {
+                    self.guardar_alta(temporada, &FechaHora::local(self.ahora()));
+                }
+            }
+            return Ok(anterior.estado != EstadoBiblioteca::Completado);
+        }
         self.actualizar_obra(obra);
         if let Some(p) = nueva_pagina {
             self.poner_pagina_libro(id, p);
@@ -175,22 +203,35 @@ impl Espacio {
     /// `createLibraryGoal`: el propósito y su ficha en Biblioteca.
     pub fn crear_proposito(&mut self, d: &DatosObra, anio: i32) -> String {
         let ahora = FechaHora::local(self.ahora());
-        let g = PropositoBiblioteca {
-            id: crate::tareas::nuevo_id("library_goal"),
-            tipo: d.tipo,
-            titulo: d.titulo.trim().to_owned(),
-            anio: Some(i64::from(anio)),
-            portada: Some(d.portada.trim().to_owned()).filter(|p| !p.is_empty()),
-            ficha: d.ficha(),
-            creado: Some(ahora.clone()),
-            actualizado: Some(ahora),
-            ..PropositoBiblioteca::default()
-        };
-        let id = g.id.clone();
-        self.estado.propositos.push(g);
-        self.sincronizar_obra_de_proposito(&id);
+        let mut base = ElementoBiblioteca { tipo: d.tipo, ..ElementoBiblioteca::default() };
+        d.aplicar(&mut base);
+        base.estado = EstadoBiblioteca::Pendiente;
+        let mut id = None;
+        for temporada in desglosar(base) {
+            let g = PropositoBiblioteca {
+                id: crate::tareas::nuevo_id("library_goal"),
+                tipo: temporada.tipo,
+                titulo: temporada.titulo,
+                anio: Some(i64::from(anio)),
+                portada: temporada.portada,
+                ficha: temporada.ficha,
+                temporada: temporada.temporada,
+                creado: Some(ahora.clone()),
+                actualizado: Some(ahora.clone()),
+                ..PropositoBiblioteca::default()
+            };
+            let nueva = g.id.clone();
+            id.get_or_insert_with(|| nueva.clone());
+            self.estado.propositos.push(g);
+            self.sincronizar_obra_de_proposito(&nueva);
+            let enlace = self.estado.propositos.iter().find(|g| g.id == nueva).and_then(|g| g.elemento.clone());
+            if let Some(item) = enlace.and_then(|id| self.obra_mut(&id)) {
+                item.temporadas = temporada.temporadas;
+                item.nueva_temporada = temporada.nueva_temporada;
+            }
+        }
         self.marcar_cambio();
-        id
+        id.expect("el propósito tiene al menos una ficha")
     }
 
     /// `_syncLibraryItemFromGoal`: enlaza el propósito con su obra (la ya
@@ -259,6 +300,10 @@ impl Espacio {
         nueva.estado = estado;
         nueva.poner_completado((estado == EstadoBiblioteca::Completado).then(|| obra.completado.clone().unwrap_or_else(|| self.hoy_logico())));
         nueva.creado.clone_from(&obra.creado);
+        nueva.temporadas = obra.temporadas;
+        nueva.nueva_temporada = obra.nueva_temporada;
+        nueva.progreso_actual = obra.progreso_actual;
+        nueva.progreso_total = obra.progreso_total;
         nueva.actividad = if estado == obra.estado { momento_reciente(obra) } else { Some(ahora.clone()) };
         nueva.extra = obra.extra.clone();
         nueva

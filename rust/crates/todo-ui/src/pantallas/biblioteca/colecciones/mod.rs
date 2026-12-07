@@ -10,6 +10,7 @@
 //! - `portada`: la portada de la tarjeta de una saga.
 
 mod arrastre;
+pub(super) use arrastre::fue_arrastre;
 mod detalle;
 mod dialogos;
 mod obra;
@@ -57,17 +58,13 @@ impl Portadas for CopiaPortadas {
         Some(ruta.to_string_lossy().into_owned())
     }
 
-    fn copiar_con_nombre(&self, origen: &str, nombre: &str) -> Option<String> {
-        let ruta = todo_almacen::imagenes::guardar_portada_con_nombre(&bytes(origen)?, nombre).ok()?;
-        Some(ruta.to_string_lossy().into_owned())
-    }
 }
 
 /// Lo abierto en la pestaña.
 pub struct EstadoColecciones {
     pub busqueda: Entity<Campo>,
     /// Clic derecho sobre una tarjeta: la colección y dónde.
-    pub menu: Option<(String, Ancla)>,
+    pub menu: Option<(String, Option<TipoBiblioteca>, Ancla)>,
     /// Colección que se va a borrar (falta confirmarlo).
     pub borrar: Option<String>,
     /// Colección cuya portada se elige, y el error al importar.
@@ -94,12 +91,14 @@ impl EstadoColecciones {
 }
 
 impl PantallaBiblioteca {
-    /// `_abrirColeccion`.
-    /// Abre la saga desde la pestaña: con un tipo elegido, solo sus obras de
-    /// ese tipo (`_coleccionDeTipo`).
-    pub(super) fn abrir_coleccion(&mut self, id: &str, cx: &mut Context<Self>) {
-        let tipo = self.filtros[0].tipo;
-        self.abrir_saga(id, tipo, cx);
+    pub(super) fn abrir_temporadas(&mut self, id: &str, cx: &mut Context<Self>) {
+        let e = &self.datos.read(cx).espacio;
+        let Some(cat) = e.obra(id).and_then(|obra| catalogo().de_temporadas(e, obra)) else { return };
+        let mut detalle = Detalle::new(&cat.colecciones[0].id, Some(TipoBiblioteca::PeliSerie));
+        detalle.temporadas = Some(cat);
+        self.ficha = None;
+        self.lista_tipo = None;
+        self.con_colecciones(cx, |c| c.detalle = Some(detalle));
     }
 
     fn abrir_saga(&mut self, id: &str, tipo: Option<TipoBiblioteca>, cx: &mut Context<Self>) {

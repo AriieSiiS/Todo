@@ -35,7 +35,7 @@ mod wrapped;
 use std::collections::HashMap;
 
 use chrono::Datelike;
-use gpui_kit::{div, prelude::*, px, AnyElement, AppContext, Context, Entity, FocusHandle, Window};
+use gpui_kit::{div, prelude::*, px, AnyElement, AppContext, Context, Entity, FocusHandle, MouseButton, MouseDownEvent, Window};
 use todo_aplicacion::biblioteca::Filtros;
 use todo_aplicacion::Espacio;
 use todo_dominio::enumerados::{EstadoBiblioteca, Seccion, TipoBiblioteca};
@@ -120,8 +120,8 @@ pub struct PantallaBiblioteca {
     ver_anios: bool,
     aviso: Option<AvisoBiblioteca>,
     ficha: Option<ficha_ui::Ficha>,
-    /// Menú del botón derecho sobre una obra.
-    menu_obra: Option<(String, Ancla)>,
+    /// Menú del botón derecho sobre una obra o sobre el espacio libre.
+    menu_contextual: Option<(acciones::MenuContextual, Ancla)>,
     /// Portada bajo el ratón y la última que lo dejó (para animar el realce).
     sobre: (Option<String>, Option<String>),
     /// Obra que se va a borrar (falta confirmarlo).
@@ -186,7 +186,7 @@ impl PantallaBiblioteca {
             ver_anios: false,
             aviso: None,
             ficha: None,
-            menu_obra: None,
+            menu_contextual: None,
             sobre: (None, None),
             borrar: None,
             valorar: None,
@@ -257,6 +257,7 @@ impl PantallaBiblioteca {
     pub(super) fn poner_area(&mut self, area: Area, cx: &mut Context<Self>) {
         self.area = area;
         self.menu = None;
+        self.menu_contextual = None;
         self.guardar_vista("libraryAreaView", Some(area.id()), cx);
         cx.notify();
     }
@@ -351,6 +352,16 @@ impl PantallaBiblioteca {
         }
         let columnas = self.filtros[self.cual()].tipo.is_none() && self.modos[self.cual()] == Modo::Columnas;
         let vista = if columnas { columnas::columnas(self, tema, cx) } else { portadas::rejilla(self, tema, cx) };
+        let obras = div()
+            .id("espacio-obras-biblioteca")
+            .flex_1()
+            .min_h_0()
+            .min_w_0()
+            .overflow_hidden()
+            .child(vista)
+            .on_mouse_down(MouseButton::Right, cx.listener(|p, evento: &MouseDownEvent, _, cx| {
+                p.abrir_menu_contextual(acciones::MenuContextual::Anadir, evento.position, cx);
+            }));
         let principal = div()
             .flex_1()
             .min_w_0()
@@ -360,7 +371,7 @@ impl PantallaBiblioteca {
             .child(barra::barra(self, tema, window, cx))
             .child(div().h(px(12.0)).flex_none())
             // Sin mínimo de contenido: la rejilla se reparte según este hueco.
-            .child(div().flex_1().min_h_0().min_w_0().overflow_hidden().child(vista));
+            .child(obras);
         let lateral = div().id("lateral-biblioteca").w(px(330.0)).flex_none().h_full().overflow_y_scroll().child(lateral::panel(self, tema, cx));
         div().size_full().flex().child(principal).child(div().w(px(18.0)).flex_none()).child(lateral).into_any_element()
     }

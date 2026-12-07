@@ -30,11 +30,14 @@ use gpui_kit::{div, prelude::*, px, AnyElement, Context, Div, Entity, Window};
 use todo_almacen::sistema::{self as externo, Kindle, ResumenCopias};
 use todo_aplicacion::Espacio;
 use todo_dominio::enumerados::Seccion;
+use todo_dominio::enumerados::EstadoBiblioteca;
+use todo_ui_kit::tema::argb;
 use todo_ui_kit::aviso::Aviso;
 use todo_ui_kit::menu::Medida;
 use todo_ui_kit::{pagina, Tema};
 
 use crate::datos::Datos;
+use crate::editores::selector_color::{ColorElegido, SelectorColor};
 use tarjeta::Tarjeta;
 
 /// Ancho del contenido a partir del cual hay dos columnas (`maxWidth < 1040`).
@@ -53,6 +56,7 @@ enum Desplegable {
 pub struct PantallaAjustes {
     datos: Entity<Datos>,
     abiertas: HashSet<Tarjeta>,
+    selector_marco: Option<Entity<SelectorColor>>,
     desplegable: Option<Desplegable>,
     medida_fin: Medida,
     medida_siguiente: Medida,
@@ -82,6 +86,7 @@ impl PantallaAjustes {
         let pantalla = Self {
             datos,
             abiertas: HashSet::new(),
+            selector_marco: None,
             desplegable: None,
             medida_fin: Medida::default(),
             medida_siguiente: Medida::default(),
@@ -122,6 +127,31 @@ impl PantallaAjustes {
         if !self.abiertas.remove(&tarjeta) {
             self.abiertas.insert(tarjeta);
         }
+        cx.notify();
+    }
+
+    fn marcos_biblioteca(&self, tema: &Tema, cx: &Context<Self>) -> Div {
+        let espacio = &self.datos.read(cx).espacio;
+        div().flex().flex_col().children(EstadoBiblioteca::TODOS.iter().copied().map(|estado| {
+            let rotulo = todo_aplicacion::biblioteca::textos::estado_singular(Some(estado));
+            let color = espacio.color_marco_biblioteca(estado);
+            let boton = todo_ui_kit::boton::texto(format!("marco-{estado:?}"), "Cambiar color", tema)
+                .on_click(cx.listener(move |p, _, window, cx| p.elegir_marco(estado, color, window, cx)));
+            let muestra = div().size(px(16.0)).rounded_full().bg(argb(color));
+            tarjeta::fila(rotulo, div().flex().items_center().gap(px(8.0)).child(muestra).child(boton), tema)
+        }))
+    }
+
+    fn elegir_marco(&mut self, estado: EstadoBiblioteca, color: u32, window: &mut Window, cx: &mut Context<Self>) {
+        let selector = cx.new(|cx| SelectorColor::new(color, "Color del marco", "Elige un color para este estado de Biblioteca.", window, cx));
+        cx.subscribe(&selector, move |p, _, elegido: &ColorElegido, cx| {
+            p.selector_marco = None;
+            if let Some(color) = elegido.0 {
+                p.cambiar(cx, |e| e.poner_color_marco_biblioteca(estado, color));
+            }
+            cx.notify();
+        }).detach();
+        self.selector_marco = Some(selector);
         cx.notify();
     }
 
@@ -214,6 +244,7 @@ impl PantallaAjustes {
             Tarjeta::Steam => conexiones::steam(self, tema, window, cx),
             Tarjeta::Copias => sistema::copias(self, tema, cx),
             Tarjeta::Ropa => lateral::ropa(self, tema, cx),
+            Tarjeta::MarcosBiblioteca => self.marcos_biblioteca(tema, cx).into_any_element(),
             Tarjeta::Secciones => lateral::secciones(tema, cx),
             Tarjeta::Categorias => lateral::categorias(self, tema, cx),
             Tarjeta::Completadas => lateral::completadas(tema, cx),
@@ -262,6 +293,7 @@ impl Render for PantallaAjustes {
             .children(self.secciones.then(|| secciones::dialogo(self, &tema, window, cx)))
             .children(self.copia_pedida.then(|| sistema::dialogo_copia(&tema, cx)))
             .children(self.steam.juegos.clone())
+            .children(self.selector_marco.clone())
             .children(self.steam.deseados.clone())
             .children(self.aviso.as_ref().map(|(t, _)| Aviso::new(t.clone())))
     }

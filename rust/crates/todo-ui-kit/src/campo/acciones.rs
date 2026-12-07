@@ -300,6 +300,14 @@ impl Campo {
         cx.notify();
     }
 
+    pub fn entre_comillas(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        let mut estado = self.instantanea();
+        e::entre_comillas(&mut estado);
+        self.guardar_para_deshacer();
+        self.restaurar(estado, w, cx);
+        self.tras_mover(w, cx);
+    }
+
     fn deshacer(&mut self, w: &mut Window, cx: &mut Context<Self>) {
         if let Some(antes) = self.deshacer.pop() {
             self.rehacer.push(self.instantanea());

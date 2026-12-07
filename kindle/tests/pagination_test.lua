@@ -48,4 +48,28 @@ local epub={document=document,pagemap={},doc_props={title='Frankenstein',authors
 assert(Pagination.prepare(epub),'El EPUB de Austral también usa páginas')
 assert(Pagination.enable(epub) and epubSettings.todo_estimated_pages==304 and #document:getPageMap()==304)
 assert(select(2,Pagination.selected(epub))=='estimated_page')
+
+local horus_settings={partial_md5_checksum='e0ccb8b6a7f49aed39bdfb93605099ee'}
+local doc_horus={info={},buildSyntheticPageMap=document.buildSyntheticPageMap,
+    getPageMap=function() local result={}; for i=1,math.ceil(100200/chars) do result[i]={} end; return result end}
+local horus={document=doc_horus,pagemap={has_pagemap=true,has_pagemap_document_provided=true},
+    doc_props={title='Horus, señor de la guerra',authors='Dan Abnett'},doc_settings={
+    readSetting=function(_,key) return horus_settings[key] end,
+    saveSetting=function(_,key,value) horus_settings[key]=value end}}
+chars=313
+assert(Pagination.prepare(horus),'Cambiar el mapa calculado anterior de Horus')
+assert(horus_settings.todo_estimated_pages==352 and #doc_horus:getPageMap()==352)
+assert(select(2,Pagination.selected(horus))=='estimated_page')
+assert(not Pagination.prepare(horus),'No recalcular un mapa de 352 páginas ya activo')
+horus_settings.partial_md5_checksum=string.rep('f',32)
+horus.pagemap.chars_per_synthetic_page=nil
+assert(not Pagination.prepare(horus),'Conservar un mapa incorporado en otra edición de Horus')
+
+local panza_settings={}
+local panza={document=doc_horus,pagemap={},doc_props={title='Panza de burro',authors='Andrea Abreu'},doc_settings={
+    readSetting=function(_,key) return panza_settings[key] end,
+    saveSetting=function(_,key,value) panza_settings[key]=value end}}
+assert(Pagination.prepare(panza),'Panza de burro usa la referencia de 176 páginas de Barrett')
+assert(panza_settings.todo_estimated_pages==176 and #doc_horus:getPageMap()==176)
+assert(select(2,Pagination.selected(panza))=='estimated_page')
 print('Paginación: mapas de la edición y estimaciones autorizadas, sin cambiar posiciones')

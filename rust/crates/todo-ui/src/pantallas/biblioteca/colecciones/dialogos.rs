@@ -10,7 +10,7 @@ use todo_aplicacion::biblioteca::colecciones::{
     clave_obra, clave_orden, clave_orden_apartados, es_tomo, estado_en_plural, estado_obra, obra_en_biblioteca, Catalogo,
 };
 use todo_dominio::biblioteca::ElementoBiblioteca;
-use todo_dominio::enumerados::EstadoBiblioteca;
+use todo_dominio::enumerados::{EstadoBiblioteca, TipoBiblioteca};
 use todo_ui_kit::dialogo::{self, Dialogo};
 use todo_ui_kit::menu::{Ancla, Menu, Opcion};
 use todo_ui_kit::{boton, iconos as i, Tema};
@@ -29,8 +29,8 @@ type Yo = WeakEntity<PantallaBiblioteca>;
 pub fn capas(p: &PantallaBiblioteca, window: &mut Window, cx: &Context<PantallaBiblioteca>) -> Vec<AnyElement> {
     let yo = cx.weak_entity();
     let mut capas = Vec::new();
-    if let Some((id, ancla)) = &p.colecciones.menu {
-        capas.push(menu_coleccion(id, *ancla, &yo));
+    if let Some((id, tipo, ancla)) = &p.colecciones.menu {
+        capas.push(menu_coleccion(id, *tipo, *ancla, &yo));
     }
     capas.extend(p.colecciones.borrar.as_deref().and_then(|id| confirmar_borrado(p, id, &yo, cx)));
     capas.extend(portada::dialogo(p, window, cx));
@@ -74,22 +74,22 @@ fn opcion_detalle(
 }
 
 /// Abrir, Cambiar portada y Borrar colección.
-fn menu_coleccion(id: &str, ancla: Ancla, yo: &Yo) -> AnyElement {
-    let opcion = |texto: &str, icono: char, accion: fn(&mut PantallaBiblioteca, &str, &mut Window, &mut Context<PantallaBiblioteca>)| {
+fn menu_coleccion(id: &str, tipo: Option<TipoBiblioteca>, ancla: Ancla, yo: &Yo) -> AnyElement {
+    let opcion = |texto: &str, icono: char, accion: fn(&mut PantallaBiblioteca, &str, Option<TipoBiblioteca>, &mut Window, &mut Context<PantallaBiblioteca>)| {
         let (yo, id) = (yo.clone(), id.to_owned());
         Opcion::new(texto.to_owned(), move |window, cx| {
             let _ = yo.update(cx, |p, cx| {
                 p.colecciones.menu = None;
-                accion(p, &id, window, cx);
+                accion(p, &id, tipo, window, cx);
                 cx.notify();
             });
         })
         .con_icono(icono)
     };
     let opciones = vec![
-        opcion("Abrir", i::COLLECTIONS_BOOKMARK_OUTLINED, |p, id, _, cx| p.abrir_coleccion(id, cx)),
-        opcion("Cambiar portada", i::IMAGE_OUTLINED, |p, id, window, cx| p.elegir_portada_coleccion(id, window, cx)),
-        opcion("Borrar colección", i::DELETE_OUTLINE_ROUNDED, |p, id, _, _| p.colecciones.borrar = Some(id.to_owned())),
+        opcion("Abrir", i::COLLECTIONS_BOOKMARK_OUTLINED, |p, id, tipo, _, cx| p.abrir_saga(id, tipo, cx)),
+        opcion("Cambiar portada", i::IMAGE_OUTLINED, |p, id, _, window, cx| p.elegir_portada_coleccion(id, window, cx)),
+        opcion("Borrar colección", i::DELETE_OUTLINE_ROUNDED, |p, id, _, _, _| p.colecciones.borrar = Some(id.to_owned())),
     ];
     Menu::new(opciones, ancla, cerrar(yo, |p| p.colecciones.menu = None)).into_any_element()
 }
@@ -157,12 +157,13 @@ fn opciones_ver(d: &Detalle, v: &Vista, p: &PantallaBiblioteca, yo: &Yo, cx: &Co
         opcion_detalle(yo, "Ocultar las que ya tengo", |p, _, cx| p.con_detalle(cx, |d| d.ocultar_tengo = !d.ocultar_tengo)).marcada(d.ocultar_tengo),
     ];
     if propio {
+        let c = c.clone();
         let original = opcion_detalle(yo, "Volver al orden original", move |p, _, cx| {
             p.cambiar(cx, |e| {
                 for g in &c.grupos {
-                    e.poner_orden_coleccion(&clave_orden(c, &g.nombre), &[]);
+                    e.poner_orden_coleccion(&clave_orden(&c, &g.nombre), &[]);
                 }
-                e.poner_orden_coleccion(&clave_orden_apartados(c), &[]);
+                e.poner_orden_coleccion(&clave_orden_apartados(&c), &[]);
             });
         });
         lista.push(original.con_icono(i::RESTART_ALT_ROUNDED));
@@ -236,7 +237,7 @@ fn opciones_tomo(obra: &ElementoBiblioteca, (actual, item): (Option<EstadoBiblio
         lista.push(opcion_estado(yo, obra, ("Marcar como sin leer", i::BOOKMARK_OUTLINE_ROUNDED), EstadoBiblioteca::Pendiente));
     }
     if let Some(id) = item {
-        let ver = opcion_detalle(yo, "Ver el manga en Biblioteca", move |p, window, cx| p.abrir_ficha(&id, Rc::from([id.clone()]), window, cx));
+        let ver = opcion_detalle(yo, "Ver el tomo en Biblioteca", move |p, window, cx| p.abrir_ficha(&id, Rc::from([id.clone()]), window, cx));
         lista.push(ver.con_icono(i::LOCAL_LIBRARY_ROUNDED));
     }
     lista
@@ -289,7 +290,7 @@ impl PantallaBiblioteca {
     /// Clic derecho sobre una portada: el menú de Biblioteca si la obra ya
     /// está en ella (sin las opciones de añadir); si no, el de la saga.
     pub(super) fn menu_obra_coleccion(&mut self, obra: &ElementoBiblioteca, raton: Point<Pixels>, cx: &mut Context<Self>) {
-        let item = (!es_tomo(obra)).then(|| obra_en_biblioteca(&self.datos.read(cx).espacio, obra).map(|i| i.id.clone())).flatten();
+        let item = obra_en_biblioteca(&self.datos.read(cx).espacio, obra).map(|i| i.id.clone());
         match item {
             Some(id) => self.abrir_menu_obra(&id, raton, cx),
             None => {

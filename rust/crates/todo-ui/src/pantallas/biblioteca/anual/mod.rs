@@ -233,7 +233,7 @@ fn cuerpo(
         (2, 1) => habitos::mapa(&anual::Detalles::new(lista, a.anio, hoy).habitos, hueco, tema),
         (2, _) => habitos::records(datos, hueco.1, tema, cx),
         (_, 1) => {
-            let calor = DatosCalor { diarios: &datos.resumen.diarios, paginas: &datos.paginas_diarias, unidad: datos.unidad, hoy };
+            let calor = DatosCalor { diarios: &datos.resumen.diarios, paginas: &datos.paginas_diarias, unidad: datos.unidad, hoy, hitos: Default::default() };
             let anio = |m, d| NaiveDate::from_ymd_opt(a.anio, m, d).unwrap_or(hoy);
             graficas::calor(&calor, hueco, Some((anio(1, 1), anio(12, 31))), tema)
         }

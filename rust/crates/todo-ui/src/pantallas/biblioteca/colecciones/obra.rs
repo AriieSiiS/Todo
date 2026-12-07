@@ -1,5 +1,5 @@
 //! Ficha de una obra del catálogo (`_ColeccionObraDialog`), con el aspecto
-//! de la de Biblioteca: título y Editar; la portada con sus datos, el estado
+//! de la de Biblioteca: título; la portada con sus datos, el estado
 //! y la fecha prevista; y abajo Cerrar, Quitar, el enlace, Anterior /
 //! Siguiente y Ver o Añadir. Las flechas del teclado pasan de obra (del
 //! último se vuelve al primero).
@@ -16,7 +16,7 @@ use todo_dominio::enumerados::EstadoBiblioteca;
 use todo_ui_kit::icono::Icono;
 use todo_ui_kit::menu::{Ancla, Medida, Menu, Opcion};
 use todo_ui_kit::superficie::divisor;
-use todo_ui_kit::tema::{argb, con_alfa};
+use todo_ui_kit::tema::argb;
 use todo_ui_kit::texto::Texto;
 use todo_ui_kit::{boton, dialogo, globo, iconos as i, Tema};
 
@@ -77,16 +77,10 @@ pub fn dialogo(p: &PantallaBiblioteca, window: &mut Window, cx: &Context<Pantall
     Some(dialogo::libre("coleccion-obra", hueco, contenido, (cerrar, PRIORIDAD)).dibujar(window, cx))
 }
 
-/// Icono del tipo, título y el lápiz.
+/// Icono del tipo y título.
 fn cabecera(obra: &ElementoBiblioteca, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div {
-    let titulo = Texto::new(obra.titulo.clone(), tema.texto_fuerte).tam(23.0).alto(1.2).peso(800).max_lineas(2);
-    let editar = obra.clone();
-    let lapiz = boton::de_icono("coleccion-obra-editar", i::EDIT_OUTLINED, tema.texto_fuerte).tooltip(globo::de("Editar portada y datos")).on_click(
-        cx.listener(move |p, _, window, cx| {
-            p.cerrar_obra(cx);
-            p.editar_obra_coleccion(&editar, window, cx);
-        }),
-    );
+    let titulo = Texto::new(comun::titulo_obra(obra).to_owned(), tema.texto_fuerte).tam(23.0).alto(1.2).peso(800).max_lineas(2)
+        .seleccionable(format!("titulo-coleccion-{}", obra.id));
     div()
         .flex_none()
         .pl(px(28.0))
@@ -97,19 +91,20 @@ fn cabecera(obra: &ElementoBiblioteca, tema: &Tema, cx: &Context<PantallaBibliot
         .items_center()
         .child(Icono::new(comun::icono(obra.tipo), comun::color(obra.tipo)).tam(30.0))
         .child(div().w(px(14.0)).flex_none())
-        .child(div().flex_1().min_w_0().child(titulo))
-        .child(lapiz)
+        .child(div().flex_1().min_w_0().flex().items_center().gap(px(8.0))
+            .child(div().min_w_0().child(titulo)).children(comun::chapa_entrega(obra, false, cx)))
 }
 
 /// La portada de 244 × 366 y los datos, como en Biblioteca pero sin el
 /// progreso de lectura.
 fn cuerpo(obra: &ElementoBiblioteca, e: &Espacio, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> AnyElement {
-    let enlazada = (!es_tomo(obra)).then(|| obra_en_biblioteca(e, obra)).flatten();
+    let enlazada = obra_en_biblioteca(e, obra);
     let fuente = enlazada.and_then(|f| f.portada.as_deref()).or(obra.portada.as_deref());
     let portada = div().w(px(244.0)).h(px(366.0)).flex_none().rounded(px(10.0)).overflow_hidden().child(comun::portada_de(fuente, obra.tipo, 34.0, 10.0));
     let mut columna = div().flex_1().min_w_0().flex().flex_col();
-    for (etiqueta, valor) in ficha::campos(obra, None).into_iter().filter(|(c, _)| *c != "Progreso" && *c != "Capítulos") {
-        let valor = if etiqueta == "Estado" { selector_estado(obra, estado_obra(e, obra), cx).into_any_element() } else { texto(valor, tema) };
+    let ficha = enlazada.unwrap_or(obra);
+    for (etiqueta, valor) in ficha::campos(ficha, None).into_iter().filter(|(c, _)| *c != "Progreso" && (*c != "Capítulos" || es_tomo(obra))) {
+        let valor = if etiqueta == "Estado" { selector_estado(obra, estado_obra(e, obra), cx).into_any_element() } else { texto(etiqueta, valor, tema) };
         columna = columna.child(linea_con(etiqueta, valor, tema)).child(div().h(px(6.0)));
     }
     if let Some(fecha) = catalogo().fecha_prevista(obra) {
@@ -120,36 +115,34 @@ fn cuerpo(obra: &ElementoBiblioteca, e: &Espacio, tema: &Tema, cx: &Context<Pant
     div().relative().flex_1().min_h_0().child(lista).into_any_element()
 }
 
-fn texto(valor: String, tema: &Tema) -> AnyElement {
-    Texto::new(if valor.is_empty() { "-".into() } else { valor }, tema.texto_fuerte).tam(14.0).peso(700).max_lineas(2).into_any_element()
+fn texto(id: &'static str, valor: String, tema: &Tema) -> AnyElement {
+    Texto::new(if valor.is_empty() { "-".into() } else { valor }, tema.texto_fuerte).tam(14.0).peso(700).max_lineas(2).seleccionable(id).into_any_element()
 }
 
-/// La fecha y, si es un día exacto que aún no ha llegado, «Avisarme ese
-/// día», que crea la tarea a las 10:00.
+/// Fecha prevista y campana de aviso a las 10:00 cuando el día es exacto.
 fn fecha_prevista(obra: &ElementoBiblioteca, fecha: &str, e: &Espacio, cx: &Context<PantallaBiblioteca>) -> AnyElement {
     let tema = Tema::actual(cx);
     let titulo = format!("Sale «{}»", obra.titulo);
     let creado = e.estado.tareas.iter().any(|t| t.titulo == titulo);
     let dia = dia_de_salida(fecha).filter(|d| d.and_time(NaiveTime::MIN) > e.ahora());
     let boton = dia.map(|dia| {
-        let (icono, rotulo) = if creado { (i::NOTIFICATIONS_ACTIVE_ROUNDED, "Aviso creado") } else { (i::NOTIFICATIONS_NONE_ROUNDED, "Avisarme ese día") };
         if creado {
-            let apagado = con_alfa(tema.texto_fuerte, 0.38);
-            let fila = div().h(px(40.0)).pl(px(12.0)).pr(px(16.0)).flex().items_center();
-            return div().pl(px(8.0)).child(fila.child(Icono::new(icono, apagado).tam(18.0)).child(div().w(px(8.0))).child(boton::etiqueta(rotulo, apagado)));
+            return div().id("coleccion-aviso-creado").size(px(28.0)).flex_none().flex().items_center().justify_center()
+                .child(Icono::new(i::NOTIFICATIONS_ACTIVE_ROUNDED, tema.acento).tam(18.0))
+                .tooltip(globo::de("Aviso creado"));
         }
         let descripcion = format!("Fecha prevista de salida de {}.", obra.titulo);
         let titulo = titulo.clone();
-        let b = boton::texto_con_icono("coleccion-obra-aviso", icono, rotulo, &tema).h(px(40.0));
-        div().pl(px(8.0)).child(b.on_click(cx.listener(move |p, _, _, cx| {
+        boton::de_icono_tam("coleccion-obra-aviso", i::NOTIFICATIONS_NONE_ROUNDED, tema.acento, 18.0)
+            .size(px(28.0)).tooltip(globo::de("Avisarme ese día")).on_click(cx.listener(move |p, _, _, cx| {
             let cuando = dia.and_time(NaiveTime::from_hms_opt(10, 0, 0).unwrap_or(NaiveTime::MIN));
             p.cambiar(cx, |e| {
                 e.crear_tarea_simple(&titulo, &descripcion, cuando);
             });
-        })))
+        }))
     });
     let texto = Texto::new(if fecha.is_empty() { "-".to_owned() } else { fecha.to_owned() }, tema.texto_fuerte).tam(14.0).peso(700);
-    div().flex().items_center().child(div().min_w_0().child(texto)).children(boton).into_any_element()
+    div().flex().items_center().gap(px(6.0)).child(div().min_w_0().child(texto.seleccionable("fecha-prevista"))).children(boton).into_any_element()
 }
 
 /// `_ColeccionEstadoSelector`: pastilla con el estado (o «Sin añadir») que
@@ -190,18 +183,24 @@ fn selector_estado(obra: &ElementoBiblioteca, estado: Option<EstadoBiblioteca>, 
 /// verde.
 fn pie(a: &ObraAbierta, obra: &ElementoBiblioteca, e: &Espacio, cx: &Context<PantallaBiblioteca>) -> Div {
     let tema = Tema::actual(cx);
-    let mut fila = div().flex_none().pl(px(28.0)).pr(px(28.0)).pt(px(16.0)).pb(px(18.0)).flex().items_center().gap(px(10.0));
+    let mut fila = div().flex_none().pl(px(28.0)).pr(px(28.0)).pt(px(16.0)).pb(px(18.0)).flex().flex_wrap().items_center().gap(px(10.0));
     fila = fila.child(secundario("coleccion-obra-cerrar", (None, None), "Cerrar", &tema).on_click(cx.listener(|p, _, _, cx| p.cerrar_obra(cx))));
-    let (icono, rotulo) = if a.quitada { (i::UNDO_ROUNDED, "Recuperar") } else { (i::VISIBILITY_OFF_OUTLINED, "Quitar de la colección") };
+    let (icono, rotulo, ayuda) = if a.quitada {
+        (i::UNDO_ROUNDED, "Recuperar", "Recuperar en la colección")
+    } else {
+        (i::VISIBILITY_OFF_OUTLINED, "Quitar", "Quitar de la colección")
+    };
     let quitar = obra.clone();
-    fila = fila.child(secundario("coleccion-obra-quitar", (Some((icono, 18.0)), None), rotulo, &tema).on_click(cx.listener(move |p, _, _, cx| {
+    fila = fila.child(secundario("coleccion-obra-quitar", (Some((icono, 18.0)), None), rotulo, &tema).tooltip(globo::de(ayuda)).on_click(cx.listener(move |p, _, _, cx| {
         p.cerrar_obra(cx);
         p.alternar_obra(&quitar, cx);
     })));
     if let Some(enlace) = ficha::enlace_externo(obra.enlace.as_deref()) {
-        let rotulo = format!("Abrir en {}", ficha::nombre_ficha_externa(obra.tipo));
+        let rotulo = ficha::nombre_ficha_externa(obra.tipo);
         fila = fila.child(
-            secundario("coleccion-obra-enlace", (Some((i::OPEN_IN_NEW_ROUNDED, 18.0)), None), rotulo, &tema).on_click(move |_, _, cx| cx.open_url(&enlace)),
+            secundario("coleccion-obra-enlace", (Some((i::OPEN_IN_NEW_ROUNDED, 18.0)), None), rotulo, &tema)
+                .tooltip(globo::de(format!("Abrir en {rotulo}")))
+                .on_click(move |_, _, cx| cx.open_url(&enlace)),
         );
     }
     fila = fila.child(div().flex_1());
@@ -227,7 +226,15 @@ fn pie(a: &ObraAbierta, obra: &ElementoBiblioteca, e: &Espacio, cx: &Context<Pan
                 .on_click(cx.listener(move |p, _, window, cx| p.estado_obra_coleccion(&anadir, (EstadoBiblioteca::Pendiente, true), window, cx)))
         }
     };
-    fila.child(accion)
+    let editar = obra.clone();
+    fila.child(accion).child(
+        secundario("coleccion-obra-editar", (Some((i::EDIT_OUTLINED, 18.0)), None), "Editar", &tema)
+            .tooltip(globo::de("Editar portada y datos"))
+            .on_click(cx.listener(move |p, _, window, cx| {
+                p.cerrar_obra(cx);
+                p.editar_obra_coleccion(&editar, window, cx);
+            })),
+    )
 }
 
 impl PantallaBiblioteca {
@@ -265,7 +272,7 @@ impl PantallaBiblioteca {
     /// `_editarObraColeccion`: la obra que ya está en Biblioteca se edita en
     /// su ficha; si no, se guardan los cambios como propios del catálogo.
     pub(super) fn editar_obra_coleccion(&mut self, obra: &ElementoBiblioteca, window: &mut Window, cx: &mut Context<Self>) {
-        let enlazada = (!es_tomo(obra)).then(|| obra_en_biblioteca(&self.datos.read(cx).espacio, obra).map(|i| i.id.clone())).flatten();
+        let enlazada = obra_en_biblioteca(&self.datos.read(cx).espacio, obra).map(|i| i.id.clone());
         if let Some(id) = enlazada {
             self.editar_obra(&id, false, window, cx);
             return;

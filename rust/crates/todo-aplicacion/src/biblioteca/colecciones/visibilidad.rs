@@ -115,6 +115,9 @@ impl Espacio {
     /// obra (o `None` si es una imagen propia).
     pub fn portada_elegida(&self, c: &Coleccion) -> Option<Option<String>> {
         let seleccion = self.edicion_coleccion(&clave_portada(c))?;
+        if seleccion.get("firstWorks").and_then(Value::as_bool) == Some(true) {
+            return None;
+        }
         Some(seleccion.get("workKey").and_then(Value::as_str).map(str::to_owned))
     }
 
@@ -123,6 +126,7 @@ impl Espacio {
         let campos = match elegida {
             PortadaElegida::Obra(k) => valor("workKey", k),
             PortadaElegida::Imagen(r) => valor("coverUrl", r),
+            PortadaElegida::Primeras if c.portada.is_some() => Some(Map::from_iter([("firstWorks".into(), Value::Bool(true))])),
             PortadaElegida::Primeras => None,
         };
         self.poner_edicion_coleccion(&clave_portada(c), campos);

@@ -1,0 +1,96 @@
+# Control individual de la Tapo. El efecto night_light es una aproximación
+# uniforme a 2700 K; comparte su identificador con Govee para el grupo del salón.
+# No necesita que ninguna Govee esté encendida.
+- light:
+    - name: "Salón"
+      unique_id: tapo_salon_control_con_efectos
+      availability: "{{ states('light.salon_salon') not in ['unknown', 'unavailable'] }}"
+      state: "{{ is_state('light.salon_salon', 'on') }}"
+      level: "{{ state_attr('light.salon_salon', 'brightness') | int(0) }}"
+      hs: "{{ state_attr('light.salon_salon', 'hs_color') if state_attr('light.salon_salon', 'color_mode') == 'hs' else none }}"
+      temperature_kelvin: "{{ state_attr('light.salon_salon', 'color_temp_kelvin') }}"
+      min_kelvin: "{{ 2500 }}"
+      max_kelvin: "{{ 6500 }}"
+      supports_transition: "{{ true }}"
+      effect_list: "{{ ['Off', 'Party', 'Relax', 'night_light'] }}"
+      effect: >-
+        {% set native = state_attr('light.salon_salon', 'effect') %}
+        {% if native in ['Party', 'Relax'] %}
+          {{ native }}
+        {% elif is_state('input_boolean.tapo_salon_luz_nocturna', 'on')
+            and state_attr('light.salon_salon', 'color_temp_kelvin') == 2700 %}
+          night_light
+        {% else %}
+          Off
+        {% endif %}
+      turn_on:
+        - action: light.turn_on
+          target:
+            entity_id: light.salon_salon
+          data:
+            transition: "{{ transition | default(0, true) }}"
+      turn_off:
+        - action: light.turn_off
+          target:
+            entity_id: light.salon_salon
+          data:
+            transition: "{{ transition | default(0, true) }}"
+      set_level:
+        - action: light.turn_on
+          target:
+            entity_id: light.salon_salon
+          data:
+            brightness: "{{ brightness }}"
+            transition: "{{ transition | default(0, true) }}"
+      set_hs:
+        - action: input_boolean.turn_off
+          target:
+            entity_id: input_boolean.tapo_salon_luz_nocturna
+        - action: light.turn_on
+          target:
+            entity_id: light.salon_salon
+          data:
+            effect: "Off"
+            hs_color: "{{ hs }}"
+            brightness: "{{ brightness | default(state_attr('light.salon_salon', 'brightness'), true) | int(69) }}"
+            transition: "{{ transition | default(0, true) }}"
+      set_temperature:
+        - action: input_boolean.turn_off
+          target:
+            entity_id: input_boolean.tapo_salon_luz_nocturna
+        - action: light.turn_on
+          target:
+            entity_id: light.salon_salon
+          data:
+            effect: "Off"
+            color_temp_kelvin: "{{ color_temp_kelvin }}"
+            brightness: "{{ brightness | default(state_attr('light.salon_salon', 'brightness'), true) | int(69) }}"
+            transition: "{{ transition | default(0, true) }}"
+      set_effect:
+        - choose:
+            - conditions:
+                - condition: template
+                  value_template: "{{ effect == 'night_light' }}"
+              sequence:
+                - action: light.turn_on
+                  target:
+                    entity_id: light.salon_salon
+                  data:
+                    effect: "Off"
+                    color_temp_kelvin: 2700
+                    brightness: "{{ brightness | default(69, true) }}"
+                    transition: "{{ transition | default(0.5, true) }}"
+                - action: input_boolean.turn_on
+                  target:
+                    entity_id: input_boolean.tapo_salon_luz_nocturna
+          default:
+            - action: input_boolean.turn_off
+              target:
+                entity_id: input_boolean.tapo_salon_luz_nocturna
+            - action: light.turn_on
+              target:
+                entity_id: light.salon_salon
+              data:
+                effect: "{{ effect }}"
+                brightness: "{{ brightness | default(state_attr('light.salon_salon', 'brightness'), true) | int(69) }}"
+                transition: "{{ transition | default(0, true) }}"

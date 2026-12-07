@@ -29,6 +29,11 @@ pub fn admite_manual(e: &ElementoBiblioteca) -> bool {
     }
 }
 
+/// Una ficha terminada conserva su progreso y ya no admite incrementos.
+pub fn puede_marcar_unidad(e: &ElementoBiblioteca) -> bool {
+    e.estado != EstadoBiblioteca::Completado && admite_manual(e)
+}
+
 /// Episodio o capítulo actual: si está en curso sin anotar, el primero.
 pub fn actual_efectivo(e: &ElementoBiblioteca) -> i64 {
     e.progreso_actual.unwrap_or(i64::from(e.estado == EstadoBiblioteca::EnCurso))
@@ -46,6 +51,9 @@ pub fn texto_manual(e: &ElementoBiblioteca) -> Option<String> {
     let actual = actual_efectivo(e);
     let total = total_manual(e);
     let manga = e.tipo == TipoBiblioteca::Libro;
+    if super::colecciones::es_tomo(e) && e.estado != EstadoBiblioteca::EnCurso && (e.estado == EstadoBiblioteca::Completado || actual == 0) {
+        return total.map(|n| format!("{n} {}", if n == 1 { "capítulo" } else { "capítulos" }));
+    }
     let singular = total.is_none() && actual == 1;
     let unidad = match (manga, singular) {
         (true, true) => "capítulo",
@@ -137,7 +145,8 @@ pub fn franja(e: &ElementoBiblioteca, logros: Option<(usize, usize)>) -> Option<
     let en_curso = e.estado == EstadoBiblioteca::EnCurso;
     let vacio = en_curso && admite_manual(e) && e.progreso_actual.is_none() && total_manual(e).is_none();
     let unidad = if e.tipo == TipoBiblioteca::Libro { "capítulos" } else { "episodios" };
-    let manual_real = || (actual_efectivo(e) >= 1).then(|| texto_manual(e)).flatten().map(|texto| Franja { texto, fraccion: fraccion_manual(e) });
+    let manual_real = || (actual_efectivo(e) >= 1 || (en_curso && super::colecciones::es_tomo(e) && total_manual(e).is_some()))
+        .then(|| texto_manual(e)).flatten().map(|texto| Franja { texto, fraccion: fraccion_manual(e) });
     let manual = || if vacio { Some(Franja { texto: format!("0 / 0 {unidad}"), fraccion: Some(0.0) }) } else { manual_real() };
     match e.tipo {
         TipoBiblioteca::Juego => {
@@ -159,8 +168,10 @@ pub fn franja(e: &ElementoBiblioteca, logros: Option<(usize, usize)>) -> Option<
             Some(l) => Some(Franja { texto: texto_lectura(e, l), fraccion: Some(l.progreso()) }),
             None => match manual() {
                 Some(f) => Some(f),
-                // Un libro en curso siempre lleva su franja, aunque sea 0 / 0.
-                None if en_curso => Some(Franja { texto: "0 / 0 páginas".into(), fraccion: Some(0.0) }),
+                None if en_curso => {
+                    let total = paginas_libro(e.ficha.pages.as_deref(), None, false).unwrap_or(0);
+                    Some(Franja { texto: format!("0 / {total} páginas"), fraccion: Some(0.0) })
+                }
                 None => None,
             },
         },
@@ -203,10 +214,25 @@ fn clave(valor: Option<&str>) -> String {
     valor.unwrap_or("").trim().to_lowercase()
 }
 
+/// Título del manga sin el número que se muestra en su propia etiqueta.
+pub fn titulo_tomo(e: &ElementoBiblioteca) -> &str {
+    let sufijo = format!(" {}", e.numero_saga.unwrap_or_default());
+    e.titulo.strip_suffix(&sufijo).unwrap_or(&e.titulo)
+}
+
 /// `_libraryCollectionLabels`: saga (o universo si no hay), entrega y universo.
 pub fn chapas<'a>(e: &ElementoBiblioteca, todos: impl IntoIterator<Item = &'a ElementoBiblioteca>) -> Option<Chapas> {
     let titulo = clave(Some(&e.titulo));
-    let limpio = |v: Option<&str>| v.map(str::trim).filter(|v| !v.is_empty() && clave(Some(v)) != titulo).map(str::to_owned);
+    let tomo = super::colecciones::es_tomo(e);
+    let clave_tomo = |nombre: &str| crate::busqueda::normalizar(nombre.trim_matches(|c: char| !c.is_alphanumeric()));
+    let titulo_tomo = tomo.then(|| clave_tomo(titulo_tomo(e)));
+    let limpio = |v: Option<&str>| v.map(str::trim).filter(|v| {
+        !v.is_empty() && clave(Some(v)) != titulo
+            && titulo_tomo.as_ref().is_none_or(|t| {
+                let nombre = clave_tomo(v);
+                nombre.strip_prefix("saga ").unwrap_or(&nombre) != t.as_str()
+            })
+    }).map(str::to_owned);
     let universo = e.universo.as_deref().map(str::trim).filter(|u| !u.is_empty());
     let Some(nombre) = limpio(e.saga.as_deref()) else {
         return limpio(universo).map(|saga| Chapas { saga, entrega: None, universo: None });
@@ -216,7 +242,7 @@ pub fn chapas<'a>(e: &ElementoBiblioteca, todos: impl IntoIterator<Item = &'a El
         todos.into_iter().filter(|c| c.tipo == e.tipo && clave(c.saga.as_deref()) == clave_saga).filter_map(|c| c.numero_saga).collect();
     numeros.sort_unstable();
     numeros.dedup();
-    let entrega = e.numero_saga.filter(|_| numeros.len() >= 2 || e.ver_numero_saga).map(|n| format!("#{n}"));
+    let entrega = e.numero_saga.filter(|_| !tomo && (numeros.len() >= 2 || e.ver_numero_saga)).map(|n| format!("#{n}"));
     let saga = if nombre.to_lowercase().starts_with("saga ") { nombre[5..].trim().to_owned() } else { nombre };
     let universo = universo.filter(|u| clave(Some(u)) != clave(Some(&saga))).map(str::to_owned);
     Some(Chapas { saga, entrega, universo })

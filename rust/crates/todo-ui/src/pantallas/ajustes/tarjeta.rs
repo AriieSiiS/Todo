@@ -19,6 +19,7 @@ pub enum Tarjeta {
     Steam,
     Copias,
     Ropa,
+    MarcosBiblioteca,
     Secciones,
     Categorias,
     Completadas,
@@ -28,14 +29,15 @@ pub enum Tarjeta {
 
 impl Tarjeta {
     pub const IZQUIERDA: [Tarjeta; 6] = [Self::Dia, Self::Avisos, Self::Kindle, Self::Google, Self::Steam, Self::Copias];
-    pub const DERECHA: [Tarjeta; 6] = [Self::Ropa, Self::Secciones, Self::Categorias, Self::Completadas, Self::Estado, Self::Consejos];
-    pub const UNA_COLUMNA: [Tarjeta; 12] = [
+    pub const DERECHA: [Tarjeta; 7] = [Self::Ropa, Self::MarcosBiblioteca, Self::Secciones, Self::Categorias, Self::Completadas, Self::Estado, Self::Consejos];
+    pub const UNA_COLUMNA: [Tarjeta; 13] = [
         Self::Dia,
         Self::Avisos,
         Self::Kindle,
         Self::Google,
         Self::Steam,
         Self::Ropa,
+        Self::MarcosBiblioteca,
         Self::Secciones,
         Self::Categorias,
         Self::Completadas,
@@ -53,6 +55,7 @@ impl Tarjeta {
             Self::Steam => i::SPORTS_ESPORTS_OUTLINED,
             Self::Copias => i::BACKUP_OUTLINED,
             Self::Ropa => i::CHECKROOM_OUTLINED,
+            Self::MarcosBiblioteca => i::LOCAL_LIBRARY_ROUNDED,
             Self::Secciones => i::VISIBILITY_OUTLINED,
             Self::Categorias => i::CATEGORY_OUTLINED,
             Self::Completadas => i::DONE_ALL_ROUNDED,
@@ -70,6 +73,7 @@ impl Tarjeta {
             Self::Steam => "Steam",
             Self::Copias => "Copias de seguridad",
             Self::Ropa => "Ropa",
+            Self::MarcosBiblioteca => "Marcos de Biblioteca",
             Self::Secciones => "Secciones y pestañas",
             Self::Categorias => "Categorías",
             Self::Completadas => "Completadas",

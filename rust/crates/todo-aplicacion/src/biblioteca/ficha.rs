@@ -18,7 +18,8 @@ fn comunes(e: &ElementoBiblioteca) -> Vec<Campo> {
     let mut lista: Vec<Campo> = vec![("Estado", textos::estado_singular(Some(e.estado)).to_owned())];
     lista.extend(texto(e.universo.as_deref()).map(|u| ("Universo", u)));
     lista.extend(texto(e.saga.as_deref()).map(|s| ("Saga / colección", s)));
-    lista.extend(e.numero_saga.map(|n| ("Número de entrega", format!("#{n}"))));
+    let entrega = if super::colecciones::es_tomo(e) { "Tomo" } else { "Número de entrega" };
+    lista.extend(e.numero_saga.map(|n| (entrega, format!("#{n}"))));
     lista.extend(e.veces.filter(|v| *v > 1).map(|v| ("Rewatch", format!("x{v}"))));
     // Siempre en series y mangas, para que la ficha no cambie de tamaño.
     if progreso::admite_manual(e) {
@@ -44,7 +45,9 @@ fn valoracion(e: &ElementoBiblioteca) -> Option<Campo> {
 fn de_libro(e: &ElementoBiblioteca) -> Vec<Campo> {
     let f = &e.ficha;
     let mut lista = Vec::new();
-    lista.push(("Progreso", progreso_libro(e)));
+    if !super::colecciones::es_tomo(e) || e.lectura().is_some() {
+        lista.push(("Progreso", progreso_libro(e)));
+    }
     lista.extend(texto(f.creador.as_deref()).map(|v| ("Tipo", v)));
     if f.creador.as_deref() == Some("Manga") {
         let publicacion = e.publicacion.map(|p| if p == EstadoPublicacion::EnEmision { "En publicación" } else { "Finalizado" });
