@@ -10,7 +10,7 @@ mod tarjeta;
 use std::rc::Rc;
 
 use gpui_kit::{div, point, prelude::*, px, AnyElement, AppContext, Context, Div, Entity, ScrollHandle, Stateful, Window};
-use todo_aplicacion::biblioteca::citas;
+use todo_aplicacion::biblioteca::citas::{self, OrdenTodas};
 use todo_ui_kit::campo::{Campo, Estilo, EventoCampo};
 use todo_ui_kit::icono::Icono;
 use todo_ui_kit::menu::{Ancla, Menu, Opcion};
@@ -31,6 +31,7 @@ pub struct CitasCabecera {
     libro: Option<String>,
     con_nota: bool,
     por_fecha: bool,
+    orden_todas: OrdenTodas,
     menu_orden: Option<Ancla>,
     pub estado: EstadoCitas,
 }
@@ -65,6 +66,7 @@ impl PantallaBiblioteca {
             libro: None,
             con_nota: false,
             por_fecha: false,
+            orden_todas: OrdenTodas::default(),
             menu_orden: None,
             estado: EstadoCitas::default(),
         });
@@ -92,8 +94,11 @@ fn lista(p: &PantallaBiblioteca, c: &CitasCabecera, tema: &Tema, ancho: f32, cx:
     let hay_citas = !todas.is_empty();
     let orden = c.por_libro.then(|| citas::orden_libros(espacio, &todas));
     let consulta = c.busqueda.read(cx).texto().to_owned();
-    let encontradas: Vec<_> =
+    let mut encontradas: Vec<_> =
         todas.into_iter().filter(|(e, cita)| (!c.con_nota || !cita.nota.trim().is_empty()) && citas::coincide(e, cita, &consulta)).collect();
+    if !c.por_libro {
+        citas::ordenar_todas(&mut encontradas, c.orden_todas);
+    }
     if encontradas.is_empty() {
         let texto = if hay_citas { "No hay citas que coincidan" } else { "Todavía no hay citas en tus libros" };
         return div().size_full().flex().items_center().justify_center().child(cuerpo_grande(texto, tema.m3_variante).centrado()).into_any_element();
@@ -157,33 +162,59 @@ fn pestanas(c: &CitasCabecera, tema: &Tema, cx: &Context<PantallaBiblioteca>) ->
             });
         }))
     };
-    div().py(px(14.0)).flex().gap(px(8.0)).child(pestana("todas-las-citas", "Todas", i::FORMAT_LIST_BULLETED_ROUNDED, false)).child(pestana(
-        "citas-por-libro",
-        "Por libro",
-        i::MENU_BOOK_OUTLINED,
-        true,
-    ))
+    div()
+        .py(px(14.0))
+        .flex()
+        .items_center()
+        .gap(px(8.0))
+        .child(pestana("todas-las-citas", "Todas", i::FORMAT_LIST_BULLETED_ROUNDED, false))
+        .child(pestana("citas-por-libro", "Por libro", i::MENU_BOOK_OUTLINED, true))
+        .when(!c.por_libro, |fila| fila.child(div().flex_1()).child(por_libro::selector_orden(c, tema, cx)))
 }
 
-/// El menú de orden de las citas de un libro («Por página» o «Más recientes»).
+/// Lo que se elige en el menú de orden: en «Por libro», por página o por
+/// fecha; en «Todas», uno de `OrdenTodas`.
+#[derive(Clone, Copy)]
+enum Eleccion {
+    PorFecha(bool),
+    Todas(OrdenTodas),
+}
+
+impl Eleccion {
+    fn aplicar(self, c: &mut CitasCabecera) {
+        match self {
+            Self::PorFecha(por_fecha) => c.por_fecha = por_fecha,
+            Self::Todas(orden) => c.orden_todas = orden,
+        }
+        c.volver_al_inicio();
+    }
+}
+
+fn elecciones(c: &CitasCabecera) -> Vec<(&'static str, Eleccion, bool)> {
+    if c.por_libro {
+        vec![("Por página", Eleccion::PorFecha(false), !c.por_fecha), ("Más recientes", Eleccion::PorFecha(true), c.por_fecha)]
+    } else {
+        OrdenTodas::TODOS.iter().map(|&o| (o.nombre(), Eleccion::Todas(o), o == c.orden_todas)).collect()
+    }
+}
+
+/// El menú de orden: el de las citas de un libro o el de «Todas».
 fn menu_orden(c: &CitasCabecera, ancla: Ancla, cx: &Context<PantallaBiblioteca>) -> AnyElement {
     let yo = cx.weak_entity();
-    let cambiar = move |por_fecha: Option<bool>| {
+    let cambiar = move |eleccion: Option<Eleccion>| {
         let yo = yo.clone();
         move |_: &mut Window, cx: &mut gpui_kit::App| {
             let _ = yo.update(cx, |p, cx| {
                 p.tocar_citas(cx, |c| {
                     c.menu_orden = None;
-                    if let Some(por_fecha) = por_fecha {
-                        c.por_fecha = por_fecha;
-                        c.volver_al_inicio();
+                    if let Some(eleccion) = eleccion {
+                        eleccion.aplicar(c);
                     }
                 });
             });
         }
     };
-    let opciones =
-        vec![Opcion::new("Por página", cambiar(Some(false))).marcada(!c.por_fecha), Opcion::new("Más recientes", cambiar(Some(true))).marcada(c.por_fecha)];
+    let opciones = elecciones(c).into_iter().map(|(texto, eleccion, marcada)| Opcion::new(texto, cambiar(Some(eleccion))).marcada(marcada)).collect();
     let alto = match ancla {
         Ancla::Boton(b) => f32::from(b.size.height),
         Ancla::Raton(_) => 0.0,

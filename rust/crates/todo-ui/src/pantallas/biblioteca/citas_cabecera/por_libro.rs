@@ -105,10 +105,15 @@ fn encabezado(libro: &ElementoBiblioteca, c: &CitasCabecera, tema: &Tema, cx: &C
     div().flex().items_center().gap(px(8.0)).child(titulo).child(selector_orden(c, tema, cx))
 }
 
-fn selector_orden(c: &CitasCabecera, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div {
+/// El botón del menú de orden, en «Por libro» y en «Todas».
+pub(super) fn selector_orden(c: &CitasCabecera, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div {
     let medida = Medida::default();
     let capa = medida.capa();
-    let etiqueta = if c.por_fecha { "Más recientes" } else { "Por página" };
+    let etiqueta = match (c.por_libro, c.por_fecha) {
+        (false, _) => c.orden_todas.nombre(),
+        (true, true) => "Más recientes",
+        (true, false) => "Por página",
+    };
     let boton = boton::contorno("orden-citas", tema)
         .child(boton::etiqueta(etiqueta, tema.m3_sobre_menu))
         .child(Icono::new(i::EXPAND_MORE_ROUNDED, tema.m3_variante).tam(18.0))
