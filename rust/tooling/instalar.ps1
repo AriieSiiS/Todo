@@ -12,6 +12,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $raiz = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 if (-not $SinCompilar) {
+    & (Join-Path $PSScriptRoot 'comprobar_tamanos.ps1')
+    if ($LASTEXITCODE -ne 0) { throw 'Hay archivos demasiado largos: no se instala.' }
     Push-Location $raiz
     try {
         cargo build --release -p todo-app -p todo-agente

@@ -1,6 +1,8 @@
 //! «Añadir compra» y «Editar artículo» (`_HouseholdItemEditorDialog`).
 //!
-//! - `mod`: estado, guardado y el marco (cabecera, cuerpo y pie).
+//! - `mod`: estado y acciones del editor.
+//! - `guardar`: guardar el artículo y copiar sus archivos.
+//! - `vista`: el marco (cabecera, cuerpo y pie).
 //! - `foto`: la imagen de la izquierda, «Elegir imagen» y «Pegar imagen».
 //! - `formulario`: los campos de la derecha, las fechas y los PDF.
 
@@ -25,6 +27,9 @@ use super::imagen::SECCION;
 use crate::datos::Datos;
 use crate::editores::Cerrar;
 use crate::pantallas::ropa::imagen::Nueva;
+
+mod guardar;
+mod vista;
 
 const ANCHO: f32 = 1120.0;
 const ALTO: f32 = 820.0;
@@ -278,205 +283,4 @@ impl EditorObjeto {
             Fecha::Garantia => self.garantia = dia,
         }
     }
-}
-
-impl EditorObjeto {
-    fn texto(campo: &Entity<Campo>, cx: &App) -> String {
-        campo.read(cx).texto().to_owned()
-    }
-
-    /// Lo escrito en el formulario, listo para guardar.
-    fn datos_objeto(&self, categoria: String, precio: Option<f64>, cx: &Context<Self>) -> DatosObjeto {
-        DatosObjeto {
-            nombre: Self::texto(&self.campos.nombre, cx),
-            categoria,
-            marca: Self::texto(&self.campos.marca, cx),
-            modelo: Self::texto(&self.campos.modelo, cx),
-            serie: Self::texto(&self.campos.serie, cx),
-            ubicacion: Self::texto(&self.campos.ubicacion, cx),
-            tienda: Self::texto(&self.campos.tienda, cx),
-            precio,
-            compra: self.compra,
-            garantia: self.garantia,
-            manual_web: Self::texto(&self.campos.manual_web, cx),
-            etiquetas: leer_etiquetas(&Self::texto(&self.campos.etiquetas, cx)),
-            notas: Self::texto(&self.campos.notas, cx),
-        }
-    }
-
-    /// Copia la foto y los PDF nuevos a la carpeta de Hogar, los enlaza con
-    /// el objeto `id` y cierra el editor.
-    fn importar_archivos(&mut self, id: String, (nueva, manual, factura): (Option<Nueva>, Option<PathBuf>, Option<PathBuf>), cx: &mut Context<Self>) {
-        cx.spawn(async move |editor, cx| {
-            let clave = id.clone();
-            let resultado = cx.background_executor().spawn(async move { importar(&clave, nueva, manual, factura) }).await;
-            let _ = editor.update(cx, |e, cx| {
-                let mut sobrantes = Vec::new();
-                e.datos.update(cx, |d, cx| {
-                    d.cambiar(cx, |es| {
-                        if let Some((imagen, miniatura, sha)) = &resultado.imagen {
-                            sobrantes.extend(es.poner_imagen_hogar(&id, imagen, miniatura, sha));
-                        }
-                        for (documento, ruta) in &resultado.documentos {
-                            sobrantes.extend(es.poner_documento_hogar(&id, *documento, ruta));
-                        }
-                    })
-                });
-                sobrantes.iter().for_each(|r| imagenes::borrar(SECCION, r));
-                if let Some(error) = resultado.error {
-                    cx.emit(Aviso(format!("La ficha se guardó, pero no se pudo importar un recurso: {error}")));
-                }
-                e.guardando = false;
-                cx.emit(Cerrar);
-            });
-        })
-        .detach();
-    }
-
-    /// `_save`: valida, guarda la ficha y después la imagen y los PDF (en
-    /// segundo plano). Si algo de eso falla, la ficha ya está guardada.
-    fn guardar(&mut self, cx: &mut Context<Self>) {
-        let texto_precio = Self::texto(&self.campos.precio, cx).trim().to_owned();
-        let categoria = if self.editando() { self.categoria_elegida.clone() } else { Self::texto(&self.campos.categoria, cx) };
-        self.errores = Errores {
-            nombre: Self::texto(&self.campos.nombre, cx).trim().is_empty(),
-            categoria: categoria.trim().is_empty(),
-            precio: !texto_precio.is_empty() && leer_precio(&texto_precio).is_none(),
-        };
-        if self.errores.nombre || self.errores.categoria || self.errores.precio || self.guardando {
-            cx.notify();
-            return;
-        }
-        let datos = self.datos_objeto(categoria, leer_precio(&texto_precio), cx);
-        let mut id = self.id.clone().unwrap_or_default();
-        self.datos.update(cx, |d, cx| {
-            d.cambiar(cx, |e| match &self.id {
-                Some(actual) => e.editar_objeto_hogar(actual, &datos),
-                None => id = e.crear_objeto_hogar(&datos),
-            })
-        });
-        let (nueva, manual, factura) = (self.nueva.clone(), self.manual.clone(), self.factura.clone());
-        if nueva.is_none() && manual.is_none() && factura.is_none() {
-            cx.emit(Cerrar);
-            return;
-        }
-        self.id = Some(id.clone());
-        self.guardando = true;
-        cx.notify();
-        self.importar_archivos(id, (nueva, manual, factura), cx);
-    }
-}
-
-/// Lo que se copió a la carpeta de Hogar.
-struct Importado {
-    imagen: Option<(String, String, String)>,
-    documentos: Vec<(Documento, String)>,
-    /// El primer error; lo anterior a él ya quedó guardado.
-    error: Option<String>,
-}
-
-fn importar(id: &str, nueva: Option<Nueva>, manual: Option<PathBuf>, factura: Option<PathBuf>) -> Importado {
-    let mut hecho = Importado { imagen: None, documentos: Vec::new(), error: None };
-    if let Some(nueva) = nueva {
-        match imagenes::importar(SECCION, id, &nueva.bytes) {
-            Ok(g) => hecho.imagen = Some((g.imagen, g.miniatura, g.sha)),
-            Err(e) => {
-                hecho.error = Some(e.to_string());
-                return hecho;
-            }
-        }
-    }
-    for (documento, ruta) in [(Documento::Manual, manual), (Documento::Factura, factura)] {
-        let Some(ruta) = ruta else { continue };
-        let copia = std::fs::read(&ruta)
-            .map_err(|_| "No se encuentra el documento.".to_owned())
-            .and_then(|bytes| imagenes::importar_pdf(SECCION, id, documento.carpeta(), &bytes));
-        match copia {
-            Ok(relativa) => hecho.documentos.push((documento, relativa)),
-            Err(e) => {
-                hecho.error = Some(e);
-                return hecho;
-            }
-        }
-    }
-    hecho
-}
-
-impl Render for EditorObjeto {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let tema = Tema::actual(cx);
-        let cuerpo = div()
-            .flex_1()
-            .min_h_0()
-            .flex()
-            .child(foto::panel(self, &tema, cx))
-            .child(div().w(px(1.0)).h_full().flex_none().bg(tema.borde_pagina))
-            .child(formulario::formulario(self, &tema, window, cx));
-        let contenido = div()
-            .size_full()
-            .bg(tema.panel)
-            .rounded(px(28.0))
-            .flex()
-            .flex_col()
-            .child(cabecera(self.editando(), &tema, cx))
-            .child(divisor(&tema).bg(tema.borde_pagina))
-            .child(cuerpo)
-            .child(divisor(&tema).bg(tema.borde_pagina))
-            .child(pie(self, &tema, cx));
-        let yo = cx.weak_entity();
-        let cerrar: dialogo::Accion = std::rc::Rc::new(move |_, cx: &mut App| {
-            let _ = yo.update(cx, |e, cx| e.cerrar(cx));
-        });
-        div()
-            .child(dialogo::libre("editor-hogar", (ANCHO, ALTO), contenido, (cerrar, PRIORIDAD)).dibujar(window, cx))
-            .children(formulario::menu(self, cx))
-            .children(self.selector.as_ref().map(|(_, s)| s.clone()))
-            .children(self.aviso.as_ref().map(|(t, _)| AvisoKit::new(t.clone())))
-    }
-}
-
-/// Título, subtítulo y la cruz de cerrar.
-fn cabecera(editando: bool, tema: &Tema, cx: &Context<EditorObjeto>) -> impl IntoElement {
-    let (titulo, subtitulo) = if editando {
-        ("Editar artículo", "Actualiza la ficha, sus documentos y la información de compra.")
-    } else {
-        ("Añadir compra", "Crea una ficha completa para guardar todo lo importante.")
-    };
-    let textos = div()
-        .flex_1()
-        .flex()
-        .flex_col()
-        .child(Texto::titular(titulo, tema.texto_fuerte))
-        .child(div().h(px(5.0)))
-        .child(Texto::cuerpo(subtitulo, tema.texto_suave));
-    let cerrar = boton::de_icono("cerrar-editor-hogar", i::CLOSE_ROUNDED, tema.m3_variante).on_click(cx.listener(|e, _, _, cx| e.cerrar(cx)));
-    div().flex_none().flex().items_start().pt(px(22.0)).pl(px(26.0)).pr(px(18.0)).pb(px(18.0)).child(textos).child(cerrar)
-}
-
-/// Aviso de los documentos (al editar), «Cancelar» y guardar.
-fn pie(e: &EditorObjeto, tema: &Tema, cx: &Context<EditorObjeto>) -> impl IntoElement {
-    let izquierda = if e.editando() {
-        div().flex_1().min_w_0().child(Texto::new("Los documentos solo se sustituyen si eliges otro archivo.", tema.texto_suave).tam(12.0).max_lineas(2))
-    } else {
-        div().flex_1()
-    };
-    let apagado = if e.guardando { 0.38 } else { 1.0 };
-    let cancelar = boton::contorno("cancelar-hogar", tema)
-        .opacity(apagado)
-        .child(boton::etiqueta("Cancelar", tema.texto_fuerte))
-        .on_click(cx.listener(|e, _, _, cx| e.cerrar(cx)));
-    let texto = if e.editando() { "Guardar cambios" } else { "Añadir" };
-    let guardar = boton::relleno_con_icono("guardar-hogar", i::CHECK_ROUNDED, texto, tema).opacity(apagado).on_click(cx.listener(|e, _, _, cx| e.guardar(cx)));
-    div()
-        .flex_none()
-        .flex()
-        .items_center()
-        .pt(px(15.0))
-        .px(px(22.0))
-        .pb(px(17.0))
-        .child(izquierda)
-        .child(div().w(px(16.0)))
-        .child(cancelar)
-        .child(div().w(px(10.0)))
-        .child(guardar)
 }

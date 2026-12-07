@@ -1,6 +1,6 @@
 //! Marco del editor: cabecera, «Tipo de contenido», portada y pie.
 
-use gpui_kit::{div, point, prelude::*, px, AnyElement, BoxShadow, Context, Div, KeyDownEvent, MouseButton, Stateful, Window};
+use gpui_kit::{div, point, prelude::*, px, AnyElement, App, BoxShadow, Context, Div, KeyDownEvent, MouseButton, Stateful, Window};
 use todo_dominio::enumerados::TipoBiblioteca;
 use todo_ui_kit::icono::Icono;
 use todo_ui_kit::superficie::{borde, borde_de_color, divisor};
@@ -8,8 +8,28 @@ use todo_ui_kit::tema::{argb, con_alfa, hsla};
 use todo_ui_kit::texto::Texto;
 use todo_ui_kit::{boton, iconos as i, Tema};
 
-use super::{lineas, proposito, EditorObra, Modo};
+use todo_ui_kit::aviso::Aviso as AvisoKit;
+use todo_ui_kit::dialogo;
+
+use super::{lineas, proposito, EditorObra, Modo, ANCHO, PRIORIDAD};
 use crate::pantallas::biblioteca::comun;
+
+impl Render for EditorObra {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let tema = Tema::actual(cx);
+        let alto = f32::from(window.viewport_size().height) - 60.0;
+        let contenido = panel(self, &tema, window, cx);
+        let yo = cx.weak_entity();
+        let cerrar: dialogo::Accion = std::rc::Rc::new(move |_, cx: &mut App| {
+            let _ = yo.update(cx, |e, cx| e.cerrar(cx));
+        });
+        div()
+            .child(dialogo::libre("editor-biblioteca", (ANCHO, alto, 18.0), contenido, (cerrar, PRIORIDAD)).dibujar(window, cx))
+            .children(lineas::menu(self, cx))
+            .children(self.selector.clone())
+            .children(self.aviso.as_ref().map(|(t, _)| AvisoKit::new(t.clone())))
+    }
+}
 
 /// Verde del botón de guardar.
 const VERDE: u32 = 0xFF60_7A4D;

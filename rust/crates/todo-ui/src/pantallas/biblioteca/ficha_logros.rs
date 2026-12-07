@@ -5,9 +5,7 @@ use std::collections::HashSet;
 use std::rc::Rc;
 use todo_ui_kit::imagen::nitida;
 
-use gpui_kit::{
-    div, prelude::*, px, AnyElement, App, AppContext, Context, Div, Entity, MouseButton, MouseDownEvent, ObjectFit, SharedString, WeakEntity, Window,
-};
+use gpui_kit::{div, prelude::*, px, AnyElement, App, Context, Div, Entity, MouseButton, MouseDownEvent, ObjectFit, SharedString, WeakEntity, Window};
 use todo_almacen::steam::{self, Logro, Logros};
 use todo_ui_kit::campo::{Campo, Estilo, EventoCampo};
 use todo_ui_kit::dialogo::{self, Dialogo};
@@ -20,6 +18,13 @@ use todo_ui_kit::{boton, iconos as i, marco, Tema};
 
 use super::ficha_ui::{superficie, PRIORIDAD};
 use super::PantallaBiblioteca;
+
+mod grupos;
+mod tarjeta;
+
+pub use grupos::capas;
+use tarjeta::tarjeta;
+pub(crate) use tarjeta::tarjeta_logro;
 
 const BASE: &str = "Juego base";
 const VERDE: u32 = 0xFF60_7A4D;
@@ -238,214 +243,4 @@ fn cabecera_grupo(nombre: &str, miembros: &[&Logro], abierto: bool, tema: &Tema,
                 }
             });
         }))
-}
-
-/// Icono del logro (gris si falta) a 64 de lado.
-fn icono_logro(l: &Logro, hecho: bool, tema: &Tema) -> Div {
-    let reserva = {
-        let tema = *tema;
-        move || {
-            div().size_full().bg(tema.m3_contenedor_maximo).flex().items_center().justify_center().child(Icono::new(i::EMOJI_EVENTS_OUTLINED, tema.m3_variante))
-        }
-    };
-    let imagen: AnyElement = match &l.icono {
-        Some(r) => nitida(r.clone()).object_fit(ObjectFit::Cover).with_fallback(move || reserva().into_any_element()).into_any_element(),
-        None => div()
-            .size_full()
-            .bg(tema.m3_contenedor_maximo)
-            .flex()
-            .items_center()
-            .justify_center()
-            .child(Icono::new(if hecho { i::EMOJI_EVENTS } else { i::LOCK_OUTLINE }, tema.m3_variante))
-            .into_any_element(),
-    };
-    div().size(px(64.0)).flex_none().rounded(px(8.0)).overflow_hidden().opacity(if hecho { 1.0 } else { 0.6 }).child(imagen)
-}
-
-/// Nombre, descripción (dos líneas) y pie.
-fn textos_logro(l: &Logro, hecho: bool, tema: &Tema) -> Div {
-    let descripcion = if !l.descripcion.is_empty() {
-        l.descripcion.clone()
-    } else if l.oculto {
-        "Logro oculto".to_owned()
-    } else {
-        "Sin descripción".to_owned()
-    };
-    div()
-        .flex_1()
-        .min_w_0()
-        .h_full()
-        .flex()
-        .flex_col()
-        .child(Texto::new(l.nombre.clone(), tema.texto_fuerte).tam(14.5).peso(700).una_linea())
-        .child(div().h(px(2.0)))
-        .child(div().flex_1().min_h_0().child(Texto::new(descripcion, tema.m3_variante).tam(12.5).max_lineas(2)))
-        .child(Texto::new(pie(l), if hecho { argb(VERDE) } else { tema.m3_variante }).tam(11.0).peso(600).una_linea())
-}
-
-/// `_AchievementTile` con el menú del botón derecho (grupos).
-fn tarjeta(l: &Logro, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> impl IntoElement {
-    let id = l.id.clone();
-    tarjeta_logro(l, tema).on_mouse_down(
-        MouseButton::Right,
-        cx.listener(move |p, ev: &MouseDownEvent, _, cx| {
-            let menu = (id.clone(), Ancla::Raton(ev.position));
-            p.con_logros(cx, move |l| l.menu = Some(menu));
-        }),
-    )
-}
-
-/// `_AchievementTile`.
-pub(crate) fn tarjeta_logro(l: &Logro, tema: &Tema) -> Div {
-    let hecho = l.desbloqueado == Some(true);
-    let verde = argb(VERDE);
-    let (icono, textos) = (icono_logro(l, hecho, tema), textos_logro(l, hecho, tema));
-    let borde = if hecho { borde_de_color(verde, 12.0).border(px(1.6)) } else { borde_de_color(tema.m3_divisor, 12.0) };
-    div()
-        .relative()
-        .h(px(112.0))
-        .p(px(10.0))
-        .flex()
-        .items_center()
-        .rounded(px(12.0))
-        .bg(superficie(tema))
-        .child(borde)
-        .child(icono)
-        .child(div().w(px(12.0)).flex_none())
-        .child(textos)
-}
-
-/// Fecha, «Estado no disponible» y rareza.
-fn pie(l: &Logro) -> String {
-    let mut partes = Vec::new();
-    if l.desbloqueado == Some(true) && l.momento > 0 {
-        if let Some(fecha) = chrono::DateTime::from_timestamp(l.momento, 0) {
-            let local = fecha.with_timezone(&chrono::Local);
-            partes.push(local.format("%-d/%-m/%Y").to_string());
-        }
-    } else if l.desbloqueado.is_none() {
-        partes.push("Estado no disponible".to_owned());
-    }
-    partes.extend(l.rareza.map(|r| format!("{} %", decimal(r))));
-    partes.join("  ·  ")
-}
-
-impl PantallaBiblioteca {
-    fn con_logros(&mut self, cx: &mut Context<Self>, cambio: impl FnOnce(&mut EstadoLogros)) {
-        if let Some(f) = &mut self.ficha {
-            cambio(&mut f.logros);
-        }
-        cx.notify();
-    }
-
-    /// `_assignMenu`: mueve el logro a otro grupo y lo guarda.
-    fn mover_logro(&mut self, logro: &str, grupo: &str, cx: &mut Context<Self>) {
-        let Some(f) = &mut self.ficha else { return };
-        let l = &mut f.logros;
-        let Some(app) = l.datos.as_ref().map(|d| d.app) else { return };
-        for (_, ids) in &mut l.grupos {
-            ids.retain(|i| i != logro);
-        }
-        if grupo != BASE {
-            match l.grupos.iter_mut().find(|(n, _)| n == grupo) {
-                Some((_, ids)) => ids.push(logro.to_owned()),
-                None => l.grupos.push((grupo.to_owned(), vec![logro.to_owned()])),
-            }
-        }
-        l.grupos.retain(|(_, ids)| !ids.is_empty());
-        let guardado = steam::guardar_grupos(app, &l.grupos);
-        cx.notify();
-        if guardado.is_err() {
-            self.avisar("No se pudieron guardar los grupos de logros.", cx);
-        }
-    }
-
-    fn pedir_grupo_nuevo(&mut self, logro: String, window: &mut Window, cx: &mut Context<Self>) {
-        let estilo = Estilo::campo(&Tema::actual(cx));
-        let campo = cx.new(|cx| Campo::new("", estilo, window, cx).etiqueta("Nombre de la expansión"));
-        cx.subscribe(&campo, |p, _, ev: &EventoCampo, cx| {
-            if *ev == EventoCampo::Enviar {
-                p.crear_grupo(cx);
-            }
-            cx.notify();
-        })
-        .detach();
-        campo.update(cx, |c, cx| c.enfocar(window, cx));
-        self.con_logros(cx, |l| l.nuevo = Some((logro, campo)));
-    }
-
-    fn crear_grupo(&mut self, cx: &mut Context<Self>) {
-        let Some((logro, campo)) = self.ficha.as_mut().and_then(|f| f.logros.nuevo.take()) else { return };
-        let nombre = campo.read(cx).texto().trim().to_owned();
-        if !nombre.is_empty() {
-            self.mover_logro(&logro, &nombre, cx);
-        }
-        cx.notify();
-    }
-}
-
-/// Menú del botón derecho: mover el logro a un grupo o crear uno.
-fn menu_grupos(estado: &EstadoLogros, id: &str, ancla: Ancla, yo: &WeakEntity<PantallaBiblioteca>) -> AnyElement {
-    let id = id.to_owned();
-    let yo = yo.clone();
-    let actual = estado.datos.as_ref().and_then(|d| d.lista.iter().find(|l| l.id == id)).map_or(BASE, |l| estado.grupo_de(l)).to_owned();
-    let mut opciones: Vec<Opcion> = estado
-        .nombres()
-        .into_iter()
-        .map(|nombre| {
-            let (yo, id, marcada) = (yo.clone(), id.clone(), nombre == actual);
-            Opcion::new(nombre.clone(), move |_, cx| {
-                let _ = yo.update(cx, |p, cx| {
-                    p.con_logros(cx, |l| l.menu = None);
-                    if !marcada {
-                        p.mover_logro(&id, &nombre, cx);
-                    }
-                });
-            })
-            .marcada(marcada)
-        })
-        .collect();
-    let (yo_nuevo, id_nuevo) = (yo.clone(), id.clone());
-    opciones.push(
-        Opcion::new("Nuevo grupo…", move |window, cx| {
-            let _ = yo_nuevo.update(cx, |p, cx| {
-                p.con_logros(cx, |l| l.menu = None);
-                p.pedir_grupo_nuevo(id_nuevo.clone(), window, cx);
-            });
-        })
-        .con_separador(),
-    );
-    let cerrar = move |_: &mut Window, cx: &mut App| {
-        let _ = yo.update(cx, |p, cx| p.con_logros(cx, |l| l.menu = None));
-    };
-    Menu::new(opciones, ancla, cerrar).sobre(PRIORIDAD + 2).into_any_element()
-}
-
-/// «Nuevo grupo de logros» con su campo.
-fn dialogo_nuevo(campo: &Entity<Campo>, window: &Window, cx: &Context<PantallaBiblioteca>) -> AnyElement {
-    let yo = cx.weak_entity();
-    let tema = Tema::actual(cx);
-    let cerrar: dialogo::Accion = {
-        let yo = yo.clone();
-        Rc::new(move |_, cx| {
-            let _ = yo.update(cx, |p, cx| p.con_logros(cx, |l| l.nuevo = None));
-        })
-    };
-    let cancelar = {
-        let cerrar = cerrar.clone();
-        boton::texto("cancelar-grupo", "Cancelar", &tema).on_click(move |_, w, cx| cerrar(w, cx))
-    };
-    let crear = boton::relleno("crear-grupo", &tema).child(boton::etiqueta("Crear", tema.m3_sobre_primario)).on_click(move |_, _, cx| {
-        let _ = yo.update(cx, |p, cx| p.crear_grupo(cx));
-    });
-    let contenido = marco::con_etiqueta(&tema, campo, None, window, cx);
-    Dialogo::new("Nuevo grupo de logros", contenido, move |w, cx| cerrar(w, cx)).accion(cancelar).accion(crear).prioridad(PRIORIDAD + 2).into_any_element()
-}
-
-/// El menú de grupos y el diálogo de un grupo nuevo.
-pub fn capas(estado: &EstadoLogros, window: &Window, cx: &Context<PantallaBiblioteca>) -> Vec<AnyElement> {
-    let yo = cx.weak_entity();
-    let mut capas: Vec<AnyElement> = estado.menu.iter().map(|(id, ancla)| menu_grupos(estado, id, *ancla, &yo)).collect();
-    capas.extend(estado.nuevo.iter().map(|(_, campo)| dialogo_nuevo(campo, window, cx)));
-    capas
 }
