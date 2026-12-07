@@ -24,10 +24,13 @@ fn lee_el_catalogo_con_universos() {
 #[test]
 fn la_ficha_pendiente_de_blame_abre_los_seis_tomos() {
     let cat = catalogo();
-    let mut espacio = crate::Espacio::new(serde_json::from_value(serde_json::json!({"libraryItems": [{
-        "id": "manga", "type": "book", "title": "BLAME!", "creatorOrDirector": "Manga",
-        "status": "pending", "publicationStatus": "finished"
-    }]})).unwrap());
+    let mut espacio = crate::Espacio::new(
+        serde_json::from_value(serde_json::json!({"libraryItems": [{
+            "id": "manga", "type": "book", "title": "BLAME!", "creatorOrDirector": "Manga",
+            "status": "pending", "publicationStatus": "finished"
+        }]}))
+        .unwrap(),
+    );
     assert!(cat.desglosar_mangas(&mut espacio));
     let manga = espacio.obra("manga").unwrap();
     let coleccion = cat.coleccion_de_tomos(&espacio, manga).unwrap();
@@ -58,12 +61,14 @@ fn ordena_y_lee_fechas() {
 
 #[test]
 fn las_referencias_del_catalogo_incluyen_cada_temporada() {
-    let cat = Catalogo::desde_json(r#"{"colecciones":[
+    let cat = Catalogo::desde_json(
+        r#"{"colecciones":[
         {"id":"a","nombre":"A","grupos":[{"nombre":"Series","obras":[
             {"id":"serie","title":"Serie","type":"movieSeries","mediaType":"series","seasonCount":2,"coverUrl":"portada.jpg"}
         ]}]},
         {"id":"b","nombre":"B","grupos":[{"nombre":"Series","obras":[{"ref":"a/serie"}]}]}
-    ]}"#);
+    ]}"#,
+    );
     let indices = cat.por_id("b").unwrap().obras();
     assert_eq!(indices, cat.por_id("a").unwrap().obras());
     assert_eq!(indices.len(), 2);
@@ -75,11 +80,16 @@ fn las_referencias_del_catalogo_incluyen_cada_temporada() {
 
 #[test]
 fn las_temporadas_conservan_su_ficha_y_portada_individual() {
-    let cat = Catalogo::desde_json(r#"{"colecciones":[{"id":"a","nombre":"A","grupos":[{"nombre":"Series","obras":[{"id":"serie","title":"Serie","type":"movieSeries","mediaType":"series","seasonCount":2,"coverUrl":"original.jpg"}]}]}]}"#);
-    let espacio = crate::Espacio::new(serde_json::from_value(serde_json::json!({"libraryItems": [{
-        "id": "personal", "type": "movieSeries", "mediaType": "series", "title": "Serie · Temporada 2",
-        "seasonNumber": 2, "seasonCount": 2, "coverUrl": "nueva.jpg"
-    }]})).unwrap());
+    let cat = Catalogo::desde_json(
+        r#"{"colecciones":[{"id":"a","nombre":"A","grupos":[{"nombre":"Series","obras":[{"id":"serie","title":"Serie","type":"movieSeries","mediaType":"series","seasonCount":2,"coverUrl":"original.jpg"}]}]}]}"#,
+    );
+    let espacio = crate::Espacio::new(
+        serde_json::from_value(serde_json::json!({"libraryItems": [{
+            "id": "personal", "type": "movieSeries", "mediaType": "series", "title": "Serie · Temporada 2",
+            "seasonNumber": 2, "seasonCount": 2, "coverUrl": "nueva.jpg"
+        }]}))
+        .unwrap(),
+    );
     let origen = espacio.obra("personal").unwrap();
     let temporadas = cat.de_temporadas(&espacio, origen).unwrap();
     let [primera, segunda] = temporadas.obras.as_slice() else { panic!("Faltan temporadas") };

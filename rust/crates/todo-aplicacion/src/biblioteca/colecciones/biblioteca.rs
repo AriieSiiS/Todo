@@ -298,30 +298,20 @@ impl Catalogo {
 
     /// Conserva la ficha anterior como el tomo identificado y separa los tomos leídos explícitamente.
     pub fn desglosar_mangas(&self, espacio: &mut Espacio) -> bool {
-        let antiguas: Vec<_> = espacio.estado.biblioteca.iter()
+        let antiguas: Vec<_> = espacio
+            .estado
+            .biblioteca
+            .iter()
             .filter(|o| o.tipo == TipoBiblioteca::Libro && o.ficha.creador.as_deref() == Some("Manga") && o.numero_saga.is_none())
-            .cloned().collect();
+            .cloned()
+            .collect();
         let mut cambiado = false;
         for antigua in antiguas {
             let nombre = clave_manga(&antigua);
             let plantillas: Vec<_> = self.obras.iter().filter(|o| es_tomo(o) && clave_manga(o) == nombre).collect();
             let elegido = antigua.tomo_actual.or_else(|| antigua.tomos_leidos.iter().copied().max()).unwrap_or(1);
             let Some(plantilla) = plantillas.iter().copied().find(|o| o.numero_saga == Some(elegido)) else { continue };
-            let mut principal = antigua.clone();
-            principal.titulo = plantilla.titulo.clone();
-            principal.saga = plantilla.saga.clone();
-            principal.numero_saga = Some(elegido);
-            principal.ver_numero_saga = true;
-            principal.claves_catalogo.clone_from(&plantilla.claves_catalogo);
-            principal.portada = principal.portada.or_else(|| plantilla.portada.clone());
-            principal.publicacion = principal.publicacion.or(plantilla.publicacion);
-            principal.ficha.pages = plantilla.ficha.pages.clone().or(principal.ficha.pages);
-            principal.progreso_total = plantilla.progreso_total.or(principal.progreso_total);
-            if antigua.tomos_leidos.contains(&elegido) {
-                principal.estado = EstadoBiblioteca::Completado;
-            }
-            principal.tomo_actual = None;
-            principal.tomos_leidos.clear();
+            let principal = tomo_principal(&antigua, plantilla, elegido);
             if let Some(guardada) = espacio.estado.biblioteca.iter_mut().find(|o| o.id == antigua.id) {
                 *guardada = principal;
             }
@@ -340,4 +330,24 @@ impl Catalogo {
         }
         cambiado
     }
+}
+
+/// La ficha antigua de un manga convertida en el tomo `elegido` del catálogo.
+fn tomo_principal(antigua: &ElementoBiblioteca, plantilla: &ElementoBiblioteca, elegido: i64) -> ElementoBiblioteca {
+    let mut principal = antigua.clone();
+    principal.titulo = plantilla.titulo.clone();
+    principal.saga = plantilla.saga.clone();
+    principal.numero_saga = Some(elegido);
+    principal.ver_numero_saga = true;
+    principal.claves_catalogo.clone_from(&plantilla.claves_catalogo);
+    principal.portada = principal.portada.or_else(|| plantilla.portada.clone());
+    principal.publicacion = principal.publicacion.or(plantilla.publicacion);
+    principal.ficha.pages = plantilla.ficha.pages.clone().or(principal.ficha.pages);
+    principal.progreso_total = plantilla.progreso_total.or(principal.progreso_total);
+    if antigua.tomos_leidos.contains(&elegido) {
+        principal.estado = EstadoBiblioteca::Completado;
+    }
+    principal.tomo_actual = None;
+    principal.tomos_leidos.clear();
+    principal
 }

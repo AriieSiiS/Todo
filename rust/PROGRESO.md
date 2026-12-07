@@ -1,15 +1,17 @@
 # Progreso de la migración a Rust
 
-Plan: `docs/migracion-rust.md`. Alcance: Hoy, Notas, Proyectos, Categorías,
-Calendario, Biblioteca, Hogar, Miniaturas, Ropa y Ajustes (con Completadas,
-ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
+Plan: `docs/migracion-rust.md` (cerrado). Alcance final: todo salvo
+Conocimiento y el modo mini; Compras solo como lista de deseos y Enfoque como
+pantalla vacía. Migración terminada el 2026-12-02: Rust es la app diaria.
 
 ## Cómo trabajar
 
 - Compilar y probar en Windows: `cargo test -p <caja>` y `cargo build -p todo-app`
   desde `rust/` (o `compilar.ps1`, que deja el registro en `target/compilar.log`).
-- Datos: la app en Rust usa SOLO la copia `Documents\Todo-rust\runtime`.
-  Nunca escribe en `Documents\Todo`.
+- Datos: desde el 2026-12-02 la app usa los datos reales de `Documents\Todo`.
+  Para pruebas, `TODO_RUST_DATOS` apunta a una copia (`Documents\Todo-rust`).
+  Las rutas `Documents\Todo-rust\…` que salen más abajo son de la etapa de
+  pruebas: ahora cuelgan de `Documents\Todo`.
 - Referencias visuales de Flutter: `docs/referencia-ui/flutter/*.png`
   (`rust/tooling/capturar_referencias.ps1`). Capturas de la app Rust:
   `rust/tooling/captura.ps1 -Proceso todo-rust`. También hay de Flutter
@@ -130,42 +132,68 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
       plantillas, emoji, categorías e imágenes, archivadas y nota rápida desde
       Hoy (también con Ctrl+Mayús+N).
 - [x] Biblioteca: portadas, columnas y panel de un tipo con sus filtros;
-  Ajustes → Marcos de Biblioteca permite elegir un color para cada estado.
-  Los menús separan las acciones de estado de «Editar portada y datos» y
-  se puede seleccionar y copiar el texto de las fichas y de la colección.
-  Los botones del pie mantienen sus etiquetas en una línea. Los editores
-  empiezan directamente por sus campos y Colecciones muestra la rejilla
-  sin cabecera plegable cuando solo hay un grupo visible.
-  Las colecciones mixtas aparecen en cada sección aplicable y en «De varios
-  tipos». Cada tarjeta abre la colección filtrada como se está mostrando.
-  En Biblioteca y Propósitos, el botón derecho sobre el espacio libre
-  abre las opciones de alta manual. Las acciones de cabecera tienen
-  ayuda al pasar el ratón y las etiquetas de portada comparten fila si caben.
-  Las series se guardan por temporadas numeradas y comparten la portada
-  al incorporarse. Los propósitos también se cuentan por temporada.
-  La ficha muestra el número de temporada y abre «Ver temporadas», con
-  las acciones de edición de Colecciones. Wrapped cuenta las temporadas
-  por separado y destaca las series cuyas temporadas conocidas ya has visto.
-  Los mangas con tomos se registran por entrega desde «Ver tomos». Cada
-  entrega conserva estado, portada y capítulos propios. Wrapped distingue
-  libros y tomos, y señala cuándo se terminan todos los tomos disponibles.
-  La portada del tomo omite la etiqueta de saga si repite su título.
-  En una colección abierta, arrastrar una portada dentro de su apartado
-  o una cabecera cambia el orden. Se guarda la posición en la que se
-  soltó y el orden de las obras ocultas se conserva.
-  Al dividir una ficha antigua, la fecha y el progreso detallado quedan en
-  la temporada identificada. Las anteriores se marcan vistas si el progreso
-  indica que ya se llegó a una posterior, sin asignarles un día de visionado.
-  Las películas con título en castellano conservan el título original
-  al comienzo de sus notas, junto con la sinopsis y las notas previas.
-  Cuando el original está en otro idioma, se anota también el título en
-  inglés. El incremento de episodios y capítulos se ofrece en obras
-  pendientes o en curso.
       panel lateral (Recientes, Años y Totales); menú del clic derecho,
       borrar, progreso y valoración al completar; editor de obras y de
       propósitos; ficha con Información, Citas, Estadísticas y Logros; lista
       entera de un tipo; citas de la cabecera y «Tu año de lectura» (todas
       sus pestañas y vistas).
+      Ajustes → Marcos de Biblioteca permite elegir un color para cada estado.
+      Los menús separan las acciones de estado de «Editar portada y datos» y
+      se puede seleccionar y copiar el texto de las fichas y de la colección.
+      Los botones del pie mantienen sus etiquetas en una línea. Los editores
+      empiezan directamente por sus campos y Colecciones muestra la rejilla
+      sin cabecera plegable cuando solo hay un grupo visible.
+      Las colecciones mixtas aparecen en cada sección aplicable y en «De varios
+      tipos». Cada tarjeta abre la colección filtrada como se está mostrando.
+      En Biblioteca y Propósitos, el botón derecho sobre el espacio libre
+      abre las opciones de alta manual. Las acciones de cabecera tienen
+      ayuda al pasar el ratón y las etiquetas de portada comparten fila si caben.
+      Las series se guardan por temporadas numeradas y comparten la portada
+      al incorporarse. Los propósitos también se cuentan por temporada.
+      La ficha muestra el número de temporada y abre «Ver temporadas», con
+      las acciones de edición de Colecciones. Wrapped cuenta las temporadas
+      por separado y destaca las series cuyas temporadas conocidas ya has visto.
+      Los mangas con tomos se registran por entrega desde «Ver tomos». Cada
+      entrega conserva estado, portada y capítulos propios. Wrapped distingue
+      libros y tomos, y señala cuándo se terminan todos los tomos disponibles.
+      La portada del tomo omite la etiqueta de saga si repite su título.
+      En una colección abierta, arrastrar una portada dentro de su apartado
+      o una cabecera cambia el orden. Se guarda la posición en la que se
+      soltó y el orden de las obras ocultas se conserva.
+      Al dividir una ficha antigua, la fecha y el progreso detallado quedan en
+      la temporada identificada. Las anteriores se marcan vistas si el progreso
+      indica que ya se llegó a una posterior, sin asignarles un día de visionado.
+      Las películas con título en castellano conservan el título original
+      al comienzo de sus notas, junto con la sinopsis y las notas previas.
+      Cuando el original está en otro idioma, se anota también el título en
+      inglés. El incremento de episodios y capítulos se ofrece en obras
+      pendientes o en curso.
+      Los mangas del catálogo tienen una ficha por serie. Desde **Ver tomos**
+      en la ficha se abre la colección para consultar y cambiar el estado de cada
+      tomo.
+
+      En el selector de portada de Colecciones, las miniaturas y los botones se
+      ajustan al ancho del diálogo. Si hay muchas portadas, la cuadrícula se
+      desplaza en vertical.
+
+      «Citas de tus libros» se abre en «Por libro». A la izquierda aparecen las
+      portadas y el número de citas. A la derecha, las del libro elegido se pueden
+      ordenar por página o por fecha. «Todas» muestra la lista conjunta y ambas
+      vistas comparten la búsqueda y el filtro «Con nota». Cuando KOReader guardó
+      la fecha del subrayado, aparece junto a la página y el capítulo.
+      El libro con la última cita añadida aparece primero por separado. Los demás
+      libros abiertos se ordenan por su última cita. Los terminados se agrupan por
+      saga o, si no tienen saga, por autor, y los grupos más recientes aparecen
+      primero según sus citas y fechas de finalización. Arrastra los libros dentro
+      de su grupo para guardar un orden personal.
+
+      En Biblioteca, «Editar cita» abre un diálogo amplio. La cita y la nota
+      personal tienen sus propios controles de negrita, cursiva, subrayado y
+      tachado. El botón «» rodea la selección con comillas angulares o coloca
+      el cursor entre ambas comillas. El formato se conserva al volver a abrir
+      la cita.
+      La portada de un libro en curso muestra las páginas de la edición aunque
+      todavía no se haya registrado la página actual.
 - [x] Colecciones: secciones plegables con sus tarjetas y búsqueda; la saga
       abierta (Ver, «Añadir todas»/seleccionar con confirmación, quitadas,
       apartados plegables); portadas con quitar/añadir; ficha de la obra del
@@ -298,7 +326,7 @@ ficha de detalle de Biblioteca, gemelo 3D y Home Assistant dentro de Hogar).
   `todo_aplicacion::puente`): con Rust abierto, el agente Kindle y el
   adaptador de ChatGPT mandan sus órdenes a la app (agenda, libros, marcas,
   lectura de KOReader, tareas y notas del MCP) con recibos por `request_id`.
-  Steam por el MCP sigue pendiente. Probado en real: agenda, libros y Hoy.
+  Steam por el MCP se hizo después (abajo). Probado en real: agenda, libros y Hoy.
 
 - Kindle y Steam (2026-12-02): botones de Kindle en Ajustes (activar con
   Todo cerrado, revocar, instalar el complemento). Steam desde Rust con la

@@ -54,7 +54,11 @@ pub fn normalizar(ruta: &str) -> String {
     }
     let inicio = if ruta.starts_with('/') { "/" } else { "" };
     let unida = format!("{inicio}{}", partes.join("/"));
-    if unida.is_empty() { ".".to_owned() } else { unida }
+    if unida.is_empty() {
+        ".".to_owned()
+    } else {
+        unida
+    }
 }
 
 /// `p.posix.dirname`.

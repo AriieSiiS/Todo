@@ -142,9 +142,7 @@ impl Catalogo {
         let nombre = super::temporadas::titulo(origen);
         let clave = crate::busqueda::normalizar(nombre);
         let mut temporadas = std::collections::BTreeMap::new();
-        let hermanas = |obra: &ElementoBiblioteca| {
-            super::temporadas::es_serie(obra) && crate::busqueda::normalizar(super::temporadas::titulo(obra)) == clave
-        };
+        let hermanas = |obra: &ElementoBiblioteca| super::temporadas::es_serie(obra) && crate::busqueda::normalizar(super::temporadas::titulo(obra)) == clave;
         for obra in self.obras.iter().chain(&espacio.estado.biblioteca).filter(|o| hermanas(o)) {
             if let Some(numero) = obra.temporada {
                 temporadas.insert(numero, obra.clone());

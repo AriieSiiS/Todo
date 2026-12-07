@@ -83,7 +83,10 @@ impl JuegosSteam {
         cx.spawn(async move |d, cx| {
             let resultado = cx
                 .background_executor()
-                .spawn(async move { steam_red::logros(app, refrescar).and_then(|_| steam::logros_de_app(app).ok_or_else(|| "No se pudieron leer los logros guardados.".to_owned())) })
+                .spawn(async move {
+                    steam_red::logros(app, refrescar)
+                        .and_then(|_| steam::logros_de_app(app).ok_or_else(|| "No se pudieron leer los logros guardados.".to_owned()))
+                })
                 .await;
             let _ = d.update(cx, |d, cx| {
                 d.logros = Some((app, resultado.map_or_else(Carga::Fallo, Carga::Lista)));
@@ -166,7 +169,8 @@ fn logros(app: u64, datos: &Logros, tema: &Tema, cx: &mut Context<JuegosSteam>) 
         .child(Texto::new(datos.desbloqueados.to_string(), tema.texto_fuerte).tam(26.0).peso(800))
         .child(Texto::new(format!(" de {} logros", datos.total), tema.texto_fuerte).tam(16.0).peso(600));
     let detalle = datos.porcentaje.map_or(String::new(), |p| format!("{} % completado", decimal(p)));
-    let actualizar = boton::de_icono("actualizar-logros-ajustes", i::REFRESH_ROUNDED, tema.m3_variante).on_click(cx.listener(move |d, _, _, cx| d.elegir(app, true, cx)));
+    let actualizar =
+        boton::de_icono("actualizar-logros-ajustes", i::REFRESH_ROUNDED, tema.m3_variante).on_click(cx.listener(move |d, _, _, cx| d.elegir(app, true, cx)));
     let resumen = div()
         .flex()
         .items_center()
@@ -206,7 +210,14 @@ impl Render for JuegosSteam {
         let cerrar = boton::de_icono("cerrar-juegos-steam", i::CLOSE, tema.m3_icono).on_click(cx.listener(|_, _, _, cx| cx.emit(Cerrar)));
         let cabecera =
             div().flex().items_center().child(div().flex_1().child(Texto::new("Steam", tema.texto_fuerte).tam(22.0).peso(700).una_linea())).child(cerrar);
-        let panel = div().size_full().p(px(24.0)).flex().flex_col().child(cabecera).child(div().h(px(12.0)).flex_none()).child(div().flex_1().min_h_0().child(contenido));
+        let panel = div()
+            .size_full()
+            .p(px(24.0))
+            .flex()
+            .flex_col()
+            .child(cabecera)
+            .child(div().h(px(12.0)).flex_none())
+            .child(div().flex_1().min_h_0().child(contenido));
         let yo = cx.weak_entity();
         let al_cerrar: dialogo::Accion = Rc::new(move |_, cx| {
             let _ = yo.update(cx, |_, cx| cx.emit(Cerrar));

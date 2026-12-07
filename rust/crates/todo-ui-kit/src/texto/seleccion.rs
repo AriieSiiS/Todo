@@ -4,7 +4,10 @@ use std::cell::RefCell;
 use std::ops::Range;
 use std::rc::Rc;
 
-use gpui_kit::{div, prelude::*, App, ClipboardItem, CursorStyle, ElementId, FocusHandle, KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Window};
+use gpui_kit::{
+    div, prelude::*, App, ClipboardItem, CursorStyle, ElementId, FocusHandle, KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels,
+    Point, Window,
+};
 
 use super::{elemento::ElementoTexto, Texto};
 
@@ -34,6 +37,47 @@ impl Seleccion {
         let fila = self.filas.iter().find(|f| y < f.arriba + f.alto).or_else(|| self.filas.last())?;
         fila.puntos.iter().min_by(|a, b| (a.0 - x).abs().total_cmp(&(b.0 - x).abs())).map(|p| p.1)
     }
+
+    /// Clic: una vez coloca el cursor y empieza a arrastrar; dos veces selecciona todo.
+    fn pulsar(&mut self, ev: &MouseDownEvent) -> bool {
+        let Some(indice) = self.indice(ev.position) else { return false };
+        let doble = ev.click_count >= 2;
+        self.ancla = if doble { 0 } else { indice };
+        self.extremo = if doble { self.texto.len() } else { indice };
+        self.arrastrando = !doble;
+        true
+    }
+
+    fn arrastrar(&mut self, ev: &MouseMoveEvent) -> bool {
+        if ev.pressed_button != Some(MouseButton::Left) || !self.arrastrando {
+            return false;
+        }
+        let Some(indice) = self.indice(ev.position) else { return false };
+        self.extremo = indice;
+        true
+    }
+
+    /// Ctrl+A selecciona todo y Ctrl+C copia la selección.
+    fn atajo(&mut self, ev: &KeyDownEvent, cx: &mut App) -> bool {
+        let tecla = &ev.keystroke;
+        if !(tecla.modifiers.control || tecla.modifiers.platform) {
+            return false;
+        }
+        match tecla.key.as_str() {
+            "a" => {
+                self.ancla = 0;
+                self.extremo = self.texto.len();
+            }
+            "c" => {
+                let rango = self.rango();
+                if !rango.is_empty() {
+                    cx.write_to_clipboard(ClipboardItem::new_string(self.texto[rango].to_owned()));
+                }
+            }
+            _ => return false,
+        }
+        true
+    }
 }
 
 struct Estado {
@@ -53,29 +97,32 @@ impl Seleccionable {
     }
 }
 
-impl RenderOnce for Seleccionable {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let estado = window.use_keyed_state(self.id.clone(), cx, |_, cx| Estado {
-            foco: cx.focus_handle(),
-            seleccion: Rc::default(),
-        });
+impl Seleccionable {
+    /// Foco y selección guardados entre fotogramas; la selección se vacía si cambia el texto.
+    fn estado(&self, window: &mut Window, cx: &mut App) -> (FocusHandle, Rc<RefCell<Seleccion>>) {
+        let estado = window.use_keyed_state(self.id.clone(), cx, |_, cx| Estado { foco: cx.focus_handle(), seleccion: Rc::default() });
         let estado = estado.read(cx);
-        let foco = estado.foco.clone();
         let seleccion = estado.seleccion.clone();
         if seleccion.borrow().texto != self.texto.contenido.as_ref() {
             *seleccion.borrow_mut() = Seleccion { texto: self.texto.contenido.to_string(), ..Seleccion::default() };
         }
+        (estado.foco.clone(), seleccion)
+    }
+}
+
+impl RenderOnce for Seleccionable {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let (foco, seleccion) = self.estado(window, cx);
         let elemento = ElementoTexto::con_seleccion(self.texto, seleccion.clone(), foco.clone());
-        div().id(self.id).track_focus(&foco).cursor(CursorStyle::IBeam)
+        div()
+            .id(self.id)
+            .track_focus(&foco)
+            .cursor(CursorStyle::IBeam)
             .on_mouse_down(MouseButton::Left, {
                 let seleccion = seleccion.clone();
                 move |ev: &MouseDownEvent, window, cx| {
-                    let mut s = seleccion.borrow_mut();
-                    if let Some(indice) = s.indice(ev.position) {
+                    if seleccion.borrow_mut().pulsar(ev) {
                         window.focus(&foco, cx);
-                        s.ancla = if ev.click_count >= 2 { 0 } else { indice };
-                        s.extremo = if ev.click_count >= 2 { s.texto.len() } else { indice };
-                        s.arrastrando = ev.click_count < 2;
                         cx.stop_propagation();
                         window.refresh();
                     }
@@ -84,12 +131,8 @@ impl RenderOnce for Seleccionable {
             .on_mouse_move({
                 let seleccion = seleccion.clone();
                 move |ev: &MouseMoveEvent, window, _| {
-                    let mut s = seleccion.borrow_mut();
-                    if ev.pressed_button == Some(MouseButton::Left) && s.arrastrando {
-                        if let Some(indice) = s.indice(ev.position) {
-                            s.extremo = indice;
-                            window.refresh();
-                        }
+                    if seleccion.borrow_mut().arrastrar(ev) {
+                        window.refresh();
                     }
                 }
             })
@@ -102,23 +145,8 @@ impl RenderOnce for Seleccionable {
             })
             .on_click(|_, _, cx| cx.stop_propagation())
             .on_key_down(move |ev: &KeyDownEvent, window, cx| {
-                let tecla = &ev.keystroke;
-                let mut s = seleccion.borrow_mut();
-                if tecla.modifiers.control || tecla.modifiers.platform {
-                    match tecla.key.as_str() {
-                        "a" => {
-                            s.ancla = 0;
-                            s.extremo = s.texto.len();
-                            window.refresh();
-                        }
-                        "c" => {
-                            let rango = s.rango();
-                            if !rango.is_empty() {
-                                cx.write_to_clipboard(ClipboardItem::new_string(s.texto[rango].to_owned()));
-                            }
-                        }
-                        _ => return,
-                    }
+                if seleccion.borrow_mut().atajo(ev, cx) {
+                    window.refresh();
                     cx.stop_propagation();
                 }
             })

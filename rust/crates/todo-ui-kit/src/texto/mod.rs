@@ -9,6 +9,7 @@
 //! espaciado), como cualquier `Text` de Flutter con un `TextStyle` suelto.
 
 pub(crate) mod elemento;
+pub(crate) mod forma;
 pub(crate) mod maquetar;
 mod seleccion;
 
@@ -157,12 +158,12 @@ impl Texto {
     /// Alto que ocupa en `ancho` y si se corta por el máximo de líneas
     /// (`TextPainter.didExceedMaxLines`).
     pub fn medida(&self, ancho: f32, window: &mut Window) -> (f32, bool) {
-        elemento::medida(self, ancho, window)
+        forma::medida(self, ancho, window)
     }
 
     /// Ancho que ocupa (la línea más larga), sin pasar de `maximo`.
     pub fn ancho(&self, maximo: Option<f32>, window: &mut Window) -> f32 {
-        elemento::ancho(self, maximo, window)
+        forma::ancho(self, maximo, window)
     }
 
     pub fn centrado(mut self) -> Self {

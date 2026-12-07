@@ -120,7 +120,11 @@ pub fn traer(sync_token: &str, desde: NaiveDateTime, hasta: NaiveDateTime) -> Re
     let mut pagina: Option<String> = None;
     loop {
         let mut peticion = autorizada(agente().get(EVENTOS), &acceso).query("singleEvents", "true").query("maxResults", "250");
-        peticion = if completo { peticion.query("timeMin", &utc_texto(a_utc(desde))).query("timeMax", &utc_texto(a_utc(hasta))) } else { peticion.query("syncToken", sync_token) };
+        peticion = if completo {
+            peticion.query("timeMin", &utc_texto(a_utc(desde))).query("timeMax", &utc_texto(a_utc(hasta)))
+        } else {
+            peticion.query("syncToken", sync_token)
+        };
         if let Some(p) = &pagina {
             peticion = peticion.query("pageToken", p);
         }

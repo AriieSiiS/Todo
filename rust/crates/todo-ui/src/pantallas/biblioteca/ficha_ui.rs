@@ -134,7 +134,11 @@ pub fn dialogo(p: &PantallaBiblioteca, window: &mut Window, cx: &Context<Pantall
 
 /// Icono del tipo, título, chapas de colección y pestañas (96 de alto).
 fn cabecera(e: &ElementoBiblioteca, chapas: Option<&progreso::Chapas>, pestana: usize, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div {
-    let titulo = Texto::new(comun::titulo_obra(e).to_owned(), tema.texto_fuerte).tam(23.0).alto(1.2).peso(800).max_lineas(2)
+    let titulo = Texto::new(comun::titulo_obra(e).to_owned(), tema.texto_fuerte)
+        .tam(23.0)
+        .alto(1.2)
+        .peso(800)
+        .max_lineas(2)
         .seleccionable(format!("titulo-biblioteca-{}", e.id));
     let maximo = if e.tipo == TipoBiblioteca::Libro { 0.38 } else { 0.42 } * (ANCHO - 52.0);
     let chapas = chapas.map(|c| {
@@ -154,8 +158,7 @@ fn cabecera(e: &ElementoBiblioteca, chapas: Option<&progreso::Chapas>, pestana: 
         .items_center()
         .child(Icono::new(comun::icono(e.tipo), comun::color(e.tipo)).tam(30.0))
         .child(div().w(px(14.0)).flex_none())
-        .child(div().flex_1().min_w_0().flex().items_center().gap(px(8.0))
-            .child(div().min_w_0().child(titulo)).children(comun::chapa_entrega(e, false, cx)))
+        .child(div().flex_1().min_w_0().flex().items_center().gap(px(8.0)).child(div().min_w_0().child(titulo)).children(comun::chapa_entrega(e, false, cx)))
         .children(chapas)
         .children(pestanas)
 }
@@ -270,7 +273,12 @@ fn linea(etiqueta: &'static str, valor: String, estado: EstadoBiblioteca, tema: 
     let valor: AnyElement = match etiqueta {
         "Estado" => selector_estado(estado, cx).into_any_element(),
         "Notas" if largo => notas_largas(valor, tema, cx).into_any_element(),
-        _ => Texto::new(if valor.is_empty() { "-".into() } else { valor }, tema.texto_fuerte).tam(14.0).peso(700).max_lineas(2).seleccionable(etiqueta).into_any_element(),
+        _ => Texto::new(if valor.is_empty() { "-".into() } else { valor }, tema.texto_fuerte)
+            .tam(14.0)
+            .peso(700)
+            .max_lineas(2)
+            .seleccionable(etiqueta)
+            .into_any_element(),
     };
     linea_con(etiqueta, valor, tema)
 }

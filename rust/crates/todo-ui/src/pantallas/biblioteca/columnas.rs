@@ -117,9 +117,14 @@ pub(super) fn fila_elemento(
 ) -> impl IntoElement {
     let id = e.id.clone();
     let titulo = comun::titulo_obra(e).to_owned();
-    let mut texto = div().flex_1().min_w_0().flex().flex_col().child(div().flex().items_center().gap(px(5.0))
-        .child(div().min_w_0().child(Texto::cuerpo(titulo, tema.texto_fuerte).peso(600).una_linea()))
-        .children(comun::chapa_entrega(e, false, cx)));
+    let mut texto = div().flex_1().min_w_0().flex().flex_col().child(
+        div()
+            .flex()
+            .items_center()
+            .gap(px(5.0))
+            .child(div().min_w_0().child(Texto::cuerpo(titulo, tema.texto_fuerte).peso(600).una_linea()))
+            .children(comun::chapa_entrega(e, false, cx)),
+    );
     if let Some(fila) = chapas_de_fila(e, chapas.as_ref(), cx) {
         texto = texto.child(div().h(px(6.0))).child(fila);
     }

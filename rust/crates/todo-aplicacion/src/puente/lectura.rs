@@ -206,7 +206,8 @@ fn nueva_lectura(viejo: Option<&Value>, lote: &Lote, cursor: &str, mas_nuevo: bo
     let antes = |clave: &str| viejo.and_then(|v| v.get(clave));
     let texto = |clave: &str, nuevo: &str| if mas_nuevo { nuevo.to_owned() } else { antes(clave).and_then(Value::as_str).unwrap_or_default().to_owned() };
     let numero = |clave: &str| antes(clave).and_then(Value::as_i64).unwrap_or(0);
-    let borradas: Vec<String> = antes("deletedQuoteIds").and_then(Value::as_array).map(|l| l.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect()).unwrap_or_default();
+    let borradas: Vec<String> =
+        antes("deletedQuoteIds").and_then(Value::as_array).map(|l| l.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect()).unwrap_or_default();
     json!({
         "progress": if mas_nuevo { lote.progreso } else { antes("progress").and_then(Value::as_f64).unwrap_or(0.0) },
         "observedAt": if mas_nuevo { lote.observado } else { numero("observedAt") },
@@ -259,9 +260,9 @@ fn citas_unidas(antes: Option<&Value>, lote: &Lote, borradas: &[String]) -> Valu
     }
     for cita in &lote.citas {
         let id = cita.get("id").and_then(Value::as_str).unwrap_or_default().to_owned();
-        let sustituir = unidas.get(&id).is_none_or(|p| {
-            p.get("manual_edit") != Some(&Value::Bool(true)) && lote.observado >= p.get("observed_at").and_then(Value::as_i64).unwrap_or(0)
-        });
+        let sustituir = unidas
+            .get(&id)
+            .is_none_or(|p| p.get("manual_edit") != Some(&Value::Bool(true)) && lote.observado >= p.get("observed_at").and_then(Value::as_i64).unwrap_or(0));
         if sustituir {
             unidas.insert(id, cita.clone());
         }
@@ -273,11 +274,8 @@ fn citas_unidas(antes: Option<&Value>, lote: &Lote, borradas: &[String]) -> Valu
 /// recibos de lectura para no llenar el registro con cambios de página.
 fn recortar_recibos(espacio: &mut Espacio) {
     let recibos = recibos::mapa(espacio);
-    let de_lectura: Vec<String> = recibos
-        .iter()
-        .filter(|(_, r)| r.get("result").and_then(|x| x.get("reading")) == Some(&Value::Bool(true)))
-        .map(|(clave, _)| clave.clone())
-        .collect();
+    let de_lectura: Vec<String> =
+        recibos.iter().filter(|(_, r)| r.get("result").and_then(|x| x.get("reading")) == Some(&Value::Bool(true))).map(|(clave, _)| clave.clone()).collect();
     let sobran = de_lectura.len().saturating_sub(255);
     for clave in de_lectura.into_iter().take(sobran) {
         recibos.shift_remove(&clave);

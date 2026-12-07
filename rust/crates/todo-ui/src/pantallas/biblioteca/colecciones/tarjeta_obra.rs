@@ -90,9 +90,16 @@ fn rotulo(obra: &ElementoBiblioteca, fecha: Option<String>, con_franja: bool, cx
         .items_center()
         .opacity(0.0)
         .group_hover("portada", |s| s.opacity(1.0))
-        .child(div().w_full().flex().justify_center().items_center().gap(px(5.0))
-            .child(div().min_w_0().child(Texto::new(comun::titulo_obra(obra).to_owned(), argb(BLANCO)).tam(13.0).peso(800).max_lineas(2)))
-            .children(comun::chapa_entrega(obra, true, cx)))
+        .child(
+            div()
+                .w_full()
+                .flex()
+                .justify_center()
+                .items_center()
+                .gap(px(5.0))
+                .child(div().min_w_0().child(Texto::new(comun::titulo_obra(obra).to_owned(), argb(BLANCO)).tam(13.0).peso(800).max_lineas(2)))
+                .children(comun::chapa_entrega(obra, true, cx)),
+        )
         .children(fecha)
 }
 

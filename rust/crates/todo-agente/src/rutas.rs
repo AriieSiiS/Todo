@@ -71,7 +71,9 @@ impl Agente {
         let parametros = peticion.parametros();
         let revision = match parametros.as_slice() {
             [] if peticion.consulta.is_none() => None,
-            [(clave, valor)] if clave == "revision" && valor.len() == 64 && valor.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) => Some(valor.as_str()),
+            [(clave, valor)] if clave == "revision" && valor.len() == 64 && valor.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) => {
+                Some(valor.as_str())
+            }
             _ => return Err(Fallo::Rechazada("La revisión del diccionario no es válida.".into())),
         };
         crate::lore::catalogo(&self.lore, revision).map(|c| Respuesta::json(200, c)).map_err(|_| Fallo::NoDisponible)

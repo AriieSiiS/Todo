@@ -14,9 +14,14 @@ fn obra(id: &str, titulo: &str, fecha: &str, extra: serde_json::Value) -> Elemen
 
 #[test]
 fn la_portada_del_tomo_no_repite_el_titulo_en_la_chapa() {
-    let mut tomo = obra("manga", "BLAME! 1", "2026-04-01", json!({
-        "creatorOrDirector": "Manga", "collectionName": "Blame", "collectionNumber": 1
-    }));
+    let mut tomo = obra(
+        "manga",
+        "BLAME! 1",
+        "2026-04-01",
+        json!({
+            "creatorOrDirector": "Manga", "collectionName": "Blame", "collectionNumber": 1
+        }),
+    );
     assert!(super::progreso::chapas(&tomo, [&tomo]).is_none());
     tomo.universo = Some("Universo de Nihei".into());
     assert_eq!(super::progreso::chapas(&tomo, [&tomo]).unwrap().saga, "Universo de Nihei");
@@ -87,11 +92,13 @@ fn un_proposito_crea_su_obra_pendiente() {
 #[test]
 fn la_migracion_de_series_conserva_progreso_portada_y_objetivo() {
     use todo_dominio::enumerados::EstadoBiblioteca;
-    let mut e = espacio(r#"{
+    let mut e = espacio(
+        r#"{
         "libraryItems":[{"id":"serie","type":"movieSeries","mediaType":"series","title":"Serie","status":"inProgress",
             "seasonCount":3,"progressSeason":2,"progressCurrent":4,"progressTotal":8,"coverUrl":"portada.jpg","linkedGoalId":"objetivo"}],
         "libraryGoals":[{"id":"objetivo","type":"movieSeries","mediaType":"series","title":"Serie","targetYear":2027,"linkedLibraryItemId":"serie"}]
-    }"#);
+    }"#,
+    );
     assert!(e.desglosar_series_guardadas());
     assert!(!e.desglosar_series_guardadas());
     let obras = &e.estado.biblioteca;
@@ -144,10 +151,12 @@ fn pagina_manual_valida() {
 #[test]
 fn marcar_episodio_solo_incrementa_una_temporada_abierta() {
     use todo_dominio::enumerados::EstadoBiblioteca;
-    let mut e = espacio(r#"{"libraryItems":[{
+    let mut e = espacio(
+        r#"{"libraryItems":[{
         "id":"t1","type":"movieSeries","mediaType":"series","title":"Serie · Temporada 1","seasonNumber":1,
         "status":"completed","completedDate":"2026-10-14T00:00:00","progressCurrent":4,"progressTotal":6
-    }]}"#);
+    }]}"#,
+    );
     assert!(!super::progreso::puede_marcar_unidad(e.obra("t1").unwrap()));
     assert!(e.marcar_unidad("t1").is_none());
     assert_eq!(e.obra("t1").unwrap().progreso_actual, Some(4));

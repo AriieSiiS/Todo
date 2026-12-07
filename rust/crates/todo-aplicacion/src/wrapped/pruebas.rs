@@ -68,8 +68,12 @@ fn duraciones_de_pantalla() {
 
 #[test]
 fn temporadas_completas_y_episodios_por_anio() {
-    let primera = obra(json!({"id": "s1", "type": "movieSeries", "title": "Serie · Temporada 1", "mediaType": "series", "seasonNumber": 1, "seasonCount": 2, "status": "completed", "completedDate": "2025-11-05", "progressTotal": 8, "duration": "45 min, 20 episodios"}));
-    let segunda = obra(json!({"id": "s2", "type": "movieSeries", "title": "Serie · Temporada 2", "mediaType": "series", "seasonNumber": 2, "seasonCount": 2, "status": "completed", "completedDate": "2026-03-03", "progressTotal": 12, "duration": "45 min, 20 episodios"}));
+    let primera = obra(
+        json!({"id": "s1", "type": "movieSeries", "title": "Serie · Temporada 1", "mediaType": "series", "seasonNumber": 1, "seasonCount": 2, "status": "completed", "completedDate": "2025-11-05", "progressTotal": 8, "duration": "45 min, 20 episodios"}),
+    );
+    let segunda = obra(
+        json!({"id": "s2", "type": "movieSeries", "title": "Serie · Temporada 2", "mediaType": "series", "seasonNumber": 2, "seasonCount": 2, "status": "completed", "completedDate": "2026-03-03", "progressTotal": 12, "duration": "45 min, 20 episodios"}),
+    );
     let catalogo = Catalogo::default();
     let calcular = |biblioteca, anio| ResumenPantalla::calcular(Entrada { biblioteca, propositos: &[], catalogo: &catalogo, anio }, Default::default());
     let biblioteca = [primera.clone(), segunda.clone()];
@@ -89,19 +93,20 @@ fn temporadas_completas_y_episodios_por_anio() {
 
 #[test]
 fn wrapped_separa_tomos_de_libros_y_detecta_el_manga_completo() {
-    let catalogo = Catalogo::desde_json(r#"{"colecciones":[{"id":"manga","nombre":"Manga","grupos":[{"nombre":"Tomos","obras":[
+    let catalogo = Catalogo::desde_json(
+        r#"{"colecciones":[{"id":"manga","nombre":"Manga","grupos":[{"nombre":"Tomos","obras":[
         {"id":"m1","title":"Manga 1","type":"book","creatorOrDirector":"Manga","collectionNumber":1,"progressTotal":7},
         {"id":"m2","title":"Manga 2","type":"book","creatorOrDirector":"Manga","collectionNumber":2,"progressTotal":8}
-    ]}]}]}"#);
-    let tomo = |numero, fecha| obra(json!({
-        "id": format!("t{numero}"), "type": "book", "title": format!("Manga {numero}"), "creatorOrDirector": "Manga",
-        "collectionName": "Manga", "collectionNumber": numero, "status": "completed", "publicationStatus": "finished", "completedDate": fecha
-    }));
-    let biblioteca = [
-        tomo(1, "2025-11-05"),
-        tomo(2, "2026-03-03"),
-        obra(json!({"id":"l","type":"book","title":"Libro","status":"completed","completedDate":"2026-04-04"})),
-    ];
+    ]}]}]}"#,
+    );
+    let tomo = |numero, fecha| {
+        obra(json!({
+            "id": format!("t{numero}"), "type": "book", "title": format!("Manga {numero}"), "creatorOrDirector": "Manga",
+            "collectionName": "Manga", "collectionNumber": numero, "status": "completed", "publicationStatus": "finished", "completedDate": fecha
+        }))
+    };
+    let biblioteca =
+        [tomo(1, "2025-11-05"), tomo(2, "2026-03-03"), obra(json!({"id":"l","type":"book","title":"Libro","status":"completed","completedDate":"2026-04-04"}))];
     let calcular = |biblioteca, anio| ResumenLibros::calcular(Entrada { biblioteca, propositos: &[], catalogo: &catalogo, anio }, Default::default());
     let resumen = calcular(&biblioteca, 2026);
     assert_eq!((resumen.libros_terminados(), resumen.tomos, resumen.capitulos), (1, 1, 8));

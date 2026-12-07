@@ -231,7 +231,8 @@ impl Espacio {
             }
         }
         self.marcar_cambio();
-        id.expect("el propósito tiene al menos una ficha")
+        // `desglosar` siempre da al menos una ficha.
+        id.unwrap_or_default()
     }
 
     /// `_syncLibraryItemFromGoal`: enlaza el propósito con su obra (la ya

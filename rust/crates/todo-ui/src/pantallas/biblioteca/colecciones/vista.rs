@@ -41,15 +41,23 @@ fn coincide(cat: &Catalogo, c: &Coleccion, buscado: &str) -> bool {
 fn secciones(lista: &[&Coleccion], tipo: Option<TipoBiblioteca>, cat: &Catalogo) -> Vec<(Option<TipoBiblioteca>, Vec<Coleccion>)> {
     let tipos = tipo.as_slice();
     let tipos = if tipos.is_empty() { TipoBiblioteca::TODOS } else { tipos };
-    let mut secciones: Vec<_> = tipos.iter().map(|&t| {
-        let colecciones = lista.iter().map(|c| c.de_tipo(Some(t), cat)).filter(|c| !c.grupos.is_empty()).collect::<Vec<_>>();
-        (Some(t), colecciones)
-    }).collect();
+    let mut secciones: Vec<_> = tipos
+        .iter()
+        .map(|&t| {
+            let colecciones = lista.iter().map(|c| c.de_tipo(Some(t), cat)).filter(|c| !c.grupos.is_empty()).collect::<Vec<_>>();
+            (Some(t), colecciones)
+        })
+        .collect();
     if tipo.is_none() {
-        let mixtas = lista.iter().copied().filter(|c| {
-            let mut tipos = c.obras().into_iter().map(|i| cat.obras[i].tipo);
-            tipos.next().is_some_and(|primero| tipos.any(|t| t != primero))
-        }).cloned().collect();
+        let mixtas = lista
+            .iter()
+            .copied()
+            .filter(|c| {
+                let mut tipos = c.obras().into_iter().map(|i| cat.obras[i].tipo);
+                tipos.next().is_some_and(|primero| tipos.any(|t| t != primero))
+            })
+            .cloned()
+            .collect();
         secciones.push((None, mixtas));
     }
     secciones.into_iter().filter(|(_, l)| !l.is_empty()).collect()
@@ -60,11 +68,7 @@ pub fn vista(p: &PantallaBiblioteca, tema: &Tema, window: &Window, cx: &Context<
     let cat = catalogo();
     let tipo = p.filtros[0].tipo;
     let buscado = normalizar(p.colecciones.busqueda.read(cx).texto().trim());
-    let lista: Vec<_> = cat
-        .colecciones
-        .iter()
-        .filter(|c| coincide(cat, c, &buscado) && cat.vigente(e, c))
-        .collect();
+    let lista: Vec<_> = cat.colecciones.iter().filter(|c| coincide(cat, c, &buscado) && cat.vigente(e, c)).collect();
     let secciones = secciones(&lista, tipo, cat);
     let enfocado = p.colecciones.busqueda.read(cx).enfocado(window);
     let buscar = div().w(px(280.0)).child(marco::campo(tema, enfocado, Some(i::SEARCH_ROUNDED), p.colecciones.busqueda.clone(), None));

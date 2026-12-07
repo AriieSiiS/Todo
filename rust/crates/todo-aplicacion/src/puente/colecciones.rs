@@ -11,7 +11,7 @@ use super::biblioteca::rellenar;
 use super::campos::{opcion, texto};
 use super::recibos::{self, Operacion};
 use super::{huella, Argumentos, Rechazo, Resultado};
-use crate::biblioteca::colecciones::{clave_obra, estado_obra, es_tomo, obra_en_biblioteca, Catalogo, Coleccion, Portadas};
+use crate::biblioteca::colecciones::{clave_obra, es_tomo, estado_obra, obra_en_biblioteca, Catalogo, Coleccion, Portadas};
 use crate::biblioteca::editor::DatosObra;
 use crate::busqueda::normalizar;
 use crate::Espacio;

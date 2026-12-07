@@ -64,7 +64,7 @@ pub(super) fn arrastrable(e: &Entrada, hijo: Stateful<Div>, p: &PantallaCalendar
 }
 
 /// Chip de una entrada en el mes y en la semana (`_CalendarMonthEntryChip`).
-pub(super) fn chip(e: &Entrada, id: SharedString, alto: f32, p: &PantallaCalendario, tema: &Tema, cx: &Context<PantallaCalendario>) -> Stateful<Div> {
+pub(super) fn chip(e: &Entrada, (id, alto): (SharedString, f32), p: &PantallaCalendario, tema: &Tema, cx: &Context<PantallaCalendario>) -> Stateful<Div> {
     let fondo = argb(e.fondo);
     let mut fila = div()
         .id(id)

@@ -172,12 +172,20 @@ fn etiqueta(clave: &str) -> String {
 
 fn campo(etiqueta: &str, propiedad: Option<&Value>, resolver: Resolver<'_>) -> String {
     let texto = valor(propiedad, false, resolver);
-    if texto.is_empty() { String::new() } else { format!("{etiqueta}: {texto}") }
+    if texto.is_empty() {
+        String::new()
+    } else {
+        format!("{etiqueta}: {texto}")
+    }
 }
 
 fn parrafo(lineas: impl Iterator<Item = String>) -> String {
     let lineas: Vec<String> = lineas.filter(|l| !l.is_empty()).collect();
-    if lineas.is_empty() { String::new() } else { format!("<p>{}</p>", lineas.join("<br/>")) }
+    if lineas.is_empty() {
+        String::new()
+    } else {
+        format!("<p>{}</p>", lineas.join("<br/>"))
+    }
 }
 
 /// Una propiedad en HTML; en las relaciones, los nombres sueltos enlazan.

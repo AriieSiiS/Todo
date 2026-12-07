@@ -8,7 +8,11 @@ use super::{juegos, logros};
 const NO_VALIDOS: &str = "Los argumentos de la consulta de Steam no son válidos.";
 
 fn app(argumentos: &Map<String, Value>) -> Result<u64, String> {
-    argumentos.get("appid").and_then(Value::as_u64).filter(|a| (1..=4_294_967_295).contains(a)).ok_or_else(|| "El identificador del juego no es válido.".to_owned())
+    argumentos
+        .get("appid")
+        .and_then(Value::as_u64)
+        .filter(|a| (1..=4_294_967_295).contains(a))
+        .ok_or_else(|| "El identificador del juego no es válido.".to_owned())
 }
 
 /// Número entero de los argumentos, con su valor si falta.

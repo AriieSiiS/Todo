@@ -202,7 +202,12 @@ fn grupo(perfil: &str, token: &str) -> Result<Option<String>, Fallo> {
 }
 
 fn apps_familia(perfil: &str, grupo: &str, propios: bool, token: &str) -> Result<Option<Vec<Value>>, Fallo> {
-    let mut datos = vec![("family_groupid", grupo), ("steamid", perfil), ("include_own", if propios { "true" } else { "false" }), ("include_free", if propios { "true" } else { "false" })];
+    let mut datos = vec![
+        ("family_groupid", grupo),
+        ("steamid", perfil),
+        ("include_own", if propios { "true" } else { "false" }),
+        ("include_free", if propios { "true" } else { "false" }),
+    ];
     if !propios {
         datos.extend([("include_excluded", "false"), ("include_non_games", "false"), ("language", "spanish")]);
     }
@@ -233,7 +238,8 @@ fn coincidencias(token: &str) -> Result<Vec<Juego>, Fallo> {
     let grupo = grupo(&perfil, token)?.ok_or_else(|| Fallo::normal("Tu cuenta de Steam no pertenece a ningún grupo familiar."))?;
     let apps = apps_familia(&perfil, &grupo, false, token)?.ok_or_else(|| Fallo::normal("Steam no devolvió los juegos del plan familiar."))?;
     let deseados = llamar(false, "/IWishlistService/GetWishlist/v1/", &[("steamid", &perfil)], token)?;
-    let items = deseados.get("items").and_then(Value::as_array).ok_or_else(|| Fallo::normal("Steam no devolvió la lista de deseados. Revisa su privacidad."))?;
+    let items =
+        deseados.get("items").and_then(Value::as_array).ok_or_else(|| Fallo::normal("Steam no devolvió la lista de deseados. Revisa su privacidad."))?;
     let en_lista: HashSet<u64> = items.iter().filter_map(|i| i.get("appid")?.as_u64()).collect();
     let mut vistos = HashSet::new();
     let mut juegos: Vec<Juego> = apps

@@ -87,9 +87,11 @@ pub fn google(p: &PantallaAjustes, tema: &Tema, window: &Window, cx: &mut Contex
                     .child(div().w(px(8.0)))
                     .child(boton::etiqueta("Sincronizar ahora", boton::tinta_relleno(tema)))
             } else {
-                boton::relleno_con_icono("sincronizar-google", i::SYNC_ROUNDED, "Sincronizar ahora", tema).on_click(cx.listener(|p, _, _, cx| p.sincronizar_google(cx)))
+                boton::relleno_con_icono("sincronizar-google", i::SYNC_ROUNDED, "Sincronizar ahora", tema)
+                    .on_click(cx.listener(|p, _, _, cx| p.sincronizar_google(cx)))
             };
-            let desconectar = boton::contorno_con_icono("desconectar-google", i::LINK_OFF_ROUNDED, "Desconectar", tema).on_click(cx.listener(|p, _, _, cx| p.desconectar_google(cx)));
+            let desconectar = boton::contorno_con_icono("desconectar-google", i::LINK_OFF_ROUNDED, "Desconectar", tema)
+                .on_click(cx.listener(|p, _, _, cx| p.desconectar_google(cx)));
             columna
                 .child(titulo_fila(format!("Conectado como {correo}"), tema))
                 .child(div().h(px(4.0)))
@@ -107,7 +109,8 @@ pub fn google(p: &PantallaAjustes, tema: &Tema, window: &Window, cx: &mut Contex
 
 /// Sin conectar: la explicación, el ID y el secreto, y «Conectar con Google».
 fn sin_conectar(p: &PantallaAjustes, columna: Div, tema: &Tema, window: &Window, cx: &mut Context<PantallaAjustes>) -> Div {
-    let conectar = boton::relleno_con_icono("conectar-google", i::LINK_ROUNDED, "Conectar con Google", tema).on_click(cx.listener(|p, _, _, cx| p.conectar_google(cx)));
+    let conectar =
+        boton::relleno_con_icono("conectar-google", i::LINK_ROUNDED, "Conectar con Google", tema).on_click(cx.listener(|p, _, _, cx| p.conectar_google(cx)));
     let columna = columna.child(texto_suave(
         "Crea en Google Cloud un ID de cliente OAuth de tipo «Aplicación de escritorio», activa la API de Google Calendar y pega aquí el ID y el secreto. Solo se sincroniza tu calendario principal.",
     ));
@@ -153,7 +156,9 @@ fn botones_steam(p: &PantallaAjustes, tema: &Tema, cx: &mut Context<PantallaAjus
                     .on_click(cx.listener(|p, _, window, cx| p.ver_juegos_steam(window, cx))),
             )
             .child(
-                boton::contorno("steam-deseados", tema).child(boton::etiqueta("Limpiar lista de deseados", tema.texto_fuerte)).on_click(cx.listener(|p, _, window, cx| p.limpiar_deseados(window, cx))),
+                boton::contorno("steam-deseados", tema)
+                    .child(boton::etiqueta("Limpiar lista de deseados", tema.texto_fuerte))
+                    .on_click(cx.listener(|p, _, window, cx| p.limpiar_deseados(window, cx))),
             )
             .child(boton::texto("steam-desconectar", "Desconectar", tema).on_click(cx.listener(|p, _, _, cx| p.desconectar_steam(cx))));
     }

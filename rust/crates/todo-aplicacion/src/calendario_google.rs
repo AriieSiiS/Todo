@@ -106,12 +106,8 @@ impl Espacio {
     /// `_applyRemoteCalendarChanges` y el nuevo `syncToken`.
     pub fn google_aplicar(&mut self, delta: &DeltaRemoto, lectura: &Lectura) {
         let ahora = self.ahora_utc();
-        let vinculados: HashSet<String> = self
-            .estado
-            .tareas
-            .iter()
-            .filter_map(|t| t.enlace_calendario.as_ref()?.get("eventId")?.as_str().map(str::to_owned))
-            .collect();
+        let vinculados: HashSet<String> =
+            self.estado.tareas.iter().filter_map(|t| t.enlace_calendario.as_ref()?.get("eventId")?.as_str().map(str::to_owned)).collect();
         let mut pendientes = self.borrados_pendientes();
         let mut vistos = HashSet::new();
         for cambio in &delta.cambios {
@@ -258,7 +254,9 @@ impl Espacio {
     pub fn google_desconectar(&mut self) {
         self.estado.eventos.retain(|e| google_id(e).is_none());
         let ajustes = self.ajustes_google_mut();
-        for (campo, valor) in [("connected", json!(false)), ("connectedEmail", json!("")), ("lastError", json!("")), ("syncToken", json!("")), ("pendingDeletions", json!({}))] {
+        for (campo, valor) in
+            [("connected", json!(false)), ("connectedEmail", json!("")), ("lastError", json!("")), ("syncToken", json!("")), ("pendingDeletions", json!({}))]
+        {
             ajustes.insert(campo.into(), valor);
         }
         self.marcar_cambio();
@@ -303,7 +301,8 @@ impl Espacio {
             let tarea = &mut self.estado.tareas[i];
             match resultado {
                 Ok(evento) => {
-                    tarea.enlace_calendario = Some(json!({"provider": "google", "calendarId": calendario, "eventId": evento, "syncStatus": "synced", "lastSyncedAt": ahora}));
+                    tarea.enlace_calendario =
+                        Some(json!({"provider": "google", "calendarId": calendario, "eventId": evento, "syncStatus": "synced", "lastSyncedAt": ahora}));
                 }
                 Err(_) => {
                     if let Some(mapa) = tarea.enlace_calendario.as_mut().and_then(Value::as_object_mut) {

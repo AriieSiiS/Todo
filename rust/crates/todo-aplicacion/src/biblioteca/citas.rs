@@ -11,7 +11,7 @@ use todo_dominio::fecha::FechaHora;
 use crate::{busqueda, Espacio};
 
 mod orden_libros;
-pub use orden_libros::orden_libros;
+pub use orden_libros::{orden_libros, OrdenLibros};
 
 /// Una cita guardada del Kindle.
 #[derive(Clone, Debug, PartialEq, Eq)]

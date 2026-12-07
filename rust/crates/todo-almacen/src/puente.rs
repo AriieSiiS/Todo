@@ -123,7 +123,8 @@ fn atender(servidor: &Server, token: &str, envio: &Sender<Peticion>) {
 
 fn responder(peticion: &mut Request, token: &str, envio: &Sender<Peticion>) -> (u16, Value) {
     // Ni páginas web ni otros equipos: solo quien lea el token del disco.
-    let autorizada = leer_cabecera(peticion, "Origin").is_none() && leer_cabecera(peticion, "Authorization").as_deref() == Some(format!("Bearer {token}").as_str());
+    let autorizada =
+        leer_cabecera(peticion, "Origin").is_none() && leer_cabecera(peticion, "Authorization").as_deref() == Some(format!("Bearer {token}").as_str());
     if !autorizada {
         return (401, json!({"error": "La conexión local no está autorizada."}));
     }

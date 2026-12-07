@@ -104,4 +104,3 @@ pub fn guardar_portada(bytes: &[u8]) -> Result<std::path::PathBuf, String> {
     escribir(&ruta, bytes).map_err(|e| e.to_string())?;
     Ok(ruta)
 }
-

@@ -15,8 +15,22 @@ use super::{huella, lectura, Argumentos, Rechazo, Respuesta, Resultado};
 use crate::Espacio;
 
 const LECTURA: &[&str] = &[
-    "request_id", "document_id", "source_id", "sequence", "title", "author", "library_item_id", "observed_at", "progress", "page", "total_pages",
-    "page_unit", "position", "chapter", "statistics", "quotes",
+    "request_id",
+    "document_id",
+    "source_id",
+    "sequence",
+    "title",
+    "author",
+    "library_item_id",
+    "observed_at",
+    "progress",
+    "page",
+    "total_pages",
+    "page_unit",
+    "position",
+    "chapter",
+    "statistics",
+    "quotes",
 ];
 
 pub(super) fn campos(nombre: &str) -> Option<&'static [&'static str]> {
@@ -62,10 +76,9 @@ fn agenda_pedida(espacio: &Espacio, argumentos: &Argumentos) -> Resultado {
     let inicio = match argumentos.get("start_date") {
         None | Some(Value::Null) => espacio.dia_logico(),
         Some(Value::String(t)) if t.is_empty() => espacio.dia_logico(),
-        Some(Value::String(t)) => NaiveDate::parse_from_str(t, "%Y-%m-%d")
-            .ok()
-            .filter(|d| clave_dia(*d) == *t)
-            .ok_or_else(|| Rechazo::new("La fecha de la agenda no es válida."))?,
+        Some(Value::String(t)) => {
+            NaiveDate::parse_from_str(t, "%Y-%m-%d").ok().filter(|d| clave_dia(*d) == *t).ok_or_else(|| Rechazo::new("La fecha de la agenda no es válida."))?
+        }
         Some(_) => return Err(Rechazo::new("La fecha de la agenda no es válida.")),
     };
     Ok(Respuesta::lectura(agenda(espacio, inicio)))
@@ -144,7 +157,8 @@ struct Vista<'a> {
 
 impl Vista<'_> {
     fn tarea(&self, tarea: &Tarea) -> Value {
-        let bloqueada = tarea.estado == EstadoTarea::Archivada || tarea.enlace_calendario.is_some() || saltada(self.raiz, self.clave) || saltada(tarea, self.clave);
+        let bloqueada =
+            tarea.estado == EstadoTarea::Archivada || tarea.enlace_calendario.is_some() || saltada(self.raiz, self.clave) || saltada(tarea, self.clave);
         let hijas: Vec<Value> = self.familia.iter().filter(|h| h.tarea_padre.as_deref() == Some(tarea.id.as_str())).map(|h| self.tarea(h)).collect();
         json!({
             "id": tarea.id,
@@ -252,7 +266,8 @@ fn comprobar_vigente(tareas: &[Tarea], raiz: &Tarea, marca: &Marca) -> Result<()
     if marca.esperada != version(tareas, raiz, &marca.clave) {
         return Err("La tarea cambió desde la consulta. Revisa la versión actual.".into());
     }
-    let corresponde = if raiz.recurrencia.es_recurrente() { se_repite_el_dia(raiz, marca.dia) } else { raiz.programada.as_ref().is_none_or(|f| f.dia() <= marca.dia) };
+    let corresponde =
+        if raiz.recurrencia.es_recurrente() { se_repite_el_dia(raiz, marca.dia) } else { raiz.programada.as_ref().is_none_or(|f| f.dia() <= marca.dia) };
     if !corresponde {
         return Err("La tarea no corresponde a la fecha de la marca.".into());
     }

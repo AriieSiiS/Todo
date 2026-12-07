@@ -105,30 +105,41 @@ fn mangas_al_dia<'a>(obras: &[Obra<'a>], catalogo: &Catalogo, anio: i32) -> Vec<
     for &obra in obras.iter().filter(|o| es_tomo(o)) {
         grupos.entry(normalizar(obra.saga.as_deref().unwrap_or_default())).or_default().push(obra);
     }
-    let mut resultados: Vec<_> = grupos.into_values().filter_map(|grupo| {
-        let plantillas = catalogo.tomos_de(grupo[0]);
-        let total = plantillas.iter().copied().chain(grupo.iter().copied()).filter_map(|o| o.numero_saga).max()?;
-        if total < 2 || plantillas.is_empty() {
-            return None;
-        }
-        let leidos: Vec<_> = (1..=total).map(|numero| {
-            grupo.iter().copied().filter(|o| o.numero_saga == Some(numero) && o.estado == EstadoBiblioteca::Completado)
-                .filter_map(|o| dia_terminado(o).map(|d| (o, d))).min_by_key(|(_, d)| *d)
-        }).collect::<Option<_>>()?;
-        let (ultimo, dia) = leidos.iter().max_by_key(|(_, d)| *d)?;
-        if dia.year() != anio {
-            return None;
-        }
-        let capitulos = leidos.iter().map(|(o, _)| capitulos(o).or_else(|| {
-            plantillas.iter().find(|t| t.numero_saga == o.numero_saga).and_then(|t| capitulos(t))
-        })).sum();
-        let publicacion = plantillas.iter().find(|o| o.numero_saga == Some(total)).and_then(|o| o.publicacion)
-            .or_else(|| leidos.iter().find(|(o, _)| o.numero_saga == Some(total)).and_then(|(o, _)| o.publicacion));
-        let terminado = publicacion == Some(EstadoPublicacion::Terminada);
-        Some(MangaAlDia { titulo: ultimo.saga.as_deref()?, tomos: leidos.len(), capitulos, terminado })
-    }).collect();
+    let mut resultados: Vec<_> = grupos.into_values().filter_map(|grupo| manga_al_dia(&grupo, catalogo, anio)).collect();
     resultados.sort_by_key(|m| std::cmp::Reverse(m.tomos));
     resultados
+}
+
+/// Un manga del que se han leído todos los tomos publicados, si el último cayó en `anio`.
+fn manga_al_dia<'a>(grupo: &[Obra<'a>], catalogo: &Catalogo, anio: i32) -> Option<MangaAlDia<'a>> {
+    let plantillas = catalogo.tomos_de(grupo[0]);
+    let total = plantillas.iter().copied().chain(grupo.iter().copied()).filter_map(|o| o.numero_saga).max()?;
+    if total < 2 || plantillas.is_empty() {
+        return None;
+    }
+    let leidos: Vec<_> = (1..=total)
+        .map(|numero| {
+            grupo
+                .iter()
+                .copied()
+                .filter(|o| o.numero_saga == Some(numero) && o.estado == EstadoBiblioteca::Completado)
+                .filter_map(|o| dia_terminado(o).map(|d| (o, d)))
+                .min_by_key(|(_, d)| *d)
+        })
+        .collect::<Option<_>>()?;
+    let (ultimo, dia) = leidos.iter().max_by_key(|(_, d)| *d)?;
+    if dia.year() != anio {
+        return None;
+    }
+    let capitulos =
+        leidos.iter().map(|(o, _)| capitulos(o).or_else(|| plantillas.iter().find(|t| t.numero_saga == o.numero_saga).and_then(|t| capitulos(t)))).sum();
+    let publicacion = plantillas
+        .iter()
+        .find(|o| o.numero_saga == Some(total))
+        .and_then(|o| o.publicacion)
+        .or_else(|| leidos.iter().find(|(o, _)| o.numero_saga == Some(total)).and_then(|(o, _)| o.publicacion));
+    let terminado = publicacion == Some(EstadoPublicacion::Terminada);
+    Some(MangaAlDia { titulo: ultimo.saga.as_deref()?, tomos: leidos.len(), capitulos, terminado })
 }
 
 /// Peso de un libro: sus segundos de Kindle.
@@ -195,8 +206,8 @@ impl<'a> ResumenLibros<'a> {
         for &obra in &r.comun.terminados {
             if es_tomo(obra) {
                 r.tomos += 1;
-                let total = capitulos(obra).or_else(|| entrada.catalogo.tomos_de(obra).into_iter()
-                    .find(|t| t.numero_saga == obra.numero_saga).and_then(capitulos));
+                let total =
+                    capitulos(obra).or_else(|| entrada.catalogo.tomos_de(obra).into_iter().find(|t| t.numero_saga == obra.numero_saga).and_then(capitulos));
                 r.capitulos += total.unwrap_or_default();
             } else if obra.ficha.creador.as_deref() == Some("Manga") {
                 r.mangas += 1;

@@ -116,10 +116,13 @@ pub fn chapa_entrega(e: &ElementoBiblioteca, oscura: bool, cx: &Context<Pantalla
 /// Clic derecho sobre una obra: abre su menú junto al ratón.
 pub fn con_menu<E: InteractiveElement>(elemento: E, id: &str, cx: &Context<PantallaBiblioteca>) -> E {
     let id = id.to_owned();
-    elemento.on_mouse_down(MouseButton::Right, cx.listener(move |p, ev: &MouseDownEvent, _, cx| {
-        cx.stop_propagation();
-        p.abrir_menu_obra(&id, ev.position, cx);
-    }))
+    elemento.on_mouse_down(
+        MouseButton::Right,
+        cx.listener(move |p, ev: &MouseDownEvent, _, cx| {
+            cx.stop_propagation();
+            p.abrir_menu_obra(&id, ev.position, cx);
+        }),
+    )
 }
 
 /// `_detailIcon`: el primer grupo con una palabra que esté en la etiqueta.

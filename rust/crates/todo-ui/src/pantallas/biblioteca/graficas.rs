@@ -125,18 +125,24 @@ fn aviso_hitos(mut aviso: String, marcas: impl Iterator<Item = MarcaLectura>) ->
     aviso
 }
 
-/// `_ReadingBars`: barras pegadas abajo con su rótulo cada tantas.
-pub fn barras(b: &Barras, alto: f32, tema: &Tema) -> AnyElement {
-    let maximo = b.valores.iter().copied().max().unwrap_or(0).max(1);
-    let hitos = b.dias.as_ref().map_or_else(HitosLectura::default, |dias| dias.hitos);
-    let tam_marca = 13.0;
-    let alto_hitos = if hitos.inicio.is_some() && hitos.inicio == hitos.fin {
+/// Sitio para las marcas de inicio y fin encima de las barras: doble si
+/// caen el mismo día.
+fn alto_de_hitos(hitos: &HitosLectura, tam_marca: f32) -> f32 {
+    if hitos.inicio.is_some() && hitos.inicio == hitos.fin {
         2.0 * tam_marca
     } else if hitos.fechas().next().is_some() {
         tam_marca
     } else {
         0.0
-    };
+    }
+}
+
+/// `_ReadingBars`: barras pegadas abajo con su rótulo cada tantas.
+pub fn barras(b: &Barras, alto: f32, tema: &Tema) -> AnyElement {
+    let maximo = b.valores.iter().copied().max().unwrap_or(0).max(1);
+    let hitos = b.dias.as_ref().map_or_else(HitosLectura::default, |dias| dias.hitos);
+    let tam_marca = 13.0;
+    let alto_hitos = alto_de_hitos(&hitos, tam_marca);
     let alto_barras = (alto - ALTO_TITULO - 6.0 - 14.0 - alto_hitos).max(0.0);
     let barra = |n: usize| {
         let valor = b.valores[n];

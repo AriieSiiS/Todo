@@ -7,7 +7,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-if (Get-Process -Name todo -ErrorAction SilentlyContinue) {
+if (Get-Process -Name todo, todo-rust -ErrorAction SilentlyContinue) {
   throw 'Cierra Todo antes de restaurar. No se modificó ningún dato.'
 }
 if (-not (Test-Path -LiteralPath $BackupDirectory -PathType Container) -or

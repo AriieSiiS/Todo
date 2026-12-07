@@ -101,26 +101,32 @@ fn series_vistas<'a>(obras: &[Obra<'a>], anio: i32) -> Vec<SerieVista<'a>> {
     for &obra in obras.iter().filter(|o| o.temporada.is_some() && o.ficha.medio == Some(TipoMedio::Serie)) {
         grupos.entry(normalizar(temporadas::titulo(obra))).or_default().push(obra);
     }
-    grupos.into_values().filter_map(|grupo| {
-        let total = grupo.iter().filter_map(|o| o.temporadas).chain(grupo.iter().filter_map(|o| o.temporada)).max()?;
-        if !grupo.iter().any(|o| o.temporadas.is_some()) {
-            return None;
-        }
-        let vistas: Vec<_> = (1..=total).map(|numero| {
-            grupo.iter().copied()
-                .filter(|o| o.temporada == Some(numero) && o.estado == EstadoBiblioteca::Completado)
-                .filter_map(|o| dia_terminado(o).map(|d| (d, o)))
-                .min_by_key(|(d, _)| *d)
-        }).collect::<Option<_>>()?;
-        let (ultimo, obra) = vistas.iter().max_by_key(|(d, _)| *d)?;
-        if ultimo.year() != anio {
-            return None;
-        }
-        let episodios = vistas.iter().map(|(_, o)| {
-            episodios_registrados(o, &o.ficha.duration.as_deref().unwrap_or_default().to_lowercase())
-        }).sum::<Option<i64>>();
-        Some(SerieVista { titulo: temporadas::titulo(obra), temporadas: total, episodios })
-    }).collect()
+    grupos
+        .into_values()
+        .filter_map(|grupo| {
+            let total = grupo.iter().filter_map(|o| o.temporadas).chain(grupo.iter().filter_map(|o| o.temporada)).max()?;
+            if !grupo.iter().any(|o| o.temporadas.is_some()) {
+                return None;
+            }
+            let vistas: Vec<_> = (1..=total)
+                .map(|numero| {
+                    grupo
+                        .iter()
+                        .copied()
+                        .filter(|o| o.temporada == Some(numero) && o.estado == EstadoBiblioteca::Completado)
+                        .filter_map(|o| dia_terminado(o).map(|d| (d, o)))
+                        .min_by_key(|(d, _)| *d)
+                })
+                .collect::<Option<_>>()?;
+            let (ultimo, obra) = vistas.iter().max_by_key(|(d, _)| *d)?;
+            if ultimo.year() != anio {
+                return None;
+            }
+            let episodios =
+                vistas.iter().map(|(_, o)| episodios_registrados(o, &o.ficha.duration.as_deref().unwrap_or_default().to_lowercase())).sum::<Option<i64>>();
+            Some(SerieVista { titulo: temporadas::titulo(obra), temporadas: total, episodios })
+        })
+        .collect()
 }
 
 #[derive(Clone, Debug, Default)]

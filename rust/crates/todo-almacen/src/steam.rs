@@ -87,13 +87,7 @@ pub fn logros_de_app(app: u64) -> Option<Logros> {
     let datos = guardado_de_app(app)?;
     let lista = datos.get("achievements")?.as_array()?.iter().map(Logro::de).collect();
     let numero = |clave| datos.get(clave).and_then(Value::as_f64).map_or(0, |n| n as i64);
-    Some(Logros {
-        app,
-        desbloqueados: numero("unlocked"),
-        total: numero("total"),
-        porcentaje: datos.get("completion_percent").and_then(Value::as_f64),
-        lista,
-    })
+    Some(Logros { app, desbloqueados: numero("unlocked"), total: numero("total"), porcentaje: datos.get("completion_percent").and_then(Value::as_f64), lista })
 }
 
 /// Grupos de logros (expansiones) puestos a mano: primero los de Rust y,

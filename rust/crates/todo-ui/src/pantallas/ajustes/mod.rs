@@ -29,11 +29,11 @@ use std::collections::HashSet;
 use gpui_kit::{div, prelude::*, px, AnyElement, Context, Div, Entity, Window};
 use todo_almacen::sistema::{self as externo, Kindle, ResumenCopias};
 use todo_aplicacion::Espacio;
-use todo_dominio::enumerados::Seccion;
 use todo_dominio::enumerados::EstadoBiblioteca;
-use todo_ui_kit::tema::argb;
+use todo_dominio::enumerados::Seccion;
 use todo_ui_kit::aviso::Aviso;
 use todo_ui_kit::menu::Medida;
+use todo_ui_kit::tema::argb;
 use todo_ui_kit::{pagina, Tema};
 
 use crate::datos::Datos;
@@ -150,7 +150,8 @@ impl PantallaAjustes {
                 p.cambiar(cx, |e| e.poner_color_marco_biblioteca(estado, color));
             }
             cx.notify();
-        }).detach();
+        })
+        .detach();
         self.selector_marco = Some(selector);
         cx.notify();
     }

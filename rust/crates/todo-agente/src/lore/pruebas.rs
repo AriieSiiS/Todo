@@ -60,7 +60,9 @@ fn publica_las_fichas_y_los_alias() {
     let ficha = fichas["Íñigo Álvarez"].clone();
     assert_eq!(fichas["El Vigía"], format!("<p>Íñigo Álvarez</p>{ficha}"));
     assert_eq!(fichas["Álvarez"], format!("<p>Íñigo Álvarez</p>{ficha}"));
-    for parte in ["Es <strong>aliado</strong> de Ariadna en el capítulo 7.", "Cargo: Capitán", "Legión: La Legión", "Alias: El Vigía", "Relaciones: Ariadna, Brais"] {
+    for parte in
+        ["Es <strong>aliado</strong> de Ariadna en el capítulo 7.", "Cargo: Capitán", "Legión: La Legión", "Alias: El Vigía", "Relaciones: Ariadna, Brais"]
+    {
         assert!(ficha.contains(parte), "falta {parte} en {ficha}");
     }
     assert!(!ficha.contains("retrato"));
@@ -72,7 +74,9 @@ fn publica_las_fichas_y_los_alias() {
 
 #[test]
 fn enlaza_el_destino_y_conserva_los_nombres_sin_ficha() {
-    let vault = preparar("---\ntipo: personaje\nrelaciones: [\"[[Fichas/Personajes/Élia Mayor#Historia|Élia & compañía]]\", \"[[Brais]]\"]\n---\nGuardián <del norte>.\n");
+    let vault = preparar(
+        "---\ntipo: personaje\nrelaciones: [\"[[Fichas/Personajes/Élia Mayor#Historia|Élia & compañía]]\", \"[[Brais]]\"]\n---\nGuardián <del norte>.\n",
+    );
     escribir(&vault.path().join("Fichas/Personajes/Élia Mayor.md"), "---\ntipo: personaje\n---\nFicha de Élia.");
     let (fichas, _) = fichas(vault.path());
     let ficha = &fichas["Íñigo Álvarez"];
@@ -93,7 +97,20 @@ fn conserva_la_nota_completa_sin_imagenes() {
     let vault = preparar(&nota);
     let (fichas, _) = fichas(vault.path());
     let ficha = &fichas["Íñigo Álvarez"];
-    let partes = ["Fin de la introducción.", "<h2>Campaña</h2>", "<strong>énfasis</strong>", ">enlace interno</a>", "<li>Otro hecho</li>", "<blockquote>", "<table>", ">Íñigo</a>", "Último párrafo", "Milenio: 31.º milenio", "Armadura: Servoarmadura", "Número: 63"];
+    let partes = [
+        "Fin de la introducción.",
+        "<h2>Campaña</h2>",
+        "<strong>énfasis</strong>",
+        ">enlace interno</a>",
+        "<li>Otro hecho</li>",
+        "<blockquote>",
+        "<table>",
+        ">Íñigo</a>",
+        "Último párrafo",
+        "Milenio: 31.º milenio",
+        "Armadura: Servoarmadura",
+        "Número: 63",
+    ];
     for parte in partes {
         assert!(ficha.contains(parte), "falta {parte} en {ficha}");
     }

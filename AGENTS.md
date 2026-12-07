@@ -60,158 +60,71 @@ A partir de ahora, todo cambio nuevo en este proyecto debe escribirse en castell
 
 ## Objetivo del repo
 
-App personal de tareas hecha con Flutter, priorizando `Windows` como plataforma principal. Las decisiones de persistencia local, validación manual y experiencia de escritorio se revisan primero en Windows.
+App personal de Ale (no pública) para Windows, escrita en Rust con GPUI. Tareas,
+notas, proyectos, calendario, Biblioteca, Hogar, Ropa, Miniaturas, Plantas,
+Recetas, Gastos, Viajes, Diario, Wrapped y Ajustes. Solo tiene que verse bien
+en sus dos pantallas (1080p y 2K): nada de opciones pensadas para otros
+usuarios ni escalabilidad.
 
-La app tiene:
-
-- estado local persistente en `runtime/todo_state.json`
-- sincronización opcional con Supabase
-- servidor MCP local para operar el mismo snapshot desde agentes
-- arquitectura por capas con estado de aplicación en Riverpod
+- Estado en `Documents\Todo\runtime\todo_state.json`, con un único escritor.
+- Servidor MCP en Python (`mcp_server/`) sobre el mismo snapshot.
+- Agente del Kindle en Rust (`todo-agente`).
+- Fuera de la app de Rust, a propósito: Conocimiento y el modo mini.
 
 ## Lectura mínima recomendada
 
 1. `README.md`
-2. `lib/app/todo_app.dart`
-3. `lib/application/state/todo_workspace.dart`
-4. `lib/application/providers/todo_providers.dart`
-5. `lib/presentation/shell/app_shell.dart`
-6. `mcp_server/README.md` si la tarea toca automatización o agentes externos
+2. `rust/PROGRESO.md` (qué hay hecho y cómo se trabaja)
+3. `rust/crates/todo-aplicacion/src/lib.rs` y `espacio.rs`
+4. `rust/crates/todo-ui/src/lib.rs` y la carpeta de la pantalla que se toque
+5. `mcp_server/README.md` si la tarea toca automatización o agentes externos
 
 ## Mapa rápido
 
-### App
+Espacio de trabajo `rust/` (una caja por capa; las de abajo no conocen a las
+de arriba):
 
-- `lib/main.dart`: arranque y `ProviderScope` raíz
-- `lib/app/todo_app.dart`: carga `TodoWorkspace`, aplica tema y monta el shell
-- `lib/app/app_launch_intent.dart`: argumentos de arranque para abrir secciones o editores
-- `lib/app/todo_theme.dart`: tema visual
+- `todo-dominio`: tipos y reglas puras (tareas, agenda, Biblioteca…). Cada
+  entidad guarda en `extra` los campos que no conoce, para no perder datos.
+- `todo-almacen`: lectura, escritura atómica con respaldo `.previous`, candado
+  `todo_state.json.lock`, escritor único, imágenes, Steam, Google Calendar,
+  puente local para el Kindle y el MCP.
+- `todo-aplicacion`: casos de uso sin interfaz. `Espacio` envuelve el
+  `Estado` con consultas y comandos; ningún comando escribe en disco.
+- `todo-ui-kit`: tema, fuentes, iconos y componentes base, sin lógica.
+- `todo-ui`: pantallas (`src/pantallas/<sección>/`), shell, editores y
+  Wrapped. Solo dibujan; la lógica va en `todo-aplicacion`.
+- `todo-avisos`: avisos de Windows.
+- `todo-app`: el ejecutable `todo-rust.exe` (arranque y ventana).
+- `todo-agente`: agente del Kindle (`todo_lan_agent.exe`).
 
-### Application
+Otras carpetas: `kindle/` (complemento de KOReader), `mcp_server/`,
+`web/home_twin/` (gemelo 3D en JavaScript), `assets/` (catálogo y portadas de
+colecciones, música de Wrapped), `tooling/` (copias y scripts).
 
-- `lib/application/state/todo_workspace.dart`: estado de aplicación y operaciones del producto
-- `lib/application/providers/todo_providers.dart`: providers Riverpod
+Colecciones: el catálogo está en `assets/colecciones/colecciones.json` con sus
+portadas en `assets/colecciones/portadas/`. Las obras quitadas se guardan en
+`visibilitySettings.hiddenCollectionWorks`.
 
-`TodoWorkspace` es la fuente de verdad de runtime con la interfaz abierta. Maneja tareas, proyectos, categorías, notas, calendario, ajustes, notificaciones, persistencia y sincronización. Al cerrarla, el agente ligero atiende al Kindle con la lógica compartida de `packages/todo_core/`; ambos adquieren `runtime/todo_state.json.lock` antes de cargar o modificar el estado para impedir escritores simultáneos.
+## Normas de código
 
-### Domain
+Las de `docs/migracion-rust.md` §5, resumidas:
 
-- `lib/domain/entities/`: entidades y value objects
-- `lib/domain/snapshots/`: contrato JSON compartido con local, Supabase y MCP
-- `lib/domain/repositories/`: contratos de persistencia, nube, calendario y notificaciones
-- `lib/domain/models.dart`: barrel público de dominio
-
-### Data e integraciones
-
-- `lib/data/local_store.dart`: contrato de store local
-- `lib/data/local_store_file_backed.dart`: store principal para Windows/IO
-- `lib/data/repositories/`: adaptadores hacia repositorios de dominio
-- `lib/services/`: integraciones de plataforma, Supabase, calendario, notificaciones y scheduler
-
-### Presentation
-
-- `lib/presentation/shell/app_shell.dart`: archivo raiz con parts del shell
-- `lib/presentation/shell/shell_chrome.dart`: shell, sidebar, navegación y reproductor
-- `lib/presentation/shell/today_page.dart`: vista Hoy
-- `lib/presentation/shell/projects_page.dart`: vista Proyectos
-- `lib/presentation/shell/categories_page.dart`: vista Categorías
-- `lib/presentation/shell/calendar_page.dart`: vista Calendario
-- `lib/presentation/shell/wardrobe_page.dart`: armario, conjuntos,
-  planificación, lavandería, maletas, estadísticas e importaciones de Ropa
-- `lib/presentation/shell/household_page.dart`: inventario visual de Hogar,
-  fichas técnicas, manuales, facturas y garantías
-- `lib/presentation/shell/library_colecciones.dart`: colecciones de sagas. No
-  tienen pestaña: se abren al pulsar la chapa de saga o universo de una ficha o
-  una portada. El catálogo está en `assets/colecciones/colecciones.json` con sus
-  portadas en `assets/colecciones/portadas/`; sus obras usan los campos de
-  `LibraryItem` y solo entran en Biblioteca al añadirlas. Las obras quitadas se
-  guardan en `visibilitySettings.hiddenCollectionWorks`
-- `lib/presentation/shell/miniatures_page.dart`: Miniaturas (cajas de
-  Warhammer y similares con el estado de cada figura, guía de pintura editable
-  con lista de pinturas y fotos propias). Datos en `miniatureKits`; imágenes en
-  `Documents\Todo\miniatures`
-- `lib/presentation/shell/plants_page.dart`: catálogo de Plantas, fichas de
-  cuidados, seguridad felina y rutinas enlazadas con tareas
-- `lib/presentation/shell/recipes_page.dart`: recetario visual, importación,
-  tiempos, ingredientes, pasos y creación de tareas de compra o cocina
-- `lib/presentation/shell/journal_page.dart`: Diario (una entrada por día, ánimo,
-  foto opcional y recuerdos de años anteriores)
-- `lib/presentation/shell/trips_page.dart`: Viajes (itinerario, reservas,
-  documentos PDF o enlaces y maleta enlazada con Ropa; se ven en el Calendario)
-- `lib/presentation/shell/focus_page.dart`: Enfoque (temporizador ligado a
-  tareas y resumen semanal del tiempo dedicado)
-- `lib/presentation/shell/compact_view.dart`: modo mini de Hoy; lo activa el
-  botón de la barra lateral o `--compact`
-- `lib/presentation/shell/weekly_summary_dialog.dart`: resumen semanal, solo
-  bajo demanda desde Completadas; la lógica está en
-  `lib/application/state/todo_workspace_resumen.dart`
-- `lib/presentation/shell/completed_page.dart`: vista Completadas
-- `lib/presentation/shell/settings_page.dart`: vista Ajustes
-- `lib/presentation/shell/shared_widgets.dart`: widgets compartidos del shell
-- `lib/presentation/shared/editors.dart`: API pública de editores
-- `lib/presentation/shared/*_editor.dart`: editores por entidad
-- `lib/presentation/shared/editor_pickers.dart`: pickers de fecha, hora, recordatorio, color e icono
-
-## Atajos para abrir una vista exacta
-
-Secciones:
-
-- `--section=today`
-- `--section=projects`
-- `--section=categories`
-- `--section=calendar`
-- `--section=completed`
-- `--section=settings`
-- `--section=wardrobe`
-- `--section=household`
-- `--section=miniatures`
-- `--section=plants`
-- `--section=recipes`
-- `--section=journal`
-- `--section=trips`
-- `--section=focus`
-
-Editores:
-
-- `--new-task`
-- `--new-project`
-- `--new-category`
-- `--quick-capture` (abre la nota rápida) y `--compact` (modo mini)
-
-Windows primero:
-
-```text
-flutter run -d windows -- --section=today
-flutter run -d windows -- --section=calendar
-flutter run -d windows -- --new-task
-```
+- Archivos `.rs` de 300 líneas como máximo; funciones de 40 (clippy lo
+  comprueba con `clippy.toml`). `rust/tooling/comprobar_tamanos.ps1` falla si
+  un archivo nuevo pasa del límite.
+- Vistas sin lógica: la lógica y sus pruebas en `todo-aplicacion`.
+- Sin `unwrap()` fuera de pruebas en código nuevo.
+- Código simple, sin sobreingeniería: la app es solo para Ale.
 
 ## Fuente de verdad según tarea
 
-UI o flujo visual:
+- UI: `rust/crates/todo-ui/src/pantallas/` y `rust/crates/todo-ui-kit/`.
+- Lógica de producto: `rust/crates/todo-aplicacion/` y `todo-dominio/`.
+- Persistencia e integraciones: `rust/crates/todo-almacen/`.
+- MCP: `mcp_server/README.md`, `mcp_server/server.py`,
+  `mcp_server/herramientas/`.
 
-- `lib/presentation/shell/*_page.dart`
-- `lib/presentation/shared/*_editor.dart`
-- `lib/app/todo_theme.dart`
-
-Lógica de producto:
-
-- `lib/application/state/todo_workspace.dart`
-- `lib/domain/entities/`
-- `lib/domain/snapshots/`
-
-Persistencia, Supabase o calendario:
-
-- `lib/data/repositories/`
-- `lib/data/local_store_file_backed.dart`
-- `lib/services/`
-- `runtime/todo_state.json`
-
-MCP:
-
-- `mcp_server/README.md`
-- `mcp_server/server.py`
-- `mcp_server/start_mcp.ps1`
 
 ## Flujo rápido para añadir ropa
 
@@ -262,7 +175,7 @@ usuario haya pedido, como Bloodborne en «PC».
    `cover_url`, igual que el resto de portadas.
 3. Guardar antes una foto del snapshot con
    `tooling\guardar_antes_de_cambio.ps1 -Etiqueta <tarea>`.
-4. Con `todo.exe` cerrado, llamar a `create_library_item_impl` de
+4. Con Todo (`todo-rust.exe`) cerrado, llamar a `create_library_item_impl` de
    `mcp_server/herramientas/biblioteca.py` con `TODO_MCP_DISABLE_REMOTE=1`
    (Supabase está desactivado y, sin esa variable, el MCP intenta conectar y
    falla). Estado `pending` para pendientes; sinopsis y reparto van en `note`.
@@ -298,35 +211,37 @@ ninguna y se guarda la ficha con sus rutinas mediante el MCP local.
 
 ## Validación recomendada
 
-Para cambios generales:
+Desde `rust/`:
 
 ```text
-flutter analyze
-flutter test
-flutter build windows --debug
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+powershell -ExecutionPolicy Bypass -File tooling\comprobar_tamanos.ps1
 ```
 
-Para cambios visuales importantes, arrancar Windows con la sección exacta que se haya tocado.
+`todo-rust.exe --comprobar <carpeta> <pasos…>` abre la app en una ventana
+oculta con clics simulados y capturas; necesita `TODO_RUST_DATOS` apuntando a
+una copia de los datos.
 
 ## Actualización de la instalación de Windows
 
-Siempre que se actualice la aplicación, también hay que compilar y actualizar la
-instalación de Windows que usa el acceso de la barra de tareas. El ejecutable de
-referencia está en:
+Siempre que se actualice la aplicación hay que actualizar también la
+instalación que abren los accesos de la barra de tareas, Inicio y escritorio:
 
 ```text
-C:\Users\aries\AppData\Local\Programs\Todo\todo.exe
+C:\Users\aries\AppData\Local\Programs\Todo-rust\todo-rust.exe
 ```
 
-Se instala siempre la compilación final, nunca la de depuración, que ocupa el
-doble de memoria: `flutter build windows --release` y después
-`tooling\install_todo_windows.ps1`, que ya toma la carpeta `Release` y rechaza
-una compilación de depuración.
+- Subir antes la versión de `rust/Cargo.toml` (es la que se ve en la barra).
+- Instalar con `rust\tooling\instalar.ps1 -Abrir`: compila la versión final,
+  cierra Todo, copia el ejecutable, instala el agente del Kindle en
+  `%LOCALAPPDATA%\Programs\Todo\todo_lan_agent.exe` y lo vuelve a abrir.
+- Si Todo está abierto, se cierra siempre sin preguntar y se vuelve a abrir.
+- Compilar siempre desde `main` actualizado.
 
-Antes de dar por terminada una actualización, hay que verificar técnicamente que
-la instalación contiene la compilación nueva. Codex no debe abrir ni manejar la
-app instalada para hacer la prueba visual o funcional: el usuario se encarga de
-probarla después del despliegue.
+La app Flutter de respaldo sigue en `%LOCALAPPDATA%\Programs\Todo\todo.exe`
+(rama `flutter`). Al borrarla, conservar `todo_lan_agent.exe` de esa carpeta.
+
 
 ## Copia y recuperación de datos
 
@@ -336,7 +251,7 @@ directamente, sin investigar otra vez las rutas ni restaurar solo el JSON.
 
 - La fuente activa está en `C:\Users\aries\Documents\Todo`.
 - Las copias completas están en `C:\Users\aries\Documents\Todo Backups`.
-- Cerrar `todo.exe` y mantenerlo cerrado durante toda la operación.
+- Cerrar Todo (`todo-rust.exe` y, si está abierto, `todo.exe`) y mantenerlo cerrado durante toda la operación.
 - Usar `tooling\restore_todo_backup.ps1`: valida hashes, crea una copia
   preventiva, restaura snapshot y recursos, y vuelve a verificarlos.
 - No omitir ropa, recetas, hogar, portadas ni conocimiento.

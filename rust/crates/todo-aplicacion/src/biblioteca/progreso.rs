@@ -145,8 +145,12 @@ pub fn franja(e: &ElementoBiblioteca, logros: Option<(usize, usize)>) -> Option<
     let en_curso = e.estado == EstadoBiblioteca::EnCurso;
     let vacio = en_curso && admite_manual(e) && e.progreso_actual.is_none() && total_manual(e).is_none();
     let unidad = if e.tipo == TipoBiblioteca::Libro { "capítulos" } else { "episodios" };
-    let manual_real = || (actual_efectivo(e) >= 1 || (en_curso && super::colecciones::es_tomo(e) && total_manual(e).is_some()))
-        .then(|| texto_manual(e)).flatten().map(|texto| Franja { texto, fraccion: fraccion_manual(e) });
+    let manual_real = || {
+        (actual_efectivo(e) >= 1 || (en_curso && super::colecciones::es_tomo(e) && total_manual(e).is_some()))
+            .then(|| texto_manual(e))
+            .flatten()
+            .map(|texto| Franja { texto, fraccion: fraccion_manual(e) })
+    };
     let manual = || if vacio { Some(Franja { texto: format!("0 / 0 {unidad}"), fraccion: Some(0.0) }) } else { manual_real() };
     match e.tipo {
         TipoBiblioteca::Juego => {
@@ -226,13 +230,18 @@ pub fn chapas<'a>(e: &ElementoBiblioteca, todos: impl IntoIterator<Item = &'a El
     let tomo = super::colecciones::es_tomo(e);
     let clave_tomo = |nombre: &str| crate::busqueda::normalizar(nombre.trim_matches(|c: char| !c.is_alphanumeric()));
     let titulo_tomo = tomo.then(|| clave_tomo(titulo_tomo(e)));
-    let limpio = |v: Option<&str>| v.map(str::trim).filter(|v| {
-        !v.is_empty() && clave(Some(v)) != titulo
-            && titulo_tomo.as_ref().is_none_or(|t| {
-                let nombre = clave_tomo(v);
-                nombre.strip_prefix("saga ").unwrap_or(&nombre) != t.as_str()
+    let limpio = |v: Option<&str>| {
+        v.map(str::trim)
+            .filter(|v| {
+                !v.is_empty()
+                    && clave(Some(v)) != titulo
+                    && titulo_tomo.as_ref().is_none_or(|t| {
+                        let nombre = clave_tomo(v);
+                        nombre.strip_prefix("saga ").unwrap_or(&nombre) != t.as_str()
+                    })
             })
-    }).map(str::to_owned);
+            .map(str::to_owned)
+    };
     let universo = e.universo.as_deref().map(str::trim).filter(|u| !u.is_empty());
     let Some(nombre) = limpio(e.saga.as_deref()) else {
         return limpio(universo).map(|saga| Chapas { saga, entrega: None, universo: None });

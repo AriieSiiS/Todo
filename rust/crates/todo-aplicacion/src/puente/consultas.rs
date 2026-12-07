@@ -35,7 +35,18 @@ const CAMPOS: &[(&str, &[&str])] = &[
     ("delete_note", &["request_id", "note_id", "expected_version", "confirm"]),
     (
         "create_task",
-        &["request_id", "title", "description", "scheduled_at", "priority", "category_ids", "project_ids", "recurrence_type", "recurrence_interval", "recurrence_weekdays"],
+        &[
+            "request_id",
+            "title",
+            "description",
+            "scheduled_at",
+            "priority",
+            "category_ids",
+            "project_ids",
+            "recurrence_type",
+            "recurrence_interval",
+            "recurrence_weekdays",
+        ],
     ),
     (
         "update_task",

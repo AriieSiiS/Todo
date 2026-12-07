@@ -14,9 +14,9 @@ use super::campos::{dia, texto};
 use super::recibos::{self, Operacion};
 use super::{huella, Argumentos, Rechazo, Resultado};
 use crate::biblioteca::alta::PAGINA_NO_VALIDA;
-use crate::biblioteca::progreso::paginas_libro;
 use crate::biblioteca::editor::{nota_admitida, DatosObra, FORMATOS_LIBRO, TIPOS_LIBRO};
 use crate::biblioteca::ficha::enlace_externo;
+use crate::biblioteca::progreso::paginas_libro;
 use crate::Espacio;
 
 const CREAR: &[&str] = &[

@@ -26,21 +26,6 @@ fn medidas_rejilla(ancho: f32, alto: f32, cantidad: usize) -> (usize, f32, f32) 
     (columnas, celda, alto_rejilla.min(alto))
 }
 
-#[cfg(test)]
-mod pruebas {
-    use super::*;
-
-    #[test]
-    fn las_portadas_caben_en_el_selector_y_usan_el_alto_disponible() {
-        let (columnas, ancho, alto) = medidas_rejilla(512.0, 330.0, 96);
-        assert!(columnas > 0);
-        assert!(columnas as f32 * ancho + (columnas - 1) as f32 * 10.0 <= 512.01);
-        assert!(alto <= 330.0);
-        let (_, celda, alto) = medidas_rejilla(512.0, 400.0, 2);
-        assert_eq!(alto, celda * 1.5);
-    }
-}
-
 pub fn dialogo(p: &PantallaBiblioteca, window: &mut Window, cx: &Context<PantallaBiblioteca>) -> Option<AnyElement> {
     let (id, error) = p.colecciones.portada.as_ref()?;
     let c = catalogo().por_id(id)?;
@@ -171,5 +156,20 @@ impl PantallaBiblioteca {
             });
         })
         .detach();
+    }
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn las_portadas_caben_en_el_selector_y_usan_el_alto_disponible() {
+        let (columnas, ancho, alto) = medidas_rejilla(512.0, 330.0, 96);
+        assert!(columnas > 0);
+        assert!(columnas as f32 * ancho + (columnas - 1) as f32 * 10.0 <= 512.01);
+        assert!(alto <= 330.0);
+        let (_, celda, alto) = medidas_rejilla(512.0, 400.0, 2);
+        assert_eq!(alto, celda * 1.5);
     }
 }

@@ -48,7 +48,8 @@ fn consultas(app: u64, config: &Value) -> Result<Consultas, String> {
     let (app_texto, steamid) = (app.to_string(), config.get("steamid").and_then(Value::as_str).unwrap_or_default().to_owned());
     std::thread::scope(|s| {
         let esquema = s.spawn(|| consultar("/ISteamUserStats/GetSchemaForGame/v2/", &[("appid", &app_texto), ("l", "spanish")], config));
-        let jugador = s.spawn(|| consultar("/ISteamUserStats/GetPlayerAchievements/v1/", &[("appid", &app_texto), ("steamid", &steamid), ("l", "spanish")], config));
+        let jugador =
+            s.spawn(|| consultar("/ISteamUserStats/GetPlayerAchievements/v1/", &[("appid", &app_texto), ("steamid", &steamid), ("l", "spanish")], config));
         let globales = s.spawn(|| consultar("/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2/", &[("gameid", &app_texto)], config));
         let esquema = esquema.join().unwrap_or_else(|_| Err("No se pudo conectar con Steam.".into()))?;
         let jugador = jugador.join().unwrap_or_else(|_| Err("No se pudo conectar con Steam.".into()));
@@ -96,7 +97,13 @@ fn url_icono(app: u64, valor: Option<&Value>) -> Value {
     format!("https://shared.fastly.steamstatic.com/community_assets/images/apps/{app}/{nombre}").into()
 }
 
-fn logro(app: u64, d: &Value, estados: &HashMap<String, Value>, porcentajes: &HashMap<String, Value>, publicos: &HashMap<String, [String; 3]>) -> Map<String, Value> {
+fn logro(
+    app: u64,
+    d: &Value,
+    estados: &HashMap<String, Value>,
+    porcentajes: &HashMap<String, Value>,
+    publicos: &HashMap<String, [String; 3]>,
+) -> Map<String, Value> {
     let id = d.get("name").and_then(Value::as_str).unwrap_or_default().to_owned();
     let publico = publicos.get(&id);
     let descripcion = d.get("description").and_then(Value::as_str).filter(|t| !t.trim().is_empty()).map(str::to_owned);
@@ -197,7 +204,8 @@ fn guardar_iconos(app: u64, lista: &mut [Map<String, Value>]) {
 /// Algunos juegos dan solo el nombre del archivo (`a1b2….jpg`): se completa.
 fn icono_valido(app: u64, url: &str) -> Option<(String, String)> {
     let (base, extension) = url.split_once('.').unwrap_or((url, ""));
-    let solo_nombre = base.len() >= 20 && base.chars().all(|c| matches!(c, '0'..='9' | 'a'..='f')) && extension.chars().all(|c| c.is_alphanumeric() || c == '_');
+    let solo_nombre =
+        base.len() >= 20 && base.chars().all(|c| matches!(c, '0'..='9' | 'a'..='f')) && extension.chars().all(|c| c.is_alphanumeric() || c == '_');
     let url = if solo_nombre {
         let nombre = if extension.is_empty() { format!("{url}.jpg") } else { url.to_owned() };
         format!("https://shared.fastly.steamstatic.com/community_assets/images/apps/{app}/{nombre}")
@@ -206,7 +214,8 @@ fn icono_valido(app: u64, url: &str) -> Option<(String, String)> {
     };
     let resto = url.strip_prefix("https://")?;
     let anfitrion = resto.split('/').next()?;
-    let permitido = ["steamstatic.com", "akamaihd.net", "steamcommunity.com", "steampowered.com"].iter().any(|d| anfitrion == *d || anfitrion.ends_with(&format!(".{d}")));
+    let permitido =
+        ["steamstatic.com", "akamaihd.net", "steamcommunity.com", "steampowered.com"].iter().any(|d| anfitrion == *d || anfitrion.ends_with(&format!(".{d}")));
     let nombre: String = resto.split('?').next()?.rsplit('/').next()?.chars().filter(|c| c.is_alphanumeric() || "_.-".contains(*c)).collect();
     (permitido && !nombre.is_empty()).then_some((url, nombre))
 }

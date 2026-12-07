@@ -80,7 +80,8 @@ pub fn rejilla(p: &PantallaBiblioteca, tema: &Tema, cx: &Context<PantallaBibliot
     let tarjetas: Vec<AnyElement> = elementos
         .iter()
         .map(|e| {
-            let datos = Tarjeta { e, logros: p.logros.get(&e.id).copied(), chapas: progreso::chapas(e, todos), ids: ids.clone(), sobre: p.sobre_portada(&e.id) };
+            let datos =
+                Tarjeta { e, logros: p.logros.get(&e.id).copied(), chapas: progreso::chapas(e, todos), ids: ids.clone(), sobre: p.sobre_portada(&e.id) };
             datos.dibujar(r, espacio, cx).into_any_element()
         })
         .collect();
@@ -144,24 +145,12 @@ impl Tarjeta<'_> {
         let (id, ids) = (e.id.clone(), self.ids);
         let sobre = self.sobre;
         let clave = e.id.clone();
-        let tarjeta = tarjeta
-            .on_hover(cx.listener({
-                let clave = clave.clone();
-                move |p, entra: &bool, _, cx| p.poner_sobre(&clave, *entra, cx)
-            }));
+        let tarjeta = tarjeta.on_hover(cx.listener({
+            let clave = clave.clone();
+            move |p, entra: &bool, _, cx| p.poner_sobre(&clave, *entra, cx)
+        }));
         let tarjeta = comun::con_menu(tarjeta, &e.id, cx).on_click(cx.listener(move |p, _, window, cx| p.abrir_ficha(&id, ids.clone(), window, cx)));
-        match sobre {
-            None => tarjeta.into_any_element(),
-            Some(sube) => {
-                let animacion = gpui_kit::Animation::new(std::time::Duration::from_millis(140)).with_easing(gpui_kit::ease_out_quint());
-                tarjeta
-                    .with_animation(SharedString::from(format!("realce-{clave}-{sube}")), animacion, move |d, t| {
-                        let t = if sube { t } else { 1.0 - t };
-                        d.top(px(-REALCE * t))
-                    })
-                    .into_any_element()
-            }
-        }
+        con_realce(tarjeta, &clave, sobre)
     }
 }
 
@@ -273,9 +262,16 @@ fn rotulo(e: &ElementoBiblioteca, chapas: Option<&Chapas>, con_franja: bool, cx:
         .items_center()
         .opacity(0.0)
         .group_hover("portada", |s| s.opacity(1.0).bottom(px(abajo_encima)))
-        .child(div().w_full().flex().justify_center().items_center().gap(px(5.0))
-            .child(div().min_w_0().child(Texto::new(comun::titulo_obra(e).to_owned(), BLANCO).tam(13.0).peso(800).una_linea()))
-            .children(comun::chapa_entrega(e, true, cx)))
+        .child(
+            div()
+                .w_full()
+                .flex()
+                .justify_center()
+                .items_center()
+                .gap(px(5.0))
+                .child(div().min_w_0().child(Texto::new(comun::titulo_obra(e).to_owned(), BLANCO).tam(13.0).peso(800).una_linea()))
+                .children(comun::chapa_entrega(e, true, cx)),
+        )
         .children(chapas.map(|c| div().max_w_full().pt(px(6.0)).child(chapas_coleccion(e, c, cx))))
         .children(fecha)
 }
@@ -349,16 +345,17 @@ impl PantallaBiblioteca {
 /// Envuelve una portada para que suba con una animación corta mientras el
 /// ratón está encima (`sobre` viene de `sobre_portada`).
 pub(super) fn realzada(tarjeta: impl IntoElement, clave: &str, sobre: Option<bool>) -> AnyElement {
-    let base = div().flex_none().relative().child(tarjeta);
-    match sobre {
-        None => base.into_any_element(),
-        Some(sube) => {
-            let animacion = gpui_kit::Animation::new(std::time::Duration::from_millis(140)).with_easing(gpui_kit::ease_out_quint());
-            base.with_animation(SharedString::from(format!("realce-{clave}-{sube}")), animacion, move |d, t| {
-                let t = if sube { t } else { 1.0 - t };
-                d.top(px(-REALCE * t))
-            })
-            .into_any_element()
-        }
-    }
+    con_realce(div().flex_none().relative().child(tarjeta), clave, sobre)
+}
+
+/// Sube el elemento al entrar el ratón (`Some(true)`) y lo baja al salir (`Some(false)`).
+fn con_realce<E: IntoElement + Styled + 'static>(elemento: E, clave: &str, sobre: Option<bool>) -> AnyElement {
+    let Some(sube) = sobre else { return elemento.into_any_element() };
+    let animacion = gpui_kit::Animation::new(std::time::Duration::from_millis(140)).with_easing(gpui_kit::ease_out_quint());
+    elemento
+        .with_animation(SharedString::from(format!("realce-{clave}-{sube}")), animacion, move |d, t| {
+            let t = if sube { t } else { 1.0 - t };
+            d.top(px(-REALCE * t))
+        })
+        .into_any_element()
 }

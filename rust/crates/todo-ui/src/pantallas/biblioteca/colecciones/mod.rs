@@ -57,7 +57,6 @@ impl Portadas for CopiaPortadas {
         let ruta = todo_almacen::imagenes::guardar_portada(&bytes(origen)?).ok()?;
         Some(ruta.to_string_lossy().into_owned())
     }
-
 }
 
 /// Lo abierto en la pestaña.

@@ -103,7 +103,8 @@ fn decodificar(texto: &str) -> String {
     String::from_utf8_lossy(&salida).into_owned()
 }
 
-const PAGINA: &str = "<html><body style=\"font-family:sans-serif;padding:24px;\"><h2>Todo</h2><p>Puedes cerrar esta ventana y volver a la app.</p></body></html>";
+const PAGINA: &str =
+    "<html><body style=\"font-family:sans-serif;padding:24px;\"><h2>Todo</h2><p>Puedes cerrar esta ventana y volver a la app.</p></body></html>";
 
 /// Espera (hasta 4 minutos) a que el navegador vuelva con el código.
 fn recibir_codigo(escucha: &Escucha) -> Result<String, String> {

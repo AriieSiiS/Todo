@@ -40,10 +40,11 @@ pub fn panel(e: &ElementoBiblioteca, (vista, hoy): (usize, chrono::NaiveDate), (
             graficas::calor(&calor, (ancho, alto_grafica), None, &tema)
         }
     };
-    let mut cifras: Vec<_> = datos.cifras().into_iter().zip(ICONOS).map(|((etiqueta, valor), icono)| Cifra { icono, etiqueta, valor, comparacion: None }).collect();
+    let mut cifras: Vec<_> =
+        datos.cifras().into_iter().zip(ICONOS).map(|((etiqueta, valor), icono)| Cifra { icono, etiqueta, valor, comparacion: None }).collect();
     if es_tomo(e) {
         let total = e.progreso_total.filter(|&n| n > 0).map_or_else(|| "—".into(), |n| n.to_string());
-        cifras.push(Cifra { icono: i::MENU_BOOK_OUTLINED, etiqueta: "Capítulos del tomo".into(), valor: total, comparacion: None });
+        cifras.push(Cifra { icono: i::MENU_BOOK_OUTLINED, etiqueta: "Capítulos del tomo", valor: total, comparacion: None });
     }
     let elegir = Rc::new(|p: &mut PantallaBiblioteca, n: usize, cx: &mut Context<PantallaBiblioteca>| p.con_ficha(cx, |f| f.vista_estadisticas = n));
     div()
@@ -67,12 +68,10 @@ fn capitulos(e: &ElementoBiblioteca, tema: &Tema) -> Div {
         EstadoBiblioteca::EnCurso => Some(progreso::actual_efectivo(e)),
         EstadoBiblioteca::Pendiente => Some(0),
     };
-    let cifras = [("Capítulos leídos", leidos), ("Capítulos del tomo", total)].into_iter().map(|(etiqueta, n)| Cifra {
-        icono: i::MENU_BOOK_OUTLINED,
-        etiqueta: etiqueta.into(),
-        valor: n.map_or_else(|| "—".into(), |n| n.to_string()),
-        comparacion: None,
-    }).collect();
+    let cifras = [("Capítulos leídos", leidos), ("Capítulos del tomo", total)]
+        .into_iter()
+        .map(|(etiqueta, n)| Cifra { icono: i::MENU_BOOK_OUTLINED, etiqueta, valor: n.map_or_else(|| "—".into(), |n| n.to_string()), comparacion: None })
+        .collect();
     graficas::cifras(cifras, tema)
 }
 

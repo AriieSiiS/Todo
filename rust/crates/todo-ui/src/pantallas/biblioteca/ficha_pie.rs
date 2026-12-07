@@ -20,32 +20,7 @@ type ConIcono = Option<(char, f32)>;
 pub fn pie(f: &Ficha, e: &ElementoBiblioteca, espacio: &Espacio, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div {
     let mut fila = div().pl(px(28.0)).pr(px(28.0)).pt(px(16.0)).pb(px(18.0)).flex().flex_wrap().items_center().gap(px(10.0));
     fila = fila.child(secundario("ficha-cerrar", (None, None), "Cerrar", tema).on_click(cx.listener(|p, _, _, cx| p.cerrar_ficha(cx))));
-    // Clic: abre la wiki (o deja elegirla); botón derecho: cambiarla.
-    let wiki = secundario("ficha-wiki", (Some((i::AUTO_STORIES_OUTLINED, 18.0)), None), "Wiki", tema)
-        .on_click(cx.listener(|p, _, window, cx| p.wiki(false, window, cx)))
-        .on_mouse_down(MouseButton::Right, cx.listener(|p, _, window, cx| p.wiki(true, window, cx)));
-    fila = fila.child(wiki);
-    if let Some(coleccion) = super::colecciones::catalogo().coleccion_de_tomos(espacio, e) {
-        let nombre = coleccion.nombre.clone();
-        let tomos = secundario("ficha-tomos", (Some((i::MENU_BOOK_OUTLINED, 18.0)), None), "Ver tomos", tema)
-            .on_click(cx.listener(move |p, _, _, cx| p.abrir_coleccion_de(&nombre, cx)));
-        fila = fila.child(tomos);
-    }
-    if e.temporada.is_some() {
-        let id = e.id.clone();
-        let temporadas = secundario("ficha-temporadas", (Some((i::MOVIE_CREATION_OUTLINED, 18.0)), None), "Ver temporadas", tema)
-            .on_click(cx.listener(move |p, _, _, cx| p.abrir_temporadas(&id, cx)));
-        fila = fila.child(temporadas);
-    }
-    if let Some(enlace) = ficha::enlace_externo(e.enlace.as_deref()) {
-        let texto = format!("Abrir en {}", ficha::nombre_ficha_externa(e.tipo));
-        fila = fila.child(secundario("ficha-enlace", (Some((i::OPEN_IN_NEW_ROUNDED, 18.0)), None), texto, tema).on_click(move |_, _, cx| cx.open_url(&enlace)));
-    }
-    if let Some(guia) = f.guia.clone() {
-        fila = fila
-            .child(secundario("ficha-guia", (Some((i::EMOJI_EVENTS_OUTLINED, 18.0)), None), "Guía", tema).on_click(move |_, _, cx| cx.open_with_system(&guia)));
-    }
-    fila = fila.child(div().flex_1());
+    fila = fila.children(consultas(f, e, espacio, tema, cx)).child(div().flex_1());
     if f.indice > 0 {
         let anterior = secundario("ficha-anterior", (Some((i::CHEVRON_LEFT_ROUNDED, 20.0)), None), "Anterior", tema);
         fila = fila.child(anterior.px(px(24.0)).on_click(cx.listener(|p, _, _, cx| p.mover_ficha(-1, false, cx))));
@@ -62,6 +37,38 @@ pub fn pie(f: &Ficha, e: &ElementoBiblioteca, espacio: &Espacio, tema: &Tema, cx
         })));
     }
     fila
+}
+
+/// Wiki, tomos, temporadas, el enlace externo y la guía, si los hay.
+fn consultas(f: &Ficha, e: &ElementoBiblioteca, espacio: &Espacio, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Vec<Stateful<Div>> {
+    // Clic: abre la wiki (o deja elegirla); botón derecho: cambiarla.
+    let wiki = secundario("ficha-wiki", (Some((i::AUTO_STORIES_OUTLINED, 18.0)), None), "Wiki", tema)
+        .on_click(cx.listener(|p, _, window, cx| p.wiki(false, window, cx)))
+        .on_mouse_down(MouseButton::Right, cx.listener(|p, _, window, cx| p.wiki(true, window, cx)));
+    let mut botones = vec![wiki];
+    if let Some(coleccion) = super::colecciones::catalogo().coleccion_de_tomos(espacio, e) {
+        let nombre = coleccion.nombre.clone();
+        botones.push(
+            secundario("ficha-tomos", (Some((i::MENU_BOOK_OUTLINED, 18.0)), None), "Ver tomos", tema)
+                .on_click(cx.listener(move |p, _, _, cx| p.abrir_coleccion_de(&nombre, cx))),
+        );
+    }
+    if e.temporada.is_some() {
+        let id = e.id.clone();
+        botones.push(
+            secundario("ficha-temporadas", (Some((i::MOVIE_CREATION_OUTLINED, 18.0)), None), "Ver temporadas", tema)
+                .on_click(cx.listener(move |p, _, _, cx| p.abrir_temporadas(&id, cx))),
+        );
+    }
+    if let Some(enlace) = ficha::enlace_externo(e.enlace.as_deref()) {
+        let texto = format!("Abrir en {}", ficha::nombre_ficha_externa(e.tipo));
+        botones.push(secundario("ficha-enlace", (Some((i::OPEN_IN_NEW_ROUNDED, 18.0)), None), texto, tema).on_click(move |_, _, cx| cx.open_url(&enlace)));
+    }
+    if let Some(guia) = f.guia.clone() {
+        botones
+            .push(secundario("ficha-guia", (Some((i::EMOJI_EVENTS_OUTLINED, 18.0)), None), "Guía", tema).on_click(move |_, _, cx| cx.open_with_system(&guia)));
+    }
+    botones
 }
 
 /// Los botones piden 48 de alto, pero en escritorio Flutter usa densidad

@@ -48,7 +48,7 @@ fn rejilla(p: &PantallaCalendario, entradas: &[Entrada], tema: &Tema, cx: &Conte
     }
     let del_mes: Vec<&Entrada> = entradas.iter().filter(|e| e.inicio.year() == p.mes.year() && e.inicio.month() == p.mes.month()).collect();
     let dias = dias_rejilla(p.mes);
-    let semanas_del_mes = dias.chunks_exact(7).take_while(|semana| semana[0].month() == p.mes.month() || semana[6].month() == p.mes.month());
+    let semanas_del_mes = dias.as_chunks::<7>().0.iter().take_while(|semana| semana[0].month() == p.mes.month() || semana[6].month() == p.mes.month());
     let alto_casilla = p.alto_semanas / semanas_del_mes.clone().count() as f32;
     let mut semanas = div().relative().flex_1().min_h_0().flex().flex_col().child(medidor(cx));
     for semana in semanas_del_mes {
@@ -137,7 +137,7 @@ fn casilla(p: &PantallaCalendario, (dia, entradas): (NaiveDate, &[&Entrada]), al
     let cabecera = cabecera_casilla(dia, entradas.len(), (del_mes, elegido, hoy), tema);
     let filas = entradas.iter().take(n).map(|e| {
         let id = SharedString::from(format!("chip-mes-{}", e.id));
-        piezas::chip(e, id, CHIP, p, tema, cx)
+        piezas::chip(e, (id, CHIP), p, tema, cx)
     });
     let mas = (entradas.len() > n).then(|| {
         div().h(px(MAS)).flex_none().child(Texto::new(format!("+{} más", entradas.len() - n), tema.texto_suave).tam(12.0).alto(1.25).peso(500).una_linea())

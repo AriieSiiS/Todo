@@ -34,7 +34,11 @@ pub(super) fn fijar(obra: &mut ElementoBiblioteca, temporada: i64) {
 }
 
 pub(super) fn clave_temporada(clave: &str, numero: i64) -> String {
-    if numero == 1 { clave.to_owned() } else { format!("{clave}-temporada-{numero}") }
+    if numero == 1 {
+        clave.to_owned()
+    } else {
+        format!("{clave}-temporada-{numero}")
+    }
 }
 
 /// Conserva el identificador original en la temporada con el progreso o
@@ -46,35 +50,38 @@ pub(super) fn desglosar(obra: ElementoBiblioteca) -> Vec<ElementoBiblioteca> {
     let actual = obra.progreso_temporada.filter(|n| (1..=1000).contains(n));
     let total = obra.temporadas.unwrap_or(1).clamp(1, 1000).max(actual.unwrap_or(1));
     let principal = if obra.estado == EstadoBiblioteca::Completado { total } else { actual.unwrap_or(1) };
-    (1..=total).map(|numero| {
-        let mut temporada = obra.clone();
-        fijar(&mut temporada, numero);
-        temporada.nueva_temporada = obra.nueva_temporada && numero == total;
-        if numero > 1 {
-            temporada.ficha.anio_salida = obra.extra.get("seasonYears").and_then(|anios| anios.get((numero - 1) as usize)).and_then(serde_json::Value::as_i64);
-        }
-        temporada.claves_catalogo = obra.claves_catalogo.iter().map(|clave| clave_temporada(clave, numero)).collect();
-        if numero != principal {
-            temporada.id = crate::tareas::nuevo_id("library");
-            temporada.proposito = None;
-            temporada.poner_completado(None);
-            temporada.estado = match obra.estado {
-                EstadoBiblioteca::Completado => EstadoBiblioteca::Completado,
-                EstadoBiblioteca::EnCurso if numero < principal => EstadoBiblioteca::Completado,
-                _ => EstadoBiblioteca::Pendiente,
-            };
-            if obra.estado == EstadoBiblioteca::Completado {
-                temporada.anio_grupo = obra.anio().map(i64::from);
+    (1..=total)
+        .map(|numero| {
+            let mut temporada = obra.clone();
+            fijar(&mut temporada, numero);
+            temporada.nueva_temporada = obra.nueva_temporada && numero == total;
+            if numero > 1 {
+                temporada.ficha.anio_salida =
+                    obra.extra.get("seasonYears").and_then(|anios| anios.get((numero - 1) as usize)).and_then(serde_json::Value::as_i64);
             }
-            temporada.valoracion = None;
-            temporada.veces = Some(1);
-        }
-        if numero != actual.unwrap_or(principal) {
-            temporada.progreso_actual = None;
-            temporada.progreso_total = None;
-        }
-        temporada
-    }).collect()
+            temporada.claves_catalogo = obra.claves_catalogo.iter().map(|clave| clave_temporada(clave, numero)).collect();
+            if numero != principal {
+                temporada.id = crate::tareas::nuevo_id("library");
+                temporada.proposito = None;
+                temporada.poner_completado(None);
+                temporada.estado = match obra.estado {
+                    EstadoBiblioteca::Completado => EstadoBiblioteca::Completado,
+                    EstadoBiblioteca::EnCurso if numero < principal => EstadoBiblioteca::Completado,
+                    _ => EstadoBiblioteca::Pendiente,
+                };
+                if obra.estado == EstadoBiblioteca::Completado {
+                    temporada.anio_grupo = obra.anio().map(i64::from);
+                }
+                temporada.valoracion = None;
+                temporada.veces = Some(1);
+            }
+            if numero != actual.unwrap_or(principal) {
+                temporada.progreso_actual = None;
+                temporada.progreso_total = None;
+            }
+            temporada
+        })
+        .collect()
 }
 
 /// Propósito de una temporada, conservando el año y los datos del objetivo.

@@ -3,7 +3,7 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{div, prelude::*, px, AnyElement, App, AppContext, ClipboardItem, Context, Div, Entity, SharedString, Window};
+use gpui_kit::{div, prelude::*, px, AnyElement, App, AppContext, ClipboardItem, Context, Div, Entity, SharedString, Stateful, Window};
 use todo_aplicacion::biblioteca::citas::{self, CambioCita, Cita, TramoCita};
 use todo_dominio::biblioteca::ElementoBiblioteca;
 use todo_ui_kit::campo::marcas::{Formato, Tramo, CURSIVA, NEGRITA, SUBRAYADO, TACHADO};
@@ -289,19 +289,7 @@ pub fn capas(estado: &EstadoCitas, window: &Window, cx: &Context<PantallaBibliot
 fn editor(e: &Edicion, yo: &Yo, tema: &Tema, window: &Window, cx: &App) -> AnyElement {
     let ancho_ventana = f32::from(window.viewport_size().width);
     let ancho = (ancho_ventana - 96.0).clamp(232.0, 680.0);
-    let campo = |n: usize, etiqueta: &'static str| {
-        let entidad = &e.campos[n];
-        let activo = entidad.read(cx).enfocado(window);
-        let color = if activo { tema.m3_primario } else { tema.m3_variante };
-        let titulo = div()
-            .flex()
-            .items_center()
-            .justify_between()
-            .gap(px(4.0))
-            .child(Texto::pequeno(etiqueta, color))
-            .when(n == 0 || n == 3, |d| d.child(barra_formato(n, entidad, tema, cx)));
-        div().flex().flex_col().gap(px(4.0)).child(titulo).child(marco::campo(tema, activo, None, entidad.clone(), None))
-    };
+    let campo = |n: usize, etiqueta: &'static str| campo_cita(e, (n, etiqueta), tema, window, cx);
     let fila = div()
         .flex()
         .gap(px(12.0))
@@ -336,46 +324,66 @@ fn editor(e: &Edicion, yo: &Yo, tema: &Tema, window: &Window, cx: &App) -> AnyEl
         .into_any_element()
 }
 
+/// Un campo del editor con su etiqueta; la cita (0) y la nota (3) llevan la barra de formato.
+fn campo_cita(e: &Edicion, (n, etiqueta): (usize, &'static str), tema: &Tema, window: &Window, cx: &App) -> Div {
+    let entidad = &e.campos[n];
+    let activo = entidad.read(cx).enfocado(window);
+    let color = if activo { tema.m3_primario } else { tema.m3_variante };
+    let titulo = div()
+        .flex()
+        .items_center()
+        .justify_between()
+        .gap(px(4.0))
+        .child(Texto::pequeno(etiqueta, color))
+        .when(n == 0 || n == 3, |d| d.child(barra_formato(n, entidad, tema, cx)));
+    div().flex().flex_col().gap(px(4.0)).child(titulo).child(marco::campo(tema, activo, None, entidad.clone(), None))
+}
+
+/// Nombre, letra y marca (o `None` para las comillas) de un botón de formato.
+type BotonFormato = (&'static str, &'static str, Option<u8>);
+
 fn barra_formato(n: usize, campo: &Entity<Campo>, tema: &Tema, cx: &App) -> Div {
-    let botones = [
+    let botones: [BotonFormato; 5] = [
         ("Negrita", "N", Some(NEGRITA)),
         ("Cursiva", "C", Some(CURSIVA)),
         ("Subrayado", "S", Some(SUBRAYADO)),
         ("Tachado", "T", Some(TACHADO)),
         ("Comillas angulares", "«»", None),
     ];
+    div().flex().gap(px(2.0)).children(botones.into_iter().map(|b| boton_formato(n, campo, b, tema, cx)))
+}
+
+fn boton_formato(n: usize, campo: &Entity<Campo>, (nombre, letra, marca): BotonFormato, tema: &Tema, cx: &App) -> Stateful<Div> {
     let hover = con_alfa(tema.m3_primario, 0.10);
     let fondo_activo = con_alfa(tema.m3_primario, 0.22);
-    div().flex().gap(px(2.0)).children(botones.into_iter().map(|(nombre, letra, marca)| {
-        let activa = marca.is_some_and(|m| campo.read(cx).formato_activo(m));
-        let campo = campo.clone();
-        let texto = Texto::new(letra, tema.m3_sobre_menu).tam(14.0).peso(if marca == Some(NEGRITA) { 700 } else { 500 }).tachado(marca == Some(TACHADO));
-        let texto = match marca {
-            Some(CURSIVA) => texto.cursiva(),
-            Some(SUBRAYADO) => texto.subrayado(),
-            _ => texto,
-        };
-        div()
-            .id((nombre, n))
-            .size(px(30.0))
-            .rounded(px(7.0))
-            .flex()
-            .items_center()
-            .justify_center()
-            .cursor_pointer()
-            .when(activa, |d| d.bg(fondo_activo))
-            .hover(move |d| d.bg(hover))
-            .tooltip(globo::de(nombre))
-            .child(texto)
-            .on_click(move |_, window, cx| {
-                campo.update(cx, |c, cx| {
-                    c.enfocar(window, cx);
-                    if let Some(marca) = marca {
-                        c.alternar_formato(marca, cx);
-                    } else {
-                        c.entre_comillas(window, cx);
-                    }
-                })
+    let activa = marca.is_some_and(|m| campo.read(cx).formato_activo(m));
+    let campo = campo.clone();
+    let texto = Texto::new(letra, tema.m3_sobre_menu).tam(14.0).peso(if marca == Some(NEGRITA) { 700 } else { 500 }).tachado(marca == Some(TACHADO));
+    let texto = match marca {
+        Some(CURSIVA) => texto.cursiva(),
+        Some(SUBRAYADO) => texto.subrayado(),
+        _ => texto,
+    };
+    div()
+        .id((nombre, n))
+        .size(px(30.0))
+        .rounded(px(7.0))
+        .flex()
+        .items_center()
+        .justify_center()
+        .cursor_pointer()
+        .when(activa, |d| d.bg(fondo_activo))
+        .hover(move |d| d.bg(hover))
+        .tooltip(globo::de(nombre))
+        .child(texto)
+        .on_click(move |_, window, cx| {
+            campo.update(cx, |c, cx| {
+                c.enfocar(window, cx);
+                if let Some(marca) = marca {
+                    c.alternar_formato(marca, cx);
+                } else {
+                    c.entre_comillas(window, cx);
+                }
             })
-    }))
+        })
 }

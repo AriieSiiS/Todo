@@ -40,7 +40,8 @@ mod pruebas {
     use super::*;
 
     fn espacio_con_juegos(juegos: &[(&str, Option<&str>)]) -> Espacio {
-        let lista: Vec<_> = juegos.iter().map(|(id, enlace)| json!({"id": id, "type": "game", "title": id, "status": "inProgress", "externalUrl": enlace})).collect();
+        let lista: Vec<_> =
+            juegos.iter().map(|(id, enlace)| json!({"id": id, "type": "game", "title": id, "status": "inProgress", "externalUrl": enlace})).collect();
         Espacio::new(serde_json::from_value(json!({"libraryItems": lista})).unwrap_or_else(|e| panic!("{e}")))
     }
 

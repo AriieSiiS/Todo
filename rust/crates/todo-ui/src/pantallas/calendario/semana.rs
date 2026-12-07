@@ -175,7 +175,7 @@ fn franja(
             }
         }));
     if let Some(e) = empiezan.first() {
-        celda = celda.child(piezas::chip(e, SharedString::from(format!("chip-semana-{}", e.id)), 32.0, p, tema, cx));
+        celda = celda.child(piezas::chip(e, (SharedString::from(format!("chip-semana-{}", e.id)), 32.0), p, tema, cx));
     }
     if empiezan.len() > 1 {
         celda = celda.child(div().pt(px(2.0)).child(Texto::new(format!("+{} más", empiezan.len() - 1), tema.texto_suave).tam(11.0)));

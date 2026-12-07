@@ -265,7 +265,22 @@ fn cabecera(tema: &Tema, cx: &Context<PantallaCalendario>) -> Div {
 
 /// Pestañas, navegación mensual y las acciones «Hoy» y «Sincronizar ahora».
 fn fila_modos(p: &PantallaCalendario, modos: &[Modo], tema: &Tema, cx: &Context<PantallaCalendario>) -> Div {
-    let mut pestanas = div()
+    let navegacion = (p.modo == Modo::Mes).then(|| mes::navegacion(p, tema, cx));
+    div()
+        .flex_none()
+        .flex()
+        .flex_wrap()
+        .items_center()
+        .gap_x(px(18.0))
+        .gap_y(px(8.0))
+        .child(pestanas_modos(p, modos, tema, cx))
+        .children(navegacion)
+        .child(div().flex_1())
+        .child(acciones_modos(p, tema, cx))
+}
+
+fn pestanas_modos(p: &PantallaCalendario, modos: &[Modo], tema: &Tema, cx: &Context<PantallaCalendario>) -> Div {
+    let pestanas = div()
         .relative()
         .w(px(390.0))
         .max_w_full()
@@ -275,11 +290,11 @@ fn fila_modos(p: &PantallaCalendario, modos: &[Modo], tema: &Tema, cx: &Context<
         .bg(tema.panel)
         .rounded(px(16.0))
         .child(todo_ui_kit::superficie::borde(tema, 16.0));
-    for &modo in modos {
+    pestanas.children(modos.iter().map(|&modo| {
         let elegida = modo == p.modo;
         let tinta = if elegida { argb(0xFFFF_FFFF) } else { tema.texto_fuerte };
         let velo = tema.velo_raton();
-        let pestana = div()
+        div()
             .id(modo.texto())
             .flex_1()
             .h_full()
@@ -291,16 +306,18 @@ fn fila_modos(p: &PantallaCalendario, modos: &[Modo], tema: &Tema, cx: &Context<
             .when(elegida, |d| d.bg(argb(piezas::VERDE)))
             .when(!elegida, |d| d.hover(move |s| s.bg(velo)))
             .child(Texto::new(modo.texto(), tinta).peso(600))
-            .on_click(cx.listener(move |p, _, _, cx| p.poner_modo(modo, cx)));
-        pestanas = pestanas.child(pestana);
-    }
+            .on_click(cx.listener(move |p, _, _, cx| p.poner_modo(modo, cx)))
+    }))
+}
+
+/// «Hoy» y, con Google Calendar conectado, «Sincronizar ahora».
+fn acciones_modos(p: &PantallaCalendario, tema: &Tema, cx: &Context<PantallaCalendario>) -> Div {
     let conectado = calendario_conectado(&p.datos.read(cx).espacio.estado);
-    let es_mes = p.modo == Modo::Mes;
-    let navegacion = es_mes.then(|| mes::navegacion(p, tema, cx));
     let elegir_hoy = cx.listener(|p, _, _, cx| {
         let hoy = p.hoy(cx);
         p.elegir(hoy, cx);
     });
+    let es_mes = p.modo == Modo::Mes;
     let hoy = boton::secundario_cabecera("hoy-calendario", i::CALENDAR_TODAY_OUTLINED, "Hoy", tema).when(es_mes, |b| b.min_w(px(0.0))).on_click(elegir_hoy);
     let sincronizando = p.datos.read(cx).google.sincronizando;
     let sincronizar = conectado.then(|| {
@@ -311,16 +328,5 @@ fn fila_modos(p: &PantallaCalendario, modos: &[Modo], tema: &Tema, cx: &Context<
             .on_click(move |_, _, cx| datos.update(cx, |d, cx| d.sincronizar_google(cx)));
         div().w(px(190.0)).flex().child(boton)
     });
-    let acciones = div().flex().flex_none().gap(px(10.0)).child(hoy).children(sincronizar);
-    div()
-        .flex_none()
-        .flex()
-        .flex_wrap()
-        .items_center()
-        .gap_x(px(18.0))
-        .gap_y(px(8.0))
-        .child(pestanas)
-        .children(navegacion)
-        .child(div().flex_1())
-        .child(acciones)
+    div().flex().flex_none().gap(px(10.0)).child(hoy).children(sincronizar)
 }

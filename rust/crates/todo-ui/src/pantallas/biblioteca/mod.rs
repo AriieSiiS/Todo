@@ -352,16 +352,12 @@ impl PantallaBiblioteca {
         }
         let columnas = self.filtros[self.cual()].tipo.is_none() && self.modos[self.cual()] == Modo::Columnas;
         let vista = if columnas { columnas::columnas(self, tema, cx) } else { portadas::rejilla(self, tema, cx) };
-        let obras = div()
-            .id("espacio-obras-biblioteca")
-            .flex_1()
-            .min_h_0()
-            .min_w_0()
-            .overflow_hidden()
-            .child(vista)
-            .on_mouse_down(MouseButton::Right, cx.listener(|p, evento: &MouseDownEvent, _, cx| {
+        let obras = div().id("espacio-obras-biblioteca").flex_1().min_h_0().min_w_0().overflow_hidden().child(vista).on_mouse_down(
+            MouseButton::Right,
+            cx.listener(|p, evento: &MouseDownEvent, _, cx| {
                 p.abrir_menu_contextual(acciones::MenuContextual::Anadir, evento.position, cx);
-            }));
+            }),
+        );
         let principal = div()
             .flex_1()
             .min_w_0()

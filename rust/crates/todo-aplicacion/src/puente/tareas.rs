@@ -132,7 +132,8 @@ fn borrar(espacio: &mut Espacio, argumentos: &Argumentos, id: &str, operacion: O
     }
     let mut ids: BTreeSet<String> = BTreeSet::from([id.to_owned()]);
     loop {
-        let hijas: Vec<String> = espacio.estado.tareas.iter().filter(|t| t.tarea_padre.as_ref().is_some_and(|p| ids.contains(p))).map(|t| t.id.clone()).collect();
+        let hijas: Vec<String> =
+            espacio.estado.tareas.iter().filter(|t| t.tarea_padre.as_ref().is_some_and(|p| ids.contains(p))).map(|t| t.id.clone()).collect();
         let antes = ids.len();
         ids.extend(hijas);
         if ids.len() == antes {

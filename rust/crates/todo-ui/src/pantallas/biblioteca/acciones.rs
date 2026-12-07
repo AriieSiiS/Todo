@@ -96,9 +96,7 @@ fn opciones(e: &ElementoBiblioteca, yo: &Yo) -> Vec<Opcion> {
         let texto = if e.tipo == TipoBiblioteca::Libro { "Marcar capítulo leído" } else { "Marcar episodio visto" };
         lista.push(opcion(yo, texto, i::ADD_TASK_ROUNDED, con_id(|p, id, _, cx| p.marcar_unidad(id, cx))));
     }
-    lista.push(
-        opcion(yo, "Editar portada y datos", i::EDIT_OUTLINED, con_id(|p, id, window, cx| p.editar_obra(id, false, window, cx))).con_separador(),
-    );
+    lista.push(opcion(yo, "Editar portada y datos", i::EDIT_OUTLINED, con_id(|p, id, window, cx| p.editar_obra(id, false, window, cx))).con_separador());
     lista.push(opcion(yo, "Borrar", i::DELETE_OUTLINE_ROUNDED, con_id(|p, id, _, _| p.borrar = Some(id.to_owned()))));
     lista
 }

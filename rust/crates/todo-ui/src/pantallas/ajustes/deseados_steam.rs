@@ -99,7 +99,11 @@ impl DeseadosSteam {
         cx.spawn(async move |d, cx| {
             let tarea = cx.background_executor().spawn(async move { deseados::limpiar(&|hechos, total| drop(envio.unbounded_send((hechos, total)))) });
             while let Some((hechos, total)) = avances.next().await {
-                let texto = if hechos < total { format!("Quitando de la lista de deseados: {} de {total}…", hechos + 1) } else { "Guardando el resultado…".to_owned() };
+                let texto = if hechos < total {
+                    format!("Quitando de la lista de deseados: {} de {total}…", hechos + 1)
+                } else {
+                    "Guardando el resultado…".to_owned()
+                };
                 let _ = d.update(cx, |d, cx| {
                     d.fase = Fase::Trabajando(texto);
                     cx.notify();
@@ -128,7 +132,8 @@ impl DeseadosSteam {
     fn paso_token(&self, aviso: Option<&String>, guardando: bool, window: &Window, cx: &mut Context<Self>) -> Div {
         let tema = Tema::actual(cx);
         let aviso = aviso.map(|a| div().pb(px(12.0)).child(Texto::cuerpo(a.clone(), tema.peligro)));
-        let abrir = boton::texto_con_icono("abrir-token-steam", i::OPEN_IN_NEW, "Abrir la página del token", &tema).on_click(|_, _, cx| cx.open_url(PAGINA_TOKEN));
+        let abrir =
+            boton::texto_con_icono("abrir-token-steam", i::OPEN_IN_NEW, "Abrir la página del token", &tema).on_click(|_, _, cx| cx.open_url(PAGINA_TOKEN));
         let ayuda = Texto::new("Puedes pegar la página completa; no lo envíes por chat.", tema.m3_variante).tam(12.0).alto(1.45).espaciado(0.4);
         let etiqueta = if guardando { "Comprobando…" } else { "Guardar y continuar" };
         let guardar = boton::relleno_con_icono("guardar-token-steam", i::CHECK, etiqueta, &tema).on_click(cx.listener(|d, _, _, cx| d.guardar_token(cx)));
@@ -159,8 +164,19 @@ fn fila(juego: &Juego, motivo: Option<&str>, tema: &Tema) -> impl IntoElement {
         .items_center()
         .cursor_pointer()
         .on_click(move |_, _, cx| cx.open_url(&abrir))
-        .child(div().flex_1().min_w_0().flex().flex_col().child(Texto::cuerpo(juego.nombre.clone(), tema.texto_fuerte)).child(Texto::new(debajo, tema.m3_variante).tam(13.0)))
-        .child(boton::de_icono_tam(SharedString::from(format!("abrir-deseado-{}", juego.app)), i::OPEN_IN_NEW, tema.m3_icono, 18.0).on_click(move |_, _, cx| cx.open_url(&url)))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .flex()
+                .flex_col()
+                .child(Texto::cuerpo(juego.nombre.clone(), tema.texto_fuerte))
+                .child(Texto::new(debajo, tema.m3_variante).tam(13.0)),
+        )
+        .child(
+            boton::de_icono_tam(SharedString::from(format!("abrir-deseado-{}", juego.app)), i::OPEN_IN_NEW, tema.m3_icono, 18.0)
+                .on_click(move |_, _, cx| cx.open_url(&url)),
+        )
 }
 
 fn paso_resultado(limpieza: &Limpieza, copiado: bool, tema: &Tema, cx: &mut Context<DeseadosSteam>) -> Div {
@@ -188,20 +204,27 @@ fn paso_resultado(limpieza: &Limpieza, copiado: bool, tema: &Tema, cx: &mut Cont
 impl Render for DeseadosSteam {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let tema = Tema::actual(cx);
-        let contenido: AnyElement = match &self.fase {
-            Fase::Token { aviso, guardando } => self.paso_token(aviso.as_ref(), *guardando, window, cx).into_any_element(),
-            Fase::Trabajando(texto) => {
-                div().flex().items_center().child(girando(20.0, 2.0, tema.m3_primario)).child(div().w(px(14.0))).child(Texto::cuerpo(texto.clone(), tema.texto_fuerte)).into_any_element()
-            }
-            Fase::Error(texto) => div()
-                .flex()
-                .flex_col()
-                .child(Texto::cuerpo(texto.clone(), tema.texto_fuerte))
-                .child(div().h(px(16.0)))
-                .child(div().flex().child(boton::relleno_con_icono("reintentar-deseados", i::REFRESH, "Reintentar", &tema).on_click(cx.listener(|d, _, _, cx| d.empezar(cx)))))
-                .into_any_element(),
-            Fase::Resultado { limpieza, copiado } => paso_resultado(limpieza, *copiado, &tema, cx).into_any_element(),
-        };
+        let contenido: AnyElement =
+            match &self.fase {
+                Fase::Token { aviso, guardando } => self.paso_token(aviso.as_ref(), *guardando, window, cx).into_any_element(),
+                Fase::Trabajando(texto) => div()
+                    .flex()
+                    .items_center()
+                    .child(girando(20.0, 2.0, tema.m3_primario))
+                    .child(div().w(px(14.0)))
+                    .child(Texto::cuerpo(texto.clone(), tema.texto_fuerte))
+                    .into_any_element(),
+                Fase::Error(texto) => div()
+                    .flex()
+                    .flex_col()
+                    .child(Texto::cuerpo(texto.clone(), tema.texto_fuerte))
+                    .child(div().h(px(16.0)))
+                    .child(div().flex().child(
+                        boton::relleno_con_icono("reintentar-deseados", i::REFRESH, "Reintentar", &tema).on_click(cx.listener(|d, _, _, cx| d.empezar(cx))),
+                    ))
+                    .into_any_element(),
+                Fase::Resultado { limpieza, copiado } => paso_resultado(limpieza, *copiado, &tema, cx).into_any_element(),
+            };
         let cerrar_boton = boton::de_icono("cerrar-deseados", i::CLOSE, tema.m3_icono).on_click(cx.listener(|_, _, _, cx| cx.emit(Cerrar)));
         let yo = cx.weak_entity();
         let cerrar = move |_: &mut Window, cx: &mut gpui_kit::App| {

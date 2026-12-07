@@ -230,7 +230,7 @@ fn pintar_letra(l: &forma::Letra, (x, base): (f32, f32), color: Rgba, estilo: &E
         return;
     }
     let simulada = estilo.familia == crate::fuentes::SANS_BASE && forma::peso(estilo, l.bits) >= 600;
-    let engorde = if simulada { crate::texto::elemento::engorde(estilo.tam) } else { 0.0 };
+    let engorde = if simulada { crate::texto::forma::engorde(estilo.tam) } else { 0.0 };
     let pasadas: &[(f32, f32)] = if simulada { &[(-0.5, 0.0), (0.5, 0.0), (0.0, -0.5), (0.0, 0.5)] } else { &[(0.0, 0.0)] };
     for (dx, dy) in pasadas {
         let punto = point(px(x + dx * engorde), px(base + dy * engorde));

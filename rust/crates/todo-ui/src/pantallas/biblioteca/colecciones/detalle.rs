@@ -95,18 +95,19 @@ impl<'a> Vista<'a> {
         let c = cat.por_id(&d.id)?;
         let portadas = Catalogo::portadas_enlazadas(e);
         let de_tipo = c.de_tipo(d.tipo, cat);
-        let obras: HashMap<usize, ElementoBiblioteca> = de_tipo.obras().into_iter().map(|i| {
-            let original = &cat.obras[i];
-            let mut obra = if d.temporadas.is_some() {
-                e.obra(&original.id).cloned().unwrap_or_else(|| cat.editada(e, c, i, &portadas))
-            } else {
-                cat.editada(e, c, i, &portadas)
-            };
-            if d.temporadas.is_some() {
-                obra.claves_catalogo.clone_from(&original.claves_catalogo);
-            }
-            (i, obra)
-        }).collect();
+        let obras: HashMap<usize, ElementoBiblioteca> = de_tipo
+            .obras()
+            .into_iter()
+            .map(|i| {
+                let original = &cat.obras[i];
+                // En las temporadas manda la ficha de Biblioteca, si ya está.
+                let mut obra = d.temporadas.as_ref().and_then(|_| e.obra(&original.id).cloned()).unwrap_or_else(|| cat.editada(e, c, i, &portadas));
+                if d.temporadas.is_some() {
+                    obra.claves_catalogo.clone_from(&original.claves_catalogo);
+                }
+                (i, obra)
+            })
+            .collect();
         let quitadas: Vec<usize> = de_tipo.obras().into_iter().filter(|&i| e.coleccion_oculta(&clave_obra(c, &cat.obras[i]))).collect();
         let ver_quitadas = d.ver_quitadas && !quitadas.is_empty();
         let filtrar = |lista: Vec<usize>| -> Vec<usize> {
@@ -159,7 +160,7 @@ pub fn dialogo(p: &PantallaBiblioteca, window: &mut Window, cx: &Context<Pantall
             .flex_col()
             .child(cabecera(d, &v, e, cx))
             .child(div().h(px(14.0)))
-            .child(cuerpo(d, &v, e, &p.logros, &p.sobre, cx)),
+            .child(cuerpo(d, &v, e, (&p.logros, &p.sobre), cx)),
     );
     let yo = cx.weak_entity();
     let cerrar: dialogo::Accion = Rc::new(move |_, cx| {
@@ -274,8 +275,17 @@ fn con_menu_activo(boton: gpui_kit::Stateful<Div>, menu: MenuDetalle, activo: bo
     div().relative().child(boton).child(capa)
 }
 
+/// Logros conseguidos y totales de cada juego, por su id.
+type Logros = HashMap<String, (usize, usize)>;
+
 /// Los apartados con su cabecera plegable y sus portadas.
-fn cuerpo(d: &Detalle, v: &Vista, e: &Espacio, logros: &HashMap<String, (usize, usize)>, sobre: &(Option<String>, Option<String>), cx: &Context<PantallaBiblioteca>) -> Div {
+fn cuerpo(
+    d: &Detalle,
+    v: &Vista,
+    e: &Espacio,
+    (logros, sobre): (&Logros, &(Option<String>, Option<String>)),
+    cx: &Context<PantallaBiblioteca>,
+) -> Div {
     let ancho = f32::from(d.medida.limites().size.width) - 12.0;
     let extension = if ancho + 12.0 >= 980.0 {
         194.0
@@ -328,7 +338,7 @@ fn rejilla(
                 return super::super::portadas::realzada(tarjeta, &format!("c-{}", obra.id), sobre);
             }
             let sitio = Sitio { grupo: nombre, indice: desde + j, tam: (lado, lado / 0.66) };
-            arrastre::portada(tarjeta, obra, &sitio, sobre, x.d.arrastre.as_ref(), cx)
+            arrastre::portada(tarjeta, obra, &sitio, (sobre, x.d.arrastre.as_ref()), cx)
         });
         rejilla = rejilla.child(div().flex().gap(px(20.0)).children(tarjetas));
     }

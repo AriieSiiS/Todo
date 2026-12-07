@@ -1,6 +1,14 @@
 # Migración de Todo a Rust
 
-Documento de planificación. No se ha tocado código. Fecha: 27 de noviembre de 2026.
+> **Estado: cerrado (2 de diciembre de 2026).** La migración está hecha y la
+> app de Rust es la de diario sobre los datos reales. Lo hecho y lo pendiente
+> está en `rust/PROGRESO.md`. Este documento queda como historia del plan; sus
+> normas de código (§5) siguen vigentes. Las preguntas de §10 ya están
+> respondidas (ver «Alcance acordado») y la fase Mac (§3, Fase 8) no se hará
+> mientras Ale no tenga un Mac. El MCP sigue en Python: en Rust solo está el
+> puente local que usan el Kindle y el adaptador de ChatGPT con Todo abierto.
+
+Documento de planificación escrito el 27 de noviembre de 2026, antes de tocar código.
 
 Objetivo de Ale: pasar Todo de Flutter/Dart a Rust, solo para **Windows y Mac**, sin móvil, con **todas las funciones actuales**, con la **UI exactamente igual** y aprovechando el cambio para dejar el código con buenas normas, sin los bloques y archivos gigantes de ahora. La app es solo para Ale: nada de escalabilidad ni de usuarios en general.
 
@@ -329,7 +337,7 @@ Una pantalla de 3.700 líneas como Miniaturas se parte así en unas 12-20 piezas
 Cómo se aplica:
 
 - `clippy.toml`: `too-many-lines-threshold = 40`, `cognitive-complexity-threshold = 12`, `too-many-arguments-threshold = 5`.
-- Script `tooling/comprobar.ps1` (y equivalente `.sh`) que **falla** si un archivo pasa de 300 líneas o hay un `unwrap()` fuera de pruebas. Se ejecuta antes de cada commit y de cada instalación.
+- Script `rust/tooling/comprobar_tamanos.ps1` que **falla** si un archivo pasa de 300 líneas sin estar en su lista de excepciones (archivos heredados de antes del script, que se van partiendo). `instalar.ps1` lo ejecuta antes de compilar. Los `unwrap()` fuera de pruebas los vigila clippy (`unwrap_used`).
 - Excepciones solo con comentario `// excepción-tamaño: motivo` y revisión de Ale. Los datos generados o tablas grandes viven en archivos de datos (`.json`, `.ron`), no en código.
 - Sin `include!` ni equivalentes de `part of`: **un módulo = un archivo con responsabilidad única**.
 

@@ -117,7 +117,13 @@ pub struct Sitio<'a> {
 }
 
 /// Portada que se arrastra dentro de su apartado; las demás le hacen sitio.
-pub fn portada(tarjeta: Stateful<Div>, obra: &ElementoBiblioteca, s: &Sitio, sobre: Option<bool>, arrastre: Option<&Arrastre>, cx: &Context<PantallaBiblioteca>) -> AnyElement {
+pub fn portada(
+    tarjeta: Stateful<Div>,
+    obra: &ElementoBiblioteca,
+    s: &Sitio,
+    (sobre, arrastre): (Option<bool>, Option<&Arrastre>),
+    cx: &Context<PantallaBiblioteca>,
+) -> AnyElement {
     let carga = PortadaArrastrada { grupo: s.grupo.to_owned(), obra: obra.id.clone(), portada: obra.portada.clone(), tipo: obra.tipo, tam: s.tam };
     let yo = cx.weak_entity();
     let arrastrada = matches!(arrastre, Some(Arrastre::Portada { obra: o, .. }) if *o == obra.id);

@@ -66,7 +66,11 @@ fn comprobar_revision(revision: u64) -> Result<(), String> {
 pub fn conectar(perfil: &str, clave: &str) -> Result<Vec<Value>, String> {
     let steamid = normalizar_perfil(perfil)?;
     let anterior = conexion::leer()?;
-    let clave = if clave.trim().is_empty() { anterior.as_ref().and_then(|c| c.get("key")).and_then(Value::as_str).unwrap_or_default().to_owned() } else { clave.trim().to_owned() };
+    let clave = if clave.trim().is_empty() {
+        anterior.as_ref().and_then(|c| c.get("key")).and_then(Value::as_str).unwrap_or_default().to_owned()
+    } else {
+        clave.trim().to_owned()
+    };
     if clave.len() != 32 || !clave.chars().all(|c| c.is_ascii_hexdigit()) {
         return Err("La clave de Steam debe contener 32 caracteres hexadecimales.".into());
     }

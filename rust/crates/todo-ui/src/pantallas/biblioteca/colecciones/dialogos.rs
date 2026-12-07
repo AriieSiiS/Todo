@@ -75,17 +75,18 @@ fn opcion_detalle(
 
 /// Abrir, Cambiar portada y Borrar colección.
 fn menu_coleccion(id: &str, tipo: Option<TipoBiblioteca>, ancla: Ancla, yo: &Yo) -> AnyElement {
-    let opcion = |texto: &str, icono: char, accion: fn(&mut PantallaBiblioteca, &str, Option<TipoBiblioteca>, &mut Window, &mut Context<PantallaBiblioteca>)| {
-        let (yo, id) = (yo.clone(), id.to_owned());
-        Opcion::new(texto.to_owned(), move |window, cx| {
-            let _ = yo.update(cx, |p, cx| {
-                p.colecciones.menu = None;
-                accion(p, &id, tipo, window, cx);
-                cx.notify();
-            });
-        })
-        .con_icono(icono)
-    };
+    let opcion =
+        |texto: &str, icono: char, accion: fn(&mut PantallaBiblioteca, &str, Option<TipoBiblioteca>, &mut Window, &mut Context<PantallaBiblioteca>)| {
+            let (yo, id) = (yo.clone(), id.to_owned());
+            Opcion::new(texto.to_owned(), move |window, cx| {
+                let _ = yo.update(cx, |p, cx| {
+                    p.colecciones.menu = None;
+                    accion(p, &id, tipo, window, cx);
+                    cx.notify();
+                });
+            })
+            .con_icono(icono)
+        };
     let opciones = vec![
         opcion("Abrir", i::COLLECTIONS_BOOKMARK_OUTLINED, |p, id, tipo, _, cx| p.abrir_saga(id, tipo, cx)),
         opcion("Cambiar portada", i::IMAGE_OUTLINED, |p, id, _, window, cx| p.elegir_portada_coleccion(id, window, cx)),
