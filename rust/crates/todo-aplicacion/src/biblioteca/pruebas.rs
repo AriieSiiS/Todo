@@ -90,6 +90,24 @@ fn un_proposito_crea_su_obra_pendiente() {
 }
 
 #[test]
+fn pendientes_espera_al_anio_del_proposito() {
+    use super::consulta::Filtros;
+    use super::editor::DatosObra;
+    use todo_dominio::enumerados::{EstadoBiblioteca, TipoBiblioteca};
+    let mut e = espacio(r#"{"libraryItems":[]}"#);
+    let mut d = DatosObra::nuevo(TipoBiblioteca::Libro, EstadoBiblioteca::Pendiente);
+    d.titulo = "Dune".into();
+    e.crear_proposito(&d, 2027);
+    let pendientes = Filtros { estado: Some(EstadoBiblioteca::Pendiente), anio: 2026, ..Filtros::default() };
+    assert!(e.biblioteca_por_estado(&pendientes).is_empty());
+    assert_eq!(e.biblioteca_por_estado(&Filtros { anio: 2027, propositos: true, ..pendientes.clone() }).len(), 1);
+    assert_eq!(e.biblioteca_por_estado(&Filtros { estado: None, ..pendientes.clone() }).len(), 1);
+    let enero = chrono::NaiveDate::from_ymd_opt(2027, 1, 1).unwrap().and_hms_opt(0, 0, 0).unwrap();
+    let e = crate::Espacio::con_reloj(e.estado.clone(), enero);
+    assert_eq!(e.biblioteca_por_estado(&pendientes).len(), 1);
+}
+
+#[test]
 fn la_migracion_de_series_conserva_progreso_portada_y_objetivo() {
     use todo_dominio::enumerados::EstadoBiblioteca;
     let mut e = espacio(

@@ -1,6 +1,6 @@
 //! Lo que ve la pantalla Biblioteca según sus filtros (`_LibraryPageState`).
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use chrono::Datelike;
 use todo_dominio::biblioteca::ElementoBiblioteca;
@@ -49,11 +49,24 @@ impl Espacio {
         self.estado.biblioteca.iter().filter(|e| anios.get(e.id.as_str()) == Some(&i64::from(f.anio))).collect()
     }
 
+    /// Obras con un propósito de un año que aún no ha llegado.
+    fn de_anios_futuros(&self) -> HashSet<&str> {
+        let actual = i64::from(self.ahora().year());
+        let futuros = self.estado.propositos.iter().filter(|p| p.anio.is_some_and(|a| a > actual));
+        futuros.filter_map(|p| p.elemento.as_deref()).collect()
+    }
+
     /// Con el estado (y el año, si son completados) aplicado (`_filteredItems`).
+    /// En Pendientes de Biblioteca no salen los propósitos de años futuros.
     pub fn biblioteca_por_estado(&self, f: &Filtros) -> Vec<&ElementoBiblioteca> {
         let del_anio = |e: &ElementoBiblioteca| e.anio() == Some(f.anio);
+        let aplazadas = match f.estado {
+            Some(EstadoBiblioteca::Pendiente) if !f.propositos => self.de_anios_futuros(),
+            _ => HashSet::new(),
+        };
         self.biblioteca_fuente(f)
             .into_iter()
+            .filter(|e| !aplazadas.contains(e.id.as_str()))
             .filter(|e| f.estado.is_none_or(|s| e.estado == s))
             .filter(|e| f.propositos || f.estado != Some(EstadoBiblioteca::Completado) || del_anio(e))
             .collect()
