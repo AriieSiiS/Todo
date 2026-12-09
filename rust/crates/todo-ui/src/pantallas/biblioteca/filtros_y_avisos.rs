@@ -38,6 +38,20 @@ impl PantallaBiblioteca {
     pub(crate) fn poner_anio(&mut self, anio: i32, cx: &mut Context<Self>) {
         let cual = self.cual();
         self.filtros[cual].anio = anio;
+        self.filtros[cual].explorado = None;
+        cx.notify();
+    }
+
+    /// Fila de «Años»: en Biblioteca enseña todo lo de ese año (o todo).
+    pub(crate) fn explorar_anio(&mut self, anio: Option<i32>, cx: &mut Context<Self>) {
+        if self.propositos() {
+            if let Some(anio) = anio {
+                self.poner_anio(anio, cx);
+            }
+            return;
+        }
+        self.filtros[0].explorado = anio;
+        self.filtros[0].estado = None;
         cx.notify();
     }
 

@@ -28,22 +28,21 @@ pub fn panel(p: &PantallaBiblioteca, tema: &Tema, cx: &Context<PantallaBibliotec
         let anios = espacio.biblioteca_anios(true);
         anios.into_iter().map(|a| (a, espacio.estado.propositos.iter().filter(|g| g.anio == Some(i64::from(a))).count())).collect()
     } else {
-        let mut cuentas = BTreeMap::new();
-        for anio in fuente.iter().filter_map(|e| e.anio()) {
-            *cuentas.entry(anio).or_insert(0) += 1;
-        }
-        cuentas
+        espacio.biblioteca_anios_explorables()
     };
+    let anio = f.explorado.unwrap_or(f.anio);
     let del_anio: Vec<&ElementoBiblioteca> =
-        fuente.iter().copied().filter(|e| if f.propositos { e.estado == EstadoBiblioteca::Completado } else { e.anio() == Some(f.anio) }).collect();
+        fuente.iter().copied().filter(|e| if f.propositos { e.estado == EstadoBiblioteca::Completado } else { e.anio() == Some(anio) }).collect();
+    // En Biblioteca no se marca ningún año («Todos») hasta elegirlo.
+    let marcado = if f.propositos { Some(f.anio) } else { f.explorado.or((f.estado == Some(EstadoBiblioteca::Completado)).then_some(f.anio)) };
     div()
         .flex()
         .flex_col()
         .child(recientes(p, fuente.clone(), tema, cx))
         .child(div().h(px(14.0)))
-        .child(anios(p, &cuentas, f.anio, tema, cx))
+        .child(anios(p, &cuentas, marcado, tema, cx))
         .child(div().h(px(10.0)))
-        .child(totales(&del_anio, f.anio, tema))
+        .child(totales(&del_anio, anio, tema))
 }
 
 fn tarjeta(titulo: &'static str, tema: &Tema) -> Div {
@@ -134,25 +133,21 @@ fn fila_reciente(e: &ElementoBiblioteca, (meta, ids): (String, Rc<[String]>), te
     })
 }
 
-fn anios(p: &PantallaBiblioteca, cuentas: &BTreeMap<i32, usize>, elegido: i32, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div {
+fn anios(p: &PantallaBiblioteca, cuentas: &BTreeMap<i32, usize>, marcado: Option<i32>, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div {
     let texto = if p.propositos() { "Propósitos por año" } else { "Explora tu biblioteca por año" };
     let mut tarjeta = tarjeta("Años", tema).child(subtitulo(texto, tema)).child(div().h(px(8.0)));
     if cuentas.is_empty() {
         return tarjeta.child(Texto::cuerpo("Aún no hay años registrados.", tema.texto_suave));
     }
+    if !p.propositos() {
+        let fila = fila_anio("anio-todos".into(), "Todos".into(), None, marcado.is_none(), tema);
+        tarjeta = tarjeta.child(fila.on_click(cx.listener(|p, _, _, cx| p.explorar_anio(None, cx))));
+    }
     let cuantos = if p.ver_anios { cuentas.len() } else { ANIOS };
-    for (anio, cuenta) in cuentas.iter().rev().take(cuantos) {
-        let fondo = if *anio == elegido { con_alfa(tema.acento, 0.16) } else { argb(0) };
-        let fila = div()
-            .mb(px(5.0))
-            .px(px(12.0))
-            .py(px(7.0))
-            .flex()
-            .rounded(px(12.0))
-            .bg(fondo)
-            .child(div().flex_1().child(Texto::cuerpo(anio.to_string(), tema.texto_fuerte)))
-            .child(Texto::cuerpo(cuenta.to_string(), tema.texto_fuerte));
-        tarjeta = tarjeta.child(fila);
+    for (&anio, cuenta) in cuentas.iter().rev().take(cuantos) {
+        let id = SharedString::from(format!("explorar-{anio}"));
+        let fila = fila_anio(id, anio.to_string(), Some(*cuenta), marcado == Some(anio), tema);
+        tarjeta = tarjeta.child(fila.on_click(cx.listener(move |p, _, _, cx| p.explorar_anio(Some(anio), cx))));
     }
     if cuentas.len() > ANIOS {
         let texto = if p.ver_anios { "Ver menos años" } else { "Ver todos los años" };
@@ -162,6 +157,22 @@ fn anios(p: &PantallaBiblioteca, cuentas: &BTreeMap<i32, usize>, elegido: i32, t
         })));
     }
     tarjeta
+}
+
+fn fila_anio(id: SharedString, texto: String, cuenta: Option<usize>, marcado: bool, tema: &Tema) -> gpui_kit::Stateful<Div> {
+    let fondo = if marcado { con_alfa(tema.acento, 0.16) } else { argb(0) };
+    div()
+        .id(id)
+        .mb(px(5.0))
+        .px(px(12.0))
+        .py(px(7.0))
+        .flex()
+        .rounded(px(12.0))
+        .bg(fondo)
+        .cursor_pointer()
+        .hover(|s| s.bg(tema.velo_raton()))
+        .child(div().flex_1().child(Texto::cuerpo(texto, tema.texto_fuerte)))
+        .children(cuenta.map(|n| Texto::cuerpo(n.to_string(), tema.texto_fuerte)))
 }
 
 fn totales(lista: &[&ElementoBiblioteca], anio: i32, tema: &Tema) -> Div {

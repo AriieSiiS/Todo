@@ -1,6 +1,6 @@
 //! Lo que ve la pantalla Biblioteca según sus filtros (`_LibraryPageState`).
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use chrono::Datelike;
 use todo_dominio::biblioteca::ElementoBiblioteca;
@@ -16,6 +16,8 @@ pub struct Filtros {
     pub tipo: Option<TipoBiblioteca>,
     pub estado: Option<EstadoBiblioteca>,
     pub anio: i32,
+    /// Año elegido en «Años» de Biblioteca; sin él se ve todo.
+    pub explorado: Option<i32>,
     pub universo: Option<String>,
     pub saga: Option<String>,
     pub busqueda: String,
@@ -40,35 +42,45 @@ pub fn buscable(e: &ElementoBiblioteca) -> String {
 }
 
 impl Espacio {
-    /// Obras de la pestaña: en Propósitos, las enlazadas a un propósito del año.
+    /// Obras de la pestaña. En Propósitos, las enlazadas a un propósito del
+    /// año. En Biblioteca, las del año explorado (completadas o con propósito
+    /// ese año) o, sin año, todas menos las pendientes para años futuros.
     pub fn biblioteca_fuente(&self, f: &Filtros) -> Vec<&ElementoBiblioteca> {
-        if !f.propositos {
-            return self.estado.biblioteca.iter().collect();
+        let todas = self.estado.biblioteca.iter();
+        if f.propositos {
+            let del_anio = self.con_proposito(|a| a == f.anio);
+            return todas.filter(|e| del_anio.contains(e.id.as_str())).collect();
         }
-        let anios: HashMap<&str, i64> = self.estado.propositos.iter().filter_map(|p| Some((p.elemento.as_deref()?, p.anio?))).collect();
-        self.estado.biblioteca.iter().filter(|e| anios.get(e.id.as_str()) == Some(&i64::from(f.anio))).collect()
+        let Some(anio) = f.explorado else {
+            let actual = self.ahora().year();
+            let futuras = self.con_proposito(|a| a > actual);
+            return todas.filter(|e| e.estado != EstadoBiblioteca::Pendiente || !futuras.contains(e.id.as_str())).collect();
+        };
+        let con_proposito = self.con_proposito(|a| a == anio);
+        todas.filter(|e| e.anio() == Some(anio) || con_proposito.contains(e.id.as_str())).collect()
     }
 
-    /// Obras con un propósito de un año que aún no ha llegado.
-    fn de_anios_futuros(&self) -> HashSet<&str> {
-        let actual = i64::from(self.ahora().year());
-        let futuros = self.estado.propositos.iter().filter(|p| p.anio.is_some_and(|a| a > actual));
-        futuros.filter_map(|p| p.elemento.as_deref()).collect()
+    /// Obras enlazadas a un propósito cuyo año cumple la condición.
+    fn con_proposito(&self, cumple: impl Fn(i32) -> bool) -> HashSet<&str> {
+        let validos = self.estado.propositos.iter().filter(|p| p.anio.is_some_and(|a| cumple(a as i32)));
+        validos.filter_map(|p| p.elemento.as_deref()).collect()
+    }
+
+    /// Años de «Años» en Biblioteca y cuántas obras se ven en cada uno.
+    pub fn biblioteca_anios_explorables(&self) -> BTreeMap<i32, usize> {
+        let mut anios: BTreeSet<i32> = self.estado.biblioteca.iter().filter_map(ElementoBiblioteca::anio).collect();
+        anios.extend(self.estado.propositos.iter().filter_map(|p| p.anio).map(|a| a as i32));
+        let cuenta = |anio| self.biblioteca_fuente(&Filtros { explorado: Some(anio), ..Filtros::default() }).len();
+        anios.into_iter().map(|a| (a, cuenta(a))).filter(|(_, n)| *n > 0).collect()
     }
 
     /// Con el estado (y el año, si son completados) aplicado (`_filteredItems`).
-    /// En Pendientes de Biblioteca no salen los propósitos de años futuros.
     pub fn biblioteca_por_estado(&self, f: &Filtros) -> Vec<&ElementoBiblioteca> {
-        let del_anio = |e: &ElementoBiblioteca| e.anio() == Some(f.anio);
-        let aplazadas = match f.estado {
-            Some(EstadoBiblioteca::Pendiente) if !f.propositos => self.de_anios_futuros(),
-            _ => HashSet::new(),
-        };
+        let anio = f.explorado.unwrap_or(f.anio);
         self.biblioteca_fuente(f)
             .into_iter()
-            .filter(|e| !aplazadas.contains(e.id.as_str()))
             .filter(|e| f.estado.is_none_or(|s| e.estado == s))
-            .filter(|e| f.propositos || f.estado != Some(EstadoBiblioteca::Completado) || del_anio(e))
+            .filter(|e| f.propositos || f.estado != Some(EstadoBiblioteca::Completado) || e.anio() == Some(anio))
             .collect()
     }
 

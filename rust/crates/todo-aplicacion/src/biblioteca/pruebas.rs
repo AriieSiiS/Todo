@@ -101,7 +101,11 @@ fn pendientes_espera_al_anio_del_proposito() {
     let pendientes = Filtros { estado: Some(EstadoBiblioteca::Pendiente), anio: 2026, ..Filtros::default() };
     assert!(e.biblioteca_por_estado(&pendientes).is_empty());
     assert_eq!(e.biblioteca_por_estado(&Filtros { anio: 2027, propositos: true, ..pendientes.clone() }).len(), 1);
-    assert_eq!(e.biblioteca_por_estado(&Filtros { estado: None, ..pendientes.clone() }).len(), 1);
+    let todo = Filtros { estado: None, ..pendientes.clone() };
+    assert!(e.biblioteca_por_estado(&todo).is_empty());
+    assert_eq!(e.biblioteca_por_estado(&Filtros { explorado: Some(2027), ..todo.clone() }).len(), 1);
+    assert!(e.biblioteca_por_estado(&Filtros { explorado: Some(2026), ..todo }).is_empty());
+    assert_eq!(e.biblioteca_anios_explorables().into_iter().collect::<Vec<_>>(), [(2027, 1)]);
     let enero = chrono::NaiveDate::from_ymd_opt(2027, 1, 1).unwrap().and_hms_opt(0, 0, 0).unwrap();
     let e = crate::Espacio::con_reloj(e.estado.clone(), enero);
     assert_eq!(e.biblioteca_por_estado(&pendientes).len(), 1);

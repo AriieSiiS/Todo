@@ -54,7 +54,8 @@ pub fn cabecera(p: &PantallaBiblioteca, tema: &Tema, cx: &Context<PantallaBiblio
 fn anios(p: &PantallaBiblioteca, tema: &Tema, cx: &Context<PantallaBiblioteca>) -> Div {
     let espacio = &p.datos.read(cx).espacio;
     let actual = espacio.ahora().year();
-    let elegido = p.filtros[p.cual()].anio;
+    let f = &p.filtros[p.cual()];
+    let elegido = f.explorado.unwrap_or(f.anio);
     let mut anios = espacio.biblioteca_anios(p.propositos());
     anios.extend([actual, elegido]);
     anios.sort_unstable();
