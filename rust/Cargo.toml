@@ -4,7 +4,7 @@ members = ["crates/*"]
 
 [workspace.package]
 edition = "2021"
-version = "1.0.8"
+version = "1.0.9"
 publish = false
 
 [workspace.dependencies]

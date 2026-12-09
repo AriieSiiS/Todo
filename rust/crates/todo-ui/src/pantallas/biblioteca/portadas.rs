@@ -1,21 +1,20 @@
 //! Rejilla de portadas (`_LibraryAllCoverGrid`) y su tarjeta
 //! (`_LibraryCoverGridCard`): portada con el tipo arriba a la izquierda,
-//! nota, veces vista y 100 % de logros arriba a la derecha, la franja de
+//! las chapas de `chapas.rs` arriba a la derecha, la franja de
 //! progreso abajo y, al pasar el ratón, el título, la saga y la fecha.
 
-use gpui_kit::AnimationExt as _;
 use gpui_kit::{div, linear_color_stop, linear_gradient, point, prelude::*, px, relative, AnyElement, BoxShadow, Context, Div, Rgba, SharedString};
 use todo_aplicacion::biblioteca::progreso::{self, Chapas, Franja};
 use todo_aplicacion::biblioteca::textos;
 use todo_aplicacion::Espacio;
 use todo_dominio::biblioteca::ElementoBiblioteca;
 use todo_dominio::enumerados::EstadoBiblioteca;
-use todo_ui_kit::icono::Icono;
-use todo_ui_kit::iconos as i;
 use todo_ui_kit::tema::{argb, con_alfa, hsla};
 use todo_ui_kit::texto::Texto;
 use todo_ui_kit::Tema;
 
+use super::chapas::{chapa_tipo, chapas_derecha};
+use super::realce::con_realce;
 use super::{comun, PantallaBiblioteca};
 
 const SEPARACION_FILAS: f32 = 24.0;
@@ -23,10 +22,6 @@ const SEPARACION_COLUMNAS: f32 = 20.0;
 const PROPORCION: f32 = 0.66;
 /// Margen (izquierda, arriba, derecha, abajo).
 const MARGEN: [f32; 4] = [6.0, 6.0, 6.0, 16.0];
-/// Lo que sube una portada al pasar el ratón.
-const REALCE: f32 = 4.0;
-const FONDO_CHAPA: u32 = 0xD920_2732;
-const DORADO: u32 = 0xFFF7_D36B;
 const BLANCO: Rgba = argb(0xFFFF_FFFF);
 
 /// Columnas y tamaño de cada portada para el hueco disponible.
@@ -154,7 +149,7 @@ impl Tarjeta<'_> {
     }
 }
 
-fn sombra(color: u32, alfa: f32, (y, difuminado, extension): (f32, f32, f32)) -> BoxShadow {
+pub(super) fn sombra(color: u32, alfa: f32, (y, difuminado, extension): (f32, f32, f32)) -> BoxShadow {
     BoxShadow {
         color: hsla(con_alfa(argb(color), alfa)),
         offset: point(px(0.0), px(y)),
@@ -195,53 +190,6 @@ pub(super) fn velo() -> Div {
         .child(div().w_full().h(relative(0.42)))
         .child(tramo(0x00, 0x1A, 0.30))
         .child(tramo(0x1A, 0xB8, 0.28))
-}
-
-/// Chapa redonda oscura con borde blanco suave.
-fn chapa_oscura(borde: Rgba) -> Div {
-    div().relative().flex().items_center().bg(argb(FONDO_CHAPA)).rounded_full().child(div().absolute().inset_0().rounded_full().border_1().border_color(borde))
-}
-
-fn chapa_tipo(e: &ElementoBiblioteca) -> Div {
-    chapa_oscura(con_alfa(BLANCO, 0.18)).size(px(28.0)).justify_center().child(Icono::new(comun::icono(e.tipo), comun::color(e.tipo)).tam(15.0))
-}
-
-/// 100 %, nota y veces vista, en columna y separadas 5.
-fn chapas_derecha(e: &ElementoBiblioteca, platino: bool) -> Option<Div> {
-    let veces = progreso::veces_vista(e);
-    let mut lista: Vec<AnyElement> = Vec::new();
-    if platino {
-        let texto = Texto::new("100 %", argb(DORADO)).tam(11.0).peso(800).alto(1.0);
-        let chapa = chapa_oscura(con_alfa(argb(DORADO), 0.85))
-            .h(px(28.0))
-            .px(px(8.0))
-            .gap(px(5.0))
-            .child(Icono::new(i::EMOJI_EVENTS_ROUNDED, argb(DORADO)).tam(16.0))
-            .child(texto);
-        lista.push(chapa.into_any_element());
-    }
-    if let Some(v) = e.valoracion {
-        let texto = Texto::new(textos::valoracion(v), BLANCO).tam(11.0).peso(800);
-        let chapa =
-            chapa_oscura(con_alfa(BLANCO, 0.22)).px(px(8.0)).py(px(5.0)).gap(px(4.0)).child(Icono::new(i::STAR_ROUNDED, argb(DORADO)).tam(13.0)).child(texto);
-        lista.push(chapa.into_any_element());
-    }
-    if veces > 1 {
-        let verde = argb(0xFF60_7A4D);
-        let chapa = div()
-            .flex()
-            .items_center()
-            .gap(px(3.0))
-            .px(px(8.0))
-            .py(px(6.0))
-            .rounded_full()
-            .bg(argb(0xDDEF_F4E7))
-            .shadow(vec![sombra(0xFF00_0000, 0.22, (4.0, 10.0, 0.0))])
-            .child(Icono::new(i::REPLAY_ROUNDED, verde).tam(15.0))
-            .child(Texto::new(format!("x{veces}"), verde).tam(11.0).peso(900));
-        lista.push(chapa.into_any_element());
-    }
-    (!lista.is_empty()).then(|| div().absolute().top(px(8.0)).right(px(8.0)).flex().flex_col().items_end().gap(px(5.0)).children(lista))
 }
 
 /// Título, chapas de colección y fecha, que suben y aparecen con el ratón.
@@ -314,48 +262,4 @@ pub(super) fn barra_progreso(franja: Franja, color: Rgba) -> Div {
         .flex_col()
         .child(div().flex().items_center().child(texto).children(porcentaje))
         .children(barra)
-}
-
-impl PantallaBiblioteca {
-    pub(super) fn sobre_portada(&self, id: &str) -> Option<bool> {
-        if self.sobre.0.as_deref() == Some(id) {
-            Some(true)
-        } else if self.sobre.1.as_deref() == Some(id) {
-            Some(false)
-        } else {
-            None
-        }
-    }
-
-    pub(super) fn poner_sobre(&mut self, id: &str, entra: bool, cx: &mut Context<Self>) {
-        if entra {
-            if self.sobre.0.as_deref() == Some(id) {
-                return;
-            }
-            self.sobre = (Some(id.to_owned()), self.sobre.0.take());
-        } else if self.sobre.0.as_deref() == Some(id) {
-            self.sobre = (None, Some(id.to_owned()));
-        } else {
-            return;
-        }
-        cx.notify();
-    }
-}
-
-/// Envuelve una portada para que suba con una animación corta mientras el
-/// ratón está encima (`sobre` viene de `sobre_portada`).
-pub(super) fn realzada(tarjeta: impl IntoElement, clave: &str, sobre: Option<bool>) -> AnyElement {
-    con_realce(div().flex_none().relative().child(tarjeta), clave, sobre)
-}
-
-/// Sube el elemento al entrar el ratón (`Some(true)`) y lo baja al salir (`Some(false)`).
-fn con_realce<E: IntoElement + Styled + 'static>(elemento: E, clave: &str, sobre: Option<bool>) -> AnyElement {
-    let Some(sube) = sobre else { return elemento.into_any_element() };
-    let animacion = gpui_kit::Animation::new(std::time::Duration::from_millis(140)).with_easing(gpui_kit::ease_out_quint());
-    elemento
-        .with_animation(SharedString::from(format!("realce-{clave}-{sube}")), animacion, move |d, t| {
-            let t = if sube { t } else { 1.0 - t };
-            d.top(px(-REALCE * t))
-        })
-        .into_any_element()
 }

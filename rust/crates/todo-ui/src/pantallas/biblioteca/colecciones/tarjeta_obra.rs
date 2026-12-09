@@ -16,7 +16,7 @@ use todo_ui_kit::tema::{argb, con_alfa, hsla};
 use todo_ui_kit::texto::Texto;
 use todo_ui_kit::{globo, iconos as i};
 
-use super::super::{comun, portadas, PantallaBiblioteca};
+use super::super::{chapas, comun, portadas, PantallaBiblioteca};
 use super::detalle::{Detalle, Vista};
 use super::obra::ObraAbierta;
 
@@ -141,7 +141,9 @@ pub fn tarjeta(x: &Contexto, obra: &ElementoBiblioteca, (ancho, alto): (f32, f32
     if let Some(color) = borde {
         tarjeta = tarjeta.child(div().absolute().inset_0().rounded(px(7.0)).border(px(4.0)).border_color(color));
     }
-    tarjeta = tarjeta.children(esquinas(x, obra, (estado, seleccionando, seleccionada), cx));
+    // Debajo de las esquinas: el botón de añadir la tapa al pasar el ratón.
+    let temporada = obra.temporada.map(|n| div().absolute().top(px(8.0)).right(px(8.0)).child(chapas::chapa_temporada(n)));
+    tarjeta = tarjeta.children(temporada).children(esquinas(x, obra, (estado, seleccionando, seleccionada), cx));
     acciones(x, obra, tarjeta, seleccionando, cx)
 }
 

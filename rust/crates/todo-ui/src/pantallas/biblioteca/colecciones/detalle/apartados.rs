@@ -62,7 +62,7 @@ pub(super) fn rejilla(
             let tarjeta = tarjeta_obra::tarjeta(x, obra, (lado, lado / 0.66), cx);
             let sobre = x.sobre_de(&obra.id);
             if !arrastrable {
-                return super::super::super::portadas::realzada(tarjeta, &format!("c-{}", obra.id), sobre);
+                return super::super::super::realce::realzada(tarjeta, &format!("c-{}", obra.id), sobre);
             }
             let sitio = Sitio { grupo: nombre, indice: desde + j, tam: (lado, lado / 0.66) };
             arrastre::portada(tarjeta, obra, &sitio, (sobre, x.d.arrastre.as_ref()), cx)

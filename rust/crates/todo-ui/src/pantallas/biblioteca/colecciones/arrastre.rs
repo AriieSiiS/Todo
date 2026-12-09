@@ -12,7 +12,7 @@ use todo_ui_kit::tema::argb;
 use todo_ui_kit::texto::Texto;
 use todo_ui_kit::{iconos as i, sombra, Tema};
 
-use super::super::{comun, portadas, PantallaBiblioteca};
+use super::super::{comun, realce, PantallaBiblioteca};
 use super::detalle::Vista;
 use super::tarjeta_obra::VERDE_CLARO;
 
@@ -130,7 +130,7 @@ pub fn portada(
     let hijo = if arrastrada {
         hueco(obra, s.tam).into_any_element()
     } else {
-        portadas::realzada(tarjeta.cursor(CursorStyle::OpenHand), &format!("c-{}", obra.id), sobre.filter(|_| arrastre.is_none()))
+        realce::realzada(tarjeta.cursor(CursorStyle::OpenHand), &format!("c-{}", obra.id), sobre.filter(|_| arrastre.is_none()))
     };
     let (grupo, destino, aceptar, indice) = (s.grupo.to_owned(), s.grupo.to_owned(), s.grupo.to_owned(), s.indice);
     // El receptor conserva su identidad al entrar o salir del realce de la portada.

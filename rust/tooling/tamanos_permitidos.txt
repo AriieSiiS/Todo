@@ -11,15 +11,14 @@
 384 crates/todo-ui-kit/src/bloques/editor.rs
 379 crates/todo-ui/src/pantallas/biblioteca/graficas.rs
 377 crates/todo-ui/src/pantallas/hoy/mod.rs
-376 crates/todo-ui/src/pantallas/gastos/mod.rs
 376 crates/todo-aplicacion/src/wrapped/modelo.rs
-373 crates/todo-ui-kit/src/selector_hora.rs
+376 crates/todo-ui/src/pantallas/gastos/mod.rs
 373 crates/todo-ui-kit/src/bloques/markdown.rs
+373 crates/todo-ui-kit/src/selector_hora.rs
 371 crates/todo-aplicacion/src/wrapped/obras.rs
 371 crates/todo-aplicacion/src/puente/biblioteca.rs
 367 crates/todo-ui/src/componentes/rejilla.rs
 363 crates/todo-ui/src/wrapped/personalizar.rs
-361 crates/todo-ui/src/pantallas/biblioteca/portadas.rs
 360 crates/todo-ui/src/editores/aviso.rs
 353 crates/todo-ui/src/pantallas/biblioteca/acciones.rs
 353 crates/todo-aplicacion/src/biblioteca/colecciones/biblioteca.rs
